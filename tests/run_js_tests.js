@@ -677,6 +677,24 @@ t("nómina: corregir toca el gasto REAL, guarda lo de antes y se puede deshacer;
     "registrar la corrida con recibos sueltos de esa fecha contaría la nómina dos veces");
   assert.ok(/currentRole!=="admin"/.test(_cuerpoDe("registrarRecibosNomina")));
 });
+t("nómina en Presupuesto: la tarjeta de Nómina Fiscal avisa lo timbrado sin registrar del periodo", () => {
+  // Reporte: «la nómina está timbrada pero no la muestra en Presupuesto». No entra sola: cada recibo
+  // se registra. Lo que sí debe hacer la pantalla es decir cuánto falta y dejar registrarlo ahí.
+  const r = _cuerpoDe("renderPresupuesto");
+  assert.ok(/resolverPeriodoSP\(p, state\.weeks\)/.test(r), "el periodo en fechas, también en modo semana");
+  assert.ok(/recibosNominaSinCapturar\(_cfdisStore, allGastosAllWeeks\(\), _r\.ini, _r\.fin\)/.test(r));
+  assert.ok(/cat===_catNomFis && _nomPend/.test(r), "solo en la tarjeta de Nómina Fiscal");
+  assert.ok(/registrarRecibosNomina\('\$\{escAttrJs\(_nomPend\.ini\)\}','\$\{escAttrJs\(_nomPend\.fin\)\}'\)/.test(r));
+  assert.ok(/if\(!_cargandoCfdisPresup\)\{ _cargandoCfdisPresup = true;/.test(r), "pide los CFDI una sola vez: sin esto se repinta en bucle");
+});
+t("nómina timbrada: «por trabajador» cubre todo lo guardado y cada corrida tiene su botón", () => {
+  const n = _cuerpoDe("renderNominaTimbrada");
+  assert.ok(/recibosNominaSinCapturar\(_cfdisStore\|\|\[\], gastos, "", ""\)/.test(n), "no solo las fechas de la pantalla SAT");
+  assert.ok(/recibosNominaSinCapturar\(_cfdisStore\|\|\[\], gastos, c\.fecha, c\.fecha\)/.test(n));
+  assert.ok(/registrarRecibosNomina\('\$\{escAttrJs\(c\.fecha\)\}','\$\{escAttrJs\(c\.fecha\)\}'\)/.test(n));
+  assert.ok(/sueltos \? [\s\S]{0,80}ya registrado[\s\S]{0,80}: `<button[^`]*registrarCorridaNomina/.test(n), "con recibos sueltos ya no se ofrece la corrida entera");
+  assert.ok(/if\(ini === undefined\)\{ ini = document\.getElementById\("satFechaIni"\)/.test(_cuerpoDe("registrarRecibosNomina")));
+});
 t("posibleMismoIngrediente: contención y traslape; idénticos NO cuentan", () => {
   assert.ok(S.posibleMismoIngrediente("Grano de elote", "Elote"));
   assert.ok(!S.posibleMismoIngrediente("Elote", "elote"));
