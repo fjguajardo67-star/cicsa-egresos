@@ -2184,7 +2184,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-11-27-egresos-v52";
+const APP_BUILD = "2026-11-30-egresos-v53";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -6747,6 +6747,21 @@ function renderPresupuesto(){
   const lbl=document.getElementById("presupPeriodoLabel"); if(lbl) lbl.textContent=`— ${p.label}`;
   const F=factorPresupuestoPeriodo(p);
   const totals=totalesPorCatPeriodo(), allCats=[...new Set([...catsActuales(),...Object.keys(totals)])];
+  // La nómina timbrada no entra sola: cada recibo es un gasto que alguien registra. Si en el
+  // periodo hay recibos sin registrar, la tarjeta de Nómina Fiscal lo dice y deja registrarlos.
+  const _catNomFis = categoriaNominaFiscal(catsActuales());
+  let _nomPend = null;
+  if(_catNomFis){
+    if(_cfdisStore === null){
+      if(!_cargandoCfdisPresup){ _cargandoCfdisPresup = true; cargarCfdisStore().then(()=>renderPresupuesto()).catch(()=>{}); }
+    } else {
+      const _r = resolverPeriodoSP(p, state.weeks);
+      if(_r.ini && _r.fin){
+        const l = recibosNominaSinCapturar(_cfdisStore, allGastosAllWeeks(), _r.ini, _r.fin);
+        if(l.length) _nomPend = { n:l.length, total:l.reduce((s,c)=>s+(parseFloat(c.total)||0),0), ini:_r.ini, fin:_r.fin };
+      }
+    }
+  }
   allCats.forEach(cat=>{
     // presupSemanal es lo que se guarda y lo que va en el input; presup es esa misma cifra ya
     // llevada al periodo. Meterle la prorrateada al input la guardaría como semanal y
@@ -6775,6 +6790,7 @@ function renderPresupuesto(){
       <div class="bcard-nums"><span class="bcard-gastado" onclick="editarGastosCategoria('${escAttrJs(cat)}')" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="Ver y reclasificar las facturas de esta categoría en Auditoría">${fmt(gastado)}</span><span class="bcard-presup">/ ${fmt(presup)}</span></div>
       <div class="bcard-bar-wrap"><div class="bcard-bar ${over?'over':''}" style="width:${pct}%"></div></div>
       ${over?`<div style="font-size:11px;color:var(--red);font-weight:600">⚠ Excedido en ${fmt(gastado-presup)}</div>`:""}
+      ${(cat===_catNomFis && _nomPend)?`<div style="font-size:11px;color:var(--do);font-weight:600;margin-top:4px">👷 ${fmt(_nomPend.total)} de nómina timbrada sin registrar (${_nomPend.n} recibo${_nomPend.n===1?"":"s"})${esAdmin?` <button onclick="registrarRecibosNomina('${escAttrJs(_nomPend.ini)}','${escAttrJs(_nomPend.fin)}')" style="margin-left:4px;padding:2px 8px;font-size:11px;border:1px solid var(--do);background:none;color:var(--do);border-radius:6px;cursor:pointer">Registrar</button>`:""}</div>`:""}
       ${editor}`;
     grid.appendChild(div);
   });
@@ -8061,6 +8077,7 @@ async function procesarSATExcel(){
 // del documento es el UUID, de modo que subir el mismo CFDI dos veces lo actualiza, no lo duplica.
 const CFDIS_COL = "cfdis";
 let _cfdisStore = null;
+let _cargandoCfdisPresup = false;   // Presupuesto pide los CFDI una sola vez para avisar de la nómina sin registrar
 let _cfdisError = "";     // último fallo al leer los CFDI: se muestra en el balance
 function cfdiMes(fecha){ return (fecha||"").slice(0,7); }                      // "YYYY-MM"
 function filtrarCfdisPorRango(cfdis, ini, fin){
@@ -8492,26 +8509,27 @@ async function renderNominaTimbrada(){
     ? `<div style="background:#FFF8E1;border:1.5px solid var(--do);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:10px">⚠️ ${sinDesglose} recibo(s) se guardaron antes de que se leyera el complemento de nómina, así que no traen el desglose. <strong>Vuelve a subir esos XML</strong> para que el bruto salga completo.</div>`
     : "";
   // Por trabajador: un gasto por recibo, con su nombre, su fecha y su neto, en «Nómina Fiscal».
-  const _ini = document.getElementById("satFechaIni")?.value || "", _fin = document.getElementById("satFechaFin")?.value || "";
-  const _faltan = recibosNominaSinCapturar(_cfdisStore||[], gastos, _ini, _fin);
+  // Todo lo guardado: el periodo de la pantalla SAT no tiene por qué ser el de la nómina que falta,
+  // y con él este recuadro decía «no hay nada» mientras la tabla de abajo enseñaba octubre y noviembre.
+  const _faltan = recibosNominaSinCapturar(_cfdisStore||[], gastos, "", "");
   const _catNom = categoriaNominaFiscal(cats);
   const porTrabajador = `<div style="background:#F0F7F0;border:1px solid var(--vm);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px">
       <strong>Por trabajador</strong> — un gasto por recibo: nombre, fecha y neto pagado del XML, en «${esc(_catNom||"Nómina Fiscal")}».<br>
       ${_faltan.length
-        ? `${_faltan.length} recibo(s) del periodo ${esc(fmtDate(_ini)||"—")} – ${esc(fmtDate(_fin)||"—")} todavía sin capturar, por ${fmt(_faltan.reduce((s,c)=>s+(parseFloat(c.total)||0),0))}.
+        ? `${_faltan.length} recibo(s) timbrados todavía sin registrar, por ${fmt(_faltan.reduce((s,c)=>s+(parseFloat(c.total)||0),0))}. Puedes registrar todos o corrida por corrida en la tabla.
            <div style="margin-top:8px">${_catNom
-             ? `<button class="btn btn-gold" style="padding:6px 12px;font-size:12px" onclick="registrarRecibosNomina()">➕ Registrar los ${_faltan.length} recibo(s), uno por trabajador</button>`
+             ? `<button class="btn btn-gold" style="padding:6px 12px;font-size:12px" onclick="registrarRecibosNomina('','')">➕ Registrar los ${_faltan.length} recibo(s), uno por trabajador</button>`
              : `<span style="color:var(--do)">⚠ Falta la categoría «Nómina Fiscal» en tu lista.</span>`}</div>`
-        : `<span style="color:var(--vd)">✓ No hay recibos del periodo sin capturar.</span>`}
+        : `<span style="color:var(--vd)">✓ Todos los recibos timbrados guardados ya están registrados.</span>`}
     </div>
-    <div style="font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:6px">Alternativa: un solo gasto por corrida, con el bruto</div>`;
+    <div style="font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:6px">Por corrida — «Por trabajador» registra cada recibo con su neto; «por corrida» registra un solo gasto con el bruto (alternativa)</div>`;
   body.innerHTML = aviso + porTrabajador + `
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <label style="font-size:12px;color:var(--txt2)">Categoría:</label>
       <select id="nomCategoria" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12.5px;font-family:inherit">
         ${cats.map(c=>`<option value="${esc(c)}" ${c===sug?"selected":""}>${esc(c)}</option>`).join("")}
       </select>
-      <span style="font-size:11.5px;color:var(--txt2)">Crea “Nómina fiscal” en Categorías si quieres separarla de la no fiscal.</span>
+      ${_catNom ? "" : `<span style="font-size:11.5px;color:var(--txt2)">Crea “Nómina fiscal” en Categorías si quieres separarla de la no fiscal.</span>`}
     </div>
     <div class="tbl-wrap"><table><thead><tr>
       <th>Corrida</th><th style="text-align:right">Recibos</th><th style="text-align:right">Bruto</th>
@@ -8525,9 +8543,17 @@ async function renderNominaTimbrada(){
         <td class="amount-cell" style="color:var(--vd)"><strong>${fmt(c.bruto)}</strong></td>
         <td class="amount-cell" style="color:var(--txt2)">${fmt(c.deducciones)}</td>
         <td class="amount-cell" style="color:var(--txt2)">${fmt(c.neto)}</td>
-        <td>${ya
-          ? `<span style="font-size:11.5px;color:var(--vd)">✔ ya registrada (${fmt(ya.importe)})</span>`
-          : `<button class="btn btn-gold" style="padding:5px 10px;font-size:11px" onclick="registrarCorridaNomina('${escAttrJs(c.fecha)}')">➕ Registrar</button>`}</td>
+        <td>${(()=>{
+          if(ya) return `<span style="font-size:11.5px;color:var(--vd)">✔ ya registrada por corrida (${fmt(ya.importe)})</span>`;
+          const faltanF = recibosNominaSinCapturar(_cfdisStore||[], gastos, c.fecha, c.fecha);
+          const sueltos = c.recibos - faltanF.length;
+          if(!faltanF.length) return `<span style="font-size:11.5px;color:var(--vd)">✔ registrada por trabajador (${sueltos})</span>`;
+          return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">`+
+            `<button class="btn btn-gold" style="padding:5px 10px;font-size:11px" onclick="registrarRecibosNomina('${escAttrJs(c.fecha)}','${escAttrJs(c.fecha)}')">➕ Por trabajador (${faltanF.length})</button>`+
+            (sueltos ? `<span style="font-size:11px;color:var(--txt2)">${sueltos} ya registrado(s)</span>`
+                     : `<button class="btn btn-light" style="padding:4px 8px;font-size:10.5px" onclick="registrarCorridaNomina('${escAttrJs(c.fecha)}')">o por corrida (bruto)</button>`)+
+            `</div>`;
+        })()}</td>
       </tr>`;
     }).join("") + `</tbody></table></div>
     <div style="font-size:11.5px;color:var(--txt2);margin-top:8px">⚠ Si tu categoría de nómina ya incluye la parte fiscal, registrarla aquí la contaría dos veces. Revisa antes qué trae capturado.</div>`;
@@ -8535,13 +8561,16 @@ async function renderNominaTimbrada(){
 
 // Registra cada recibo de nómina del periodo que falte, como un gasto por trabajador. La semana la
 // decide la fecha del recibo; si no existe una que la cubra, ese recibo se salta y se dice.
-function registrarRecibosNomina(){
+// ini/fin: una corrida (la misma fecha dos veces), el periodo del Presupuesto, o "" y "" para todo
+// lo guardado. Sin argumentos usa las fechas de la pantalla SAT.
+function registrarRecibosNomina(ini, fin){
   if(currentRole!=="admin"){ alert("🔒 Solo un administrador puede registrar la nómina."); return; }
   const cat = categoriaNominaFiscal(catsActuales());
   if(!cat){ alert("No encontré la categoría «Nómina Fiscal». Agrégala en Presupuesto y vuelve a intentar."); return; }
-  const ini = document.getElementById("satFechaIni")?.value || "", fin = document.getElementById("satFechaFin")?.value || "";
+  if(ini === undefined){ ini = document.getElementById("satFechaIni")?.value || ""; fin = document.getElementById("satFechaFin")?.value || ""; }
+  ini = ini || ""; fin = fin || "";
   const faltan = recibosNominaSinCapturar(_cfdisStore||[], allGastosAllWeeks(), ini, fin);
-  if(!faltan.length){ alert("No hay recibos del periodo sin capturar."); return; }
+  if(!faltan.length){ alert("No hay recibos de nómina timbrada sin registrar en esas fechas."); return; }
   const semana = f => (state.weeks||[]).find(w=>w.ini && w.fin && f>=w.ini && f<=w.fin);
   const conSemana = faltan.filter(c=>semana(String(c.fecha).slice(0,10)));
   const sinSemana = faltan.length - conSemana.length;
@@ -8553,8 +8582,9 @@ function registrarRecibosNomina(){
   conSemana.forEach((c,i)=>{ const w = semana(String(c.fecha).slice(0,10)); w.gastos = w.gastos || []; w.gastos.push(gastoDeReciboNomina(c, cat, Date.now().toString()+"n"+i)); });
   save();
   renderNominaTimbrada();
-  try{ conciliarDesdeStore(); }catch(_){}
+  try{ if(satResultado) conciliarDesdeStore(); }catch(_){}
   try{ renderAll(); }catch(_){}
+  try{ renderPresupuesto(); }catch(_){}
   alert(`✅ ${conSemana.length} recibo(s) registrados en «${cat}» por ${fmt(total)}.`+(sinSemana?`\n\n${sinSemana} se saltaron: crea sus semanas y vuelve a registrar.`:""));
 }
 
