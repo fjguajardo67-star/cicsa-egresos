@@ -105,7 +105,7 @@ const FUNCS = [
   "cfdisDescartados", "resumenDescarte", "sinMarcaDescarte", "cfdiIncompleto",
   "_b64ABytes", "_liberarAdjunto", "_gmailHuella", "_encolarMiniatura",
   "fbAuthHeader", "rfcPropio", "guardarRfcPropio",
-  "claseGastoSinRespaldo", "gastosSinRespaldo", "resumenSinRespaldo", "gastosConImporteDeFacturaPropia",
+  "coberturaCfdis", "_pareceUuid", "claseGastoSinRespaldo", "gastosSinRespaldo", "resumenSinRespaldo", "gastosConImporteDeFacturaPropia",
   "motivoNoEsGasto", "deducirRfcPropio", "rfcPropioEfectivo", "fechaBalanceCfdi",
   "ritmoSemanal", "semanasRestantes",
   "_montoMovimiento", "movimientosDelMes", "resumenArchivo", "construirArchivoMes",
@@ -694,6 +694,40 @@ t("nómina timbrada: «por trabajador» cubre todo lo guardado y cada corrida ti
   assert.ok(/registrarRecibosNomina\('\$\{escAttrJs\(c\.fecha\)\}','\$\{escAttrJs\(c\.fecha\)\}'\)/.test(n));
   assert.ok(/sueltos \? [\s\S]{0,80}ya registrado[\s\S]{0,80}: `<button[^`]*registrarCorridaNomina/.test(n), "con recibos sueltos ya no se ofrece la corrida entera");
   assert.ok(/if\(ini === undefined\)\{ ini = document\.getElementById\("satFechaIni"\)/.test(_cuerpoDe("registrarRecibosNomina")));
+});
+t("sin comprobante: lo que el SAT cargado todavía no cubre se dice «aún no se puede verificar», no «ningún CFDI»", () => {
+  // Caso real: el ZIP de noviembre llegaba al 23. Las facturas divididas del 25 al 29, y los
+  // recibos de nómina del 30 de octubre, salían como «ningún CFDI la ampara».
+  const cob = S.coberturaCfdis([{ fecha:"2026-11-01" }, { fecha:"2026-11-23T10:00:00" }, { fecha:"2026-10-15" }, { fecha:"" }]);
+  assert.deepEqual(cob, { "2026-11":"2026-11-23", "2026-10":"2026-10-15" });
+  const div = S.claseGastoSinRespaldo({ factura:"ICAJG482614", fecha:"2026-11-25", categoria:"Dividida", formaPago:"transferencia" }, cob);
+  assert.equal(div.clase, "sin-descarga"); assert.equal(div.grave, false);
+  assert.match(div.motivo, /llega al/);
+  const oct = S.claseGastoSinRespaldo({ factura:"DA558D9F-44EC-4D9A-80BA-FCC495F4B8AE", fecha:"2026-10-30", formaPago:"transferencia" }, cob);
+  assert.equal(oct.clase, "sin-descarga", "un recibo del 30 de oct con lo de octubre cargado hasta el 15");
+  assert.equal(S.claseGastoSinRespaldo({ factura:"X1", fecha:"2026-09-10", formaPago:"transferencia" }, cob).clase, "sin-descarga", "un mes sin nada cargado");
+  const dentro = S.claseGastoSinRespaldo({ factura:"F8549", fecha:"2026-11-10", formaPago:"transferencia" }, cob);
+  assert.equal(dentro.grave, true, "dentro de lo cargado sigue siendo grave");
+  const uuid = S.claseGastoSinRespaldo({ factura:"FC62C09F-8D8E-4B41-A47B-5113BEFA3D9F", fecha:"2026-11-10", formaPago:"transferencia" }, cob);
+  assert.equal(uuid.grave, true); assert.match(uuid.motivo, /UUID FC62C09F… no está en los CFDI cargados/);
+  assert.equal(S.claseGastoSinRespaldo({ factura:"F1", fecha:"2026-11-25", formaPago:"transferencia" }).grave, true, "sin cobertura, como antes");
+  const rs = S.resumenSinRespaldo(S.gastosSinRespaldo([{ id:"a", factura:"F1", fecha:"2026-11-25", importe:10, formaPago:"transferencia" },
+    { id:"b", factura:"F2", fecha:"2026-11-10", importe:5, formaPago:"transferencia" }], [], cob));
+  assert.equal(rs.nGraves, 1); assert.equal(rs.nPendientes, 1); assert.equal(rs.totalPendientes, 10);
+  // La conciliación de verdad, no solo el texto: un gasto del 25 con lo cargado al 23.
+  S.state.weeks = [{ id:"1", gastos:[{ id:"tarde", proveedor:"P", factura:"ICAJG482614", importe:100, fecha:"2026-11-25", formaPago:"transferencia" },
+                                     { id:"dentro", proveedor:"Q", factura:"F8549", importe:50, fecha:"2026-11-10", formaPago:"transferencia" }]}];
+  const rc = S.conciliarSAT([{ folio:"U1", uuid:"U1", tipo:"I", proveedor:"Z", rfc:"ZZZ010101AAA", total:9, fecha:"2026-11-23" }], "2026-11-01", "2026-11-30", "CIC190426SD4");
+  const de = id => rc.sinRespaldo.find(x => x.gasto.id === id);
+  assert.equal(de("tarde").clase, "sin-descarga", "la conciliación pasa la cobertura");
+  assert.equal(de("dentro").grave, true);
+});
+t("conciliación: la tarjeta de «contado de más» no rompe la pantalla (el índice existe)", () => {
+  // `dups.map(d=>…)` usaba `i` sin declararla: con un grupo no consolidable, ReferenceError, y
+  // renderConciliacion se cortaba antes de pintar «sin comprobante», nómina y conciliadas.
+  const r = _cuerpoDe("renderConciliacion");
+  assert.ok(/satDuplicadosBody"\)\.innerHTML=dups\.map\(\(d,i\)=>\{/.test(r));
+  assert.ok(/_toggleSatDup\(\$\{i\}\)/.test(r) && /satDupDet\$\{i\}/.test(r));
 });
 t("posibleMismoIngrediente: contención y traslape; idénticos NO cuentan", () => {
   assert.ok(S.posibleMismoIngrediente("Grano de elote", "Elote"));
