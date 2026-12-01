@@ -88,7 +88,7 @@ function extractConst(name) {
 // comparando el valor contra sí misma. Pasó con CORTES_VERSIONES_OK — index.html decía [1,2],
 // el harness también, y el archivo v3 que la app de cortes exporta hoy se rechazaba sin que
 // ninguna prueba lo notara.
-const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY"];
+const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD"];
 const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE"];
 const CONSTS_ARR = ["_TIPOS_MOV", "COLS_DETALLE_GASTOS", "MEDIDAS_PURAS", "MARCA_DESCARTE", "CORTES_VERSIONES_OK", "MARCA_PERIODO"];
 
@@ -142,6 +142,7 @@ const FUNCS = [
   "_unionPorId", "mergeEstados", "_cfdiAttr", "parseCFDIXML",
   "cfdiMes", "filtrarCfdisPorRango", "agruparCfdisPorMes",
   "_zipEntradas", "_satXmlsDeZip", "reporteLecturaSat", "mesDominante",
+  "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
   "rfcPropio", "guardarRfcPropio",
@@ -728,6 +729,65 @@ t("conciliación: la tarjeta de «contado de más» no rompe la pantalla (el ín
   const r = _cuerpoDe("renderConciliacion");
   assert.ok(/satDuplicadosBody"\)\.innerHTML=dups\.map\(\(d,i\)=>\{/.test(r));
   assert.ok(/_toggleSatDup\(\$\{i\}\)/.test(r) && /satDupDet\$\{i\}/.test(r));
+});
+// ── Pagos mensuales y anuales ───────────────────────────────────────────────────
+// Reporte: «un pago mensual se refleja negativo en el balance semanal». IMSS, renta, arrendamiento,
+// fumigación y CFE se pagan al mes; fianzas, al año.
+t("periodicidad: por omisión semanal; el monto se convierte al cambiar de frecuencia", () => {
+  const st = { budgetPeriodicidad:{ IMSS:"mensual", Fianzas:"anual", Raro:"quincenal" } };
+  assert.equal(S.periodicidadCat("IMSS", st), "mensual");
+  assert.equal(S.periodicidadCat("Fianzas", st), "anual");
+  assert.equal(S.periodicidadCat("Gas", st), "semanal");
+  assert.equal(S.periodicidadCat("Raro", st), "semanal", "un valor desconocido no inventa frecuencias");
+  assert.equal(S.convertirPresupuesto(25000, "semanal", "mensual"), 108333, "52 semanas = 12 meses");
+  assert.equal(S.convertirPresupuesto(108333, "mensual", "semanal"), 25000);
+  assert.equal(S.convertirPresupuesto(1000, "mensual", "anual"), 12000);
+});
+t("periodicidad: una mensual se compara contra los meses completos que toca el periodo", () => {
+  const nov = S.rangoCalendario("mensual", "2026-11-23", "2026-11-29");
+  assert.deepEqual([nov.ini, nov.fin, nov.unidades], ["2026-11-01", "2026-11-30", 1]);
+  const dos = S.rangoCalendario("mensual", "2026-10-26", "2026-11-29");
+  assert.deepEqual([dos.ini, dos.fin, dos.unidades], ["2026-10-01", "2026-11-30", 2]);
+  const cruce = S.rangoCalendario("mensual", "2026-12-28", "2027-01-03");
+  assert.deepEqual([cruce.ini, cruce.fin, cruce.unidades], ["2026-12-01", "2027-01-31", 2]);
+  const feb = S.rangoCalendario("mensual", "2028-02-10", "2028-02-12");
+  assert.equal(feb.fin, "2028-02-29", "bisiesto");
+  const anio = S.rangoCalendario("anual", "2026-11-23", "2026-11-29");
+  assert.deepEqual([anio.ini, anio.fin, anio.unidades], ["2026-01-01", "2026-12-31", 1]);
+  assert.equal(S.rangoCalendario("mensual", "", "2026-11-29"), null);
+});
+t("periodicidad: lo gastado en el mes cuenta las partidas de las facturas divididas", () => {
+  const gastos = [
+    { id:"a", fecha:"2026-11-03", categoria:"IMSS", importe:100000 },
+    { id:"b", fecha:"2026-10-31", categoria:"IMSS", importe:5 },
+    { id:"c", fecha:"2026-11-20", categoria:"Dividida", _dividida:true, importe:3000, _partidas:[{ categoria:"IMSS", importe:1000 }, { categoria:"Gas", importe:2000 }] },
+  ];
+  assert.equal(S.gastoCatEnRango("IMSS", "2026-11-01", "2026-11-30", gastos), 101000);
+});
+t("periodicidad: la sugerencia marca lo que pidió el usuario, sin tocar Servicios ni lo ya decidido", () => {
+  const cats = ["ARRENDAMIENTO VEHICULOS", "IMSS", "RENTA DEPTO CICSA", "FUMIGACION", "SEGUROS Y FIANZAS", "Servicios (Basura, Agua, Luz)", "Gas", "CFE"];
+  const sug = S.sugerenciasPeriodicidad(cats, {});
+  assert.deepEqual(sug.map(x => x.cat + ":" + x.periodicidad), ["ARRENDAMIENTO VEHICULOS:mensual", "IMSS:mensual", "RENTA DEPTO CICSA:mensual", "FUMIGACION:mensual", "SEGUROS Y FIANZAS:anual", "CFE:mensual"]);
+  assert.equal(S.sugerenciasPeriodicidad(cats, { IMSS:"semanal" }).some(x => x.cat === "IMSS"), false, "si ya se eligió, no se vuelve a sugerir");
+});
+t("periodicidad: los reportes llevan lo mensual a la escala del periodo", () => {
+  const prev = S.state; S.state = { budget:{ IMSS:108333.33, Gas:1000 }, budgetPeriodicidad:{ IMSS:"mensual" }, weeks:[] };
+  try{
+    close(S.presupCatPeriodo("Gas", 1), 1000);
+    close(S.presupCatPeriodo("IMSS", 1), 25000, 0.01);
+  } finally { S.state = prev; }
+});
+t("periodicidad: el balance semanal no carga con lo mensual o anual", () => {
+  const r = _cuerpoDe("renderPresupuesto");
+  assert.ok(/gastoCatEnRango\(cat, R\.ini, R\.fin, _todos\)/.test(r), "mensual/anual: su mes o año completo");
+  assert.ok(/\(semanal \|\| !gridP \? grid : gridP\)\.appendChild\(div\)/.test(r), "en su propia rejilla");
+  assert.ok(/_presupGastadoPeriodo = Object\.entries\(totals\)\.filter\(\(\[c\]\)=>esCatSemanal\(c\)\)/.test(r));
+  assert.ok(/el\.dataset\.perio\|\|"semanal"\)==="semanal"/.test(_cuerpoDe("actualizarTotalPresupuesto")));
+  assert.ok(/const totalGastado = Object\.entries\(totals\)\.filter\(\(\[c\]\)=>esCatSemanal\(c\)\)/.test(_cuerpoDe("renderDetallePresupuesto")));
+  assert.ok(/state\.budgetPeriodicidad\[cat\] = nueva;\s*state\.budget\[cat\] = despues;/.test(_cuerpoDe("cambiarPeriodicidad")), "se convierte el monto");
+  assert.ok(/_soloAdminPresup\(\)/.test(_cuerpoDe("cambiarPeriodicidad")) && /_soloAdminPresup\(\)/.test(_cuerpoDe("aplicarSugerenciaPeriodicidad")));
+  const m = S.mergeEstados({ weeks:[], budgetPeriodicidad:{ IMSS:"mensual" } }, { weeks:[], budgetPeriodicidad:{ Fianzas:"anual" } });
+  assert.deepEqual(m.budgetPeriodicidad, { IMSS:"mensual", Fianzas:"anual" }, "se une entre dispositivos");
 });
 t("posibleMismoIngrediente: contención y traslape; idénticos NO cuentan", () => {
   assert.ok(S.posibleMismoIngrediente("Grano de elote", "Elote"));

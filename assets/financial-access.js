@@ -9,6 +9,9 @@
   const PUBLIC_KEYS = ['activeWeek', 'categorias', 'provAliases', 'rfcPropio',
     'fechaCorte', 'migracionDesechables', 'tombstones', 'reglasClasificacionProductos'];
   const WEEK_KEYS = ['id', 'label', 'ini', 'fin', 'gastos'];
+  // La frecuencia de cada categoría (semanal, mensual, anual) es parte del presupuesto: viaja con él
+  // y la lee todo el equipo. En Caja solo la vería un administrador.
+  const BUDGET_KEYS = ['budget', 'budgetObjetivo', 'budgetPeriodicidad'];
   const PATHS = { operation: 'operacion/cicsa', budget: 'finanzas/presupuesto',
     cash: 'finanzas/caja', marker: 'configuracion/seguridadFinanciera' };
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -25,21 +28,21 @@
     if (!st || !Array.isArray(st.weeks)) throw new Error('Estado financiero incompleto. No se guardó.');
     const cash = {};
     for (const key of Object.keys(st)) {
-      if (!['weeks', 'budget', 'budgetObjetivo', ...PUBLIC_KEYS].includes(key)) cash[key] = clone(st[key]);
+      if (!['weeks', ...BUDGET_KEYS, ...PUBLIC_KEYS].includes(key)) cash[key] = clone(st[key]);
     }
     cash.weeks = st.weeks.filter(w => Object.keys(w).some(k => !WEEK_KEYS.includes(k))).map(w => {
       const copy = clone(w); delete copy.gastos; return copy;
     });
-    return { operation: operational(st), budget: pick(st, ['budget', 'budgetObjetivo']), cash };
+    return { operation: operational(st), budget: pick(st, BUDGET_KEYS), cash };
   }
   function compose(operation, budget, cash) {
     if (!operation || !Array.isArray(operation.weeks) || !budget || !budget.budget)
       throw new Error('Falta información autorizada. Se bloqueó el guardado para proteger los datos.');
     // Lista permitida: ignora campos financieros inyectados en el JSON compartido.
-    const result = { ...operational(operation), ...pick(budget, ['budget', 'budgetObjetivo']) };
+    const result = { ...operational(operation), ...pick(budget, BUDGET_KEYS) };
     if (cash) {
       for (const [key, value] of Object.entries(cash)) {
-        if (!['weeks', 'budget', 'budgetObjetivo', ...PUBLIC_KEYS].includes(key)) result[key] = clone(value);
+        if (!['weeks', ...BUDGET_KEYS, ...PUBLIC_KEYS].includes(key)) result[key] = clone(value);
       }
       const weeks = new Map(result.weeks.map(w => [String(w.id), w]));
       for (const w of cash.weeks || []) {

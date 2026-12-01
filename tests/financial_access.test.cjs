@@ -25,6 +25,16 @@ function sandbox(role='admin'){
   vm.runInContext(extract('function save()', '\nsetInterval'),context);
   return {context,m};
 }
+test('la frecuencia de cada categoría viaja con el presupuesto y la ve todo el equipo',()=>{
+  // Si cayera en Caja, solo la vería un admin: un operativo vería el IMSS mensual como semanal.
+  const st={...fixture(),budgetPeriodicidad:{IMSS:'mensual','Seguros y Fianzas':'anual'}};
+  const parts=F.split(st);
+  assert.deepEqual(parts.budget.budgetPeriodicidad,{IMSS:'mensual','Seguros y Fianzas':'anual'});
+  assert.equal(parts.cash.budgetPeriodicidad,undefined,'no va en Caja');
+  const operativo=F.forRole(st,st,false);
+  assert.deepEqual(operativo.budgetPeriodicidad,{IMSS:'mensual','Seguros y Fianzas':'anual'});
+  assert.deepEqual(F.compose(parts.operation,parts.budget,parts.cash).budgetPeriodicidad,st.budgetPeriodicidad);
+});
 test('separación reversible conserva gastos, Caja, presupuesto y campos desconocidos privados',()=>{
   const original=fixture();original.futuroPrivado={valor:10};
   const parts=F.split(original);
