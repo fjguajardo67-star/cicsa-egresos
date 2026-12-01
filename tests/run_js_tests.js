@@ -88,8 +88,8 @@ function extractConst(name) {
 // comparando el valor contra sí misma. Pasó con CORTES_VERSIONES_OK — index.html decía [1,2],
 // el harness también, y el archivo v3 que la app de cortes exporta hoy se rechazaba sin que
 // ninguna prueba lo notara.
-const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD"];
-const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE", "ICONO_CATEGORIA"];
+const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD", "BUSCA_VACIAS"];
+const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE", "ICONO_CATEGORIA", "TIPO_CFDI_NOMBRE", "TIPO_CFDI_PALABRAS", "BUSCA_SINONIMOS"];
 const CONSTS_ARR = ["_TIPOS_MOV", "COLS_DETALLE_GASTOS", "MEDIDAS_PURAS", "MARCA_DESCARTE", "CORTES_VERSIONES_OK", "MARCA_PERIODO"];
 
 
@@ -145,6 +145,7 @@ const FUNCS = [
   "opcionesCategoria",
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
+  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
   "rfcPropio", "guardarRfcPropio",
   "_gmailHuella", "filterGmailDuplicates",
@@ -7170,6 +7171,129 @@ t("el complemento de nómina se lee del XML", () => {
   close(n.deducciones, 719.13, 0.01);
   close(n.otrosPagos, 2.59, 0.01);
   assert.equal(S._cfdiNomina('<cfdi:Comprobante Total="100"/>'), null, "una factura normal no trae nómina");
+});
+
+console.log("\n== Buscador de CFDI guardados ==");
+const _xmlPago = '<cfdi:Comprobante TipoDeComprobante="P" Total="0" Fecha="2026-11-18T10:00:00">'+
+  '<cfdi:Emisor Rfc="AFZ010101AAA" Nombre="AFIANZADORA DE PRUEBA COMPAÑIA DE GARANTIAS"/>'+
+  '<cfdi:Complemento><pago20:Pagos Version="2.0"><pago20:Totales MontoTotalPagos="300.50"/>'+
+  '<pago20:Pago FechaPago="2026-11-17T12:00:00" Monto="200.25"><pago20:DoctoRelacionado IdDocumento="aaaa1111-0000-0000-0000-000000000001" Serie="F" Folio="77" ImpPagado="200.25"/></pago20:Pago>'+
+  '<pago20:Pago FechaPago="2026-11-17T12:00:00" Monto="100.25"><pago20:DoctoRelacionado IdDocumento="AAAA1111-0000-0000-0000-000000000002" Folio="78" ImpPagado="100.25"/></pago20:Pago>'+
+  '</pago20:Pagos><tfd:TimbreFiscalDigital UUID="PPPP0000-0000-0000-0000-000000000001"/></cfdi:Complemento></cfdi:Comprobante>';
+t("complemento de pago: se lee lo pagado y las facturas que salda (el Total del CFDI es 0)", () => {
+  const p = S._cfdiPago(_xmlPago);
+  assert.equal(p.monto, 300.5, "suma de los <Pago>, no el <Totales> ni el Total 0");
+  assert.equal(p.fechaPago, "2026-11-17");
+  assert.equal(p.doctos.length, 2);
+  assert.equal(p.doctos[0].uuid, "AAAA1111-0000-0000-0000-000000000001", "el UUID se normaliza a mayúsculas");
+  assert.equal(p.doctos[0].serie + p.doctos[0].folio, "F77");
+  assert.equal(p.doctos[1].pagado, 100.25);
+  assert.equal(S._cfdiPago('<cfdi:Comprobante Total="100" MetodoPago="PUE"/>'), null, "una factura no trae <Pago>");
+  const c = S.parseCFDIXML(_xmlPago);
+  assert.equal(c.tipo, "P"); assert.equal(c.total, 0, "el total sigue siendo el del CFDI: no se toca la conciliación");
+  assert.equal(c.pago.monto, 300.5);
+  const f = S.parseCFDIXML('<cfdi:Comprobante TipoDeComprobante="I" Total="50"><tfd:TimbreFiscalDigital UUID="X-1"/></cfdi:Comprobante>');
+  assert.equal(f.pago, null, "solo los complementos llevan pago");
+});
+const _bCfdis = () => [
+  { uuid:"I-1", tipo:"I", fecha:"2026-11-03", mes:"2026-11", proveedor:"ASEGURADORA UNO", rfc:"ASE010101AAA", total:10421.81, serie:"A", folioComp:"55", conceptos:[{desc:"Prima Neta póliza flotilla"}] },
+  { uuid:"I-2", tipo:"I", fecha:"2026-10-20", mes:"2026-10", proveedor:"AFIANZADORA DE PRUEBA COMPAÑIA DE GARANTIAS", rfc:"AFZ010101AAA", total:200.25, serie:"F", folioComp:"77", conceptos:[{desc:"Fianza de cumplimiento"}] },
+  { uuid:"I-3", tipo:"I", fecha:"2026-11-10", mes:"2026-11", proveedor:"ABARROTES DOS", rfc:"ABA010101AAA", total:957.40, conceptos:[{desc:"Huevo blanco 1 kg"}] },
+  { uuid:"PPPP0000-0000-0000-0000-000000000001", tipo:"P", fecha:"2026-11-18", mes:"2026-11", proveedor:"AFIANZADORA DE PRUEBA COMPAÑIA DE GARANTIAS", rfc:"AFZ010101AAA", total:0,
+    pago:{ monto:300.5, fechaPago:"2026-11-17", doctos:[{uuid:"I-2", serie:"F", folio:"77", pagado:200.25}, {uuid:"OTRO-MES", serie:"", folio:"78", pagado:100.25}] } },
+  { uuid:"P-VIEJO", tipo:"P", fecha:"2026-11-20", mes:"2026-11", proveedor:"ASEGURADORA UNO", total:0 },
+  { uuid:"N-1", tipo:"N", fecha:"2026-11-06", mes:"2026-11", proveedor:"CICSA", rfc:"CIC010101AAA", nombreReceptor:"LUIS DELGADO MARTÍNEZ", rfcReceptor:"DELM850102PP1", total:2205.40 },
+  { uuid:"N-2", tipo:"N", fecha:"2026-11-13", mes:"2026-11", proveedor:"CICSA", rfc:"CIC010101AAA", nombreReceptor:"ANA PÉREZ", rfcReceptor:"PEAA900101AA1", total:1705.20 },
+  { uuid:"N-3", tipo:"N", fecha:"2026-10-30", mes:"2026-10", proveedor:"CICSA", rfc:"CIC010101AAA", nombreReceptor:"ANA PÉREZ", total:1700 },
+];
+const _bIds = r => r.items.map(c => c.uuid);
+t("buscador: «nóminas fiscales» + noviembre trae solo los recibos de nómina del mes", () => {
+  const cf = _bCfdis();
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"nominas fiscales", mes:"2026-11" })), ["N-1","N-2"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"nóminas fiscales de noviembre" })), ["N-1","N-2"], "el mes escrito también filtra");
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { tipo:"N", mes:"2026-11" })), ["N-1","N-2"], "por tipo, sin texto");
+  const r = S.buscarCfdis(cf, { tipo:"N", mes:"2026-11" });
+  close(r.total, 3910.60, 0.001);
+});
+t("buscador: «fianzas pagadas» encuentra el complemento de la afianzadora con lo que pagó", () => {
+  const r = S.buscarCfdis(_bCfdis(), { texto:"fianzas pagadas", mes:"2026-11" });
+  assert.deepEqual(_bIds(r), ["PPPP0000-0000-0000-0000-000000000001"]);
+  close(r.total, 300.5, 0.001);
+  assert.deepEqual(_bIds(S.buscarCfdis(_bCfdis(), { texto:"fianza" })), ["I-2","PPPP0000-0000-0000-0000-000000000001"], "la factura de la fianza y su pago");
+});
+t("buscador: importes exactos, aproximados y por rango; también lo pagado en un complemento", () => {
+  const cf = _bCfdis();
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"957" })), ["I-3"], "957 encuentra 957.40");
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"957.40" })), ["I-3"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"957.41" })), [], "con centavos es exacto");
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"950 - 1000" })), ["I-3"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"$1,700-$1,705.20" })), ["N-3","N-2"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"100.25" })), ["PPPP0000-0000-0000-0000-000000000001"], "lo pagado a una factura del complemento");
+});
+t("buscador: proveedor, RFC, folio, UUID, conceptos y trabajador, sin acentos ni mayúsculas", () => {
+  const cf = _bCfdis();
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"abarrotes" })), ["I-3"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"aba010101aaa" })), ["I-3"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"A55" })), ["I-1"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"huevo" })), ["I-3"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"martinez" })), ["N-1"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"pppp0000" })), ["PPPP0000-0000-0000-0000-000000000001"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"06/11/2026" })), ["N-1"]);
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"F77" })), ["I-2","PPPP0000-0000-0000-0000-000000000001"], "el complemento hereda el folio que salda");
+  assert.equal(S.buscarCfdis(cf, { texto:"" }).n, cf.length, "sin filtros trae todo (la pantalla no busca vacío)");
+});
+t("buscador: el complemento sin datos de pago no suma $0 escondido, se cuenta aparte", () => {
+  const r = S.buscarCfdis(_bCfdis(), { tipo:"P" });
+  assert.equal(r.n, 2); assert.equal(r.sinMonto, 1); close(r.total, 300.5, 0.001);
+  assert.equal(S.montoCfdi({ tipo:"P", total:0 }), null);
+  assert.equal(S.montoCfdi({ tipo:"I", total:"12.5" }), 12.5);
+});
+t("buscador: la categoría del gasto capturado también se busca, y la heredan los complementos", () => {
+  const cf = _bCfdis();
+  const gastos = [{ id:"g1", proveedor:"AFIANZADORA DE PRUEBA", factura:"F77", importe:200.25, categoria:"Fianzas" },
+                  { id:"g2", proveedor:"X", factura:"otro-mes", cfdiUuid:"OTRO-MES", categoria:"Seguros Vehículos" }];
+  const ligas = S.ligarCfdisConGastos(cf, gastos);
+  assert.deepEqual(ligas.get("I-2").map(g => g.id), ["g1"], "por folio + proveedor, igual que la conciliación");
+  assert.deepEqual(ligas.get("OTRO-MES").map(g => g.id), ["g2"], "una factura de otro mes, por UUID");
+  assert.deepEqual(_bIds(S.buscarCfdis(cf, { texto:"vehiculos" }, ligas)), ["PPPP0000-0000-0000-0000-000000000001"]);
+});
+t("buscador: el estado en Egresos dice capturado, falta, corrida o qué pagó el complemento", () => {
+  const cf = _bCfdis();
+  const gastos = [{ id:"g1", proveedor:"AFIANZADORA DE PRUEBA", factura:"F77", importe:200.25, categoria:"Fianzas" },
+                  { id:"c1", proveedor:"NÓMINA TIMBRADA", _nominaCorrida:"2026-11-13", importe:9999 }];
+  const ligas = S.ligarCfdisConGastos(cf, gastos);
+  const por = id => cf.find(c => c.uuid === id);
+  assert.equal(S.estadoCfdiEnGastos(por("I-2"), ligas, gastos).clase, "capturado");
+  assert.equal(S.estadoCfdiEnGastos(por("I-3"), ligas, gastos).clase, "falta");
+  assert.equal(S.estadoCfdiEnGastos(por("N-2"), ligas, gastos).clase, "corrida");
+  assert.equal(S.estadoCfdiEnGastos(por("N-1"), ligas, gastos).clase, "falta");
+  const p = S.estadoCfdiEnGastos(por("PPPP0000-0000-0000-0000-000000000001"), ligas, gastos);
+  assert.equal(p.clase, "complemento");
+  assert.deepEqual(p.doctos.map(d => d.gastos.length), [1, 0], "la factura F77 ya está; la otra falta");
+  assert.ok(S.estadoCfdiEnGastos(por("P-VIEJO"), ligas, gastos).sinDatos, "subido antes de leer el pago");
+  assert.equal(S.estadoCfdiEnGastos({ ...por("I-3"), ignorado:true }, ligas, gastos).clase, "descartado");
+  assert.equal(S.estadoCfdiEnGastos({ uuid:"V", tipo:"I", rfc:"CIC010101AAA", total:5 }, ligas, gastos, "CIC010101AAA").clase, "propio");
+});
+t("buscador: la factura que salda un complemento se reconoce por folio + proveedor aunque sea de otro mes", () => {
+  const comp = _bCfdis().find(c => c.tipo === "P" && c.pago);
+  const d = comp.pago.doctos[1];   // folio 78, no está en el almacén
+  const g = { id:"g9", proveedor:"Afianzadora de Prueba", factura:"78", importe:100.25, categoria:"Fianzas" };
+  assert.deepEqual(S.gastosDeDoctoPagado(d, comp, new Map(), [g]).map(x => x.id), ["g9"]);
+  assert.deepEqual(S.gastosDeDoctoPagado(d, comp, new Map(), [{ ...g, proveedor:"OTRO PROVEEDOR" }]), [], "mismo folio de otro proveedor no es esa factura");
+  assert.deepEqual(S.gastosDeDoctoPagado(d, comp, new Map(), [g, { ...g, id:"g10" }]), [], "dos candidatos: no se adivina");
+});
+t("buscador: los sinónimos del giro, el importe sin centavos y el pago solo en complementos", () => {
+  const solo = [{ uuid:"P-G", tipo:"P", fecha:"2026-11-18", mes:"2026-11", proveedor:"COMPAÑIA DE GARANTIAS DEL NORTE", total:0, pago:{ monto:10, doctos:[] } }];
+  assert.equal(S.buscarCfdis(solo, { texto:"fianza" }).n, 1, "una afianzadora no siempre dice «fianza» en su nombre");
+  const f = [{ uuid:"I-9", tipo:"I", fecha:"2026-11-01", total:957.60 }];
+  assert.equal(S.buscarCfdis(f, { texto:"957" }).n, 1, "957 incluye 957.60: se escribe lo que se ve antes del punto");
+  assert.equal(S.buscarCfdis(f, { texto:"958" }).n, 0);
+  const x = S.parseCFDIXML('<cfdi:Comprobante TipoDeComprobante="I" Total="50"><x:Pago Monto="5"/><tfd:TimbreFiscalDigital UUID="X-2"/></cfdi:Comprobante>');
+  assert.equal(x.pago, null, "una factura nunca lleva datos de pago, aunque traiga una etiqueta parecida");
+});
+t("buscador: guardar en la nube conserva lo pagado del complemento (y no lo pierde al resubir)", () => {
+  const cuerpo = _cuerpoDe("guardarCfdisEnStore");
+  assert.ok(/pago:\s*c\.pago\s*\|\|\s*prev\?\.pago\s*\|\|\s*null/.test(cuerpo));
 });
 
 console.log("\n== CFDI XML (conciliación SAT sin tokens) ==");
