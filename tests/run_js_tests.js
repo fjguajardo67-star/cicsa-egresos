@@ -89,7 +89,7 @@ function extractConst(name) {
 // el harness también, y el archivo v3 que la app de cortes exporta hoy se rechazaba sin que
 // ninguna prueba lo notara.
 const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD"];
-const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE"];
+const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE", "ICONO_CATEGORIA"];
 const CONSTS_ARR = ["_TIPOS_MOV", "COLS_DETALLE_GASTOS", "MEDIDAS_PURAS", "MARCA_DESCARTE", "CORTES_VERSIONES_OK", "MARCA_PERIODO"];
 
 
@@ -142,6 +142,7 @@ const FUNCS = [
   "_unionPorId", "mergeEstados", "_cfdiAttr", "parseCFDIXML",
   "cfdiMes", "filtrarCfdisPorRango", "agruparCfdisPorMes",
   "_zipEntradas", "_satXmlsDeZip", "reporteLecturaSat", "mesDominante",
+  "opcionesCategoria",
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
@@ -788,6 +789,21 @@ t("periodicidad: el balance semanal no carga con lo mensual o anual", () => {
   assert.ok(/_soloAdminPresup\(\)/.test(_cuerpoDe("cambiarPeriodicidad")) && /_soloAdminPresup\(\)/.test(_cuerpoDe("aplicarSugerenciaPeriodicidad")));
   const m = S.mergeEstados({ weeks:[], budgetPeriodicidad:{ IMSS:"mensual" } }, { weeks:[], budgetPeriodicidad:{ Fianzas:"anual" } });
   assert.deepEqual(m.budgetPeriodicidad, { IMSS:"mensual", Fianzas:"anual" }, "se une entre dispositivos");
+});
+t("categorías: los menús de captura salen de la lista de Presupuesto, no de la página", () => {
+  // Reporte: «cuando las modifico en presupuesto deberían aparecer en el menú desplegado».
+  const o = S.opcionesCategoria(["Gas", "Otro", "IMSS", "Cárnicos", "Gas", ""], "");
+  assert.deepEqual(o.map(x => x.value), ["Cárnicos", "Gas", "IMSS", "Otro"], "sin repetidos, «Otro» al final");
+  assert.equal(o[0].label, "🥩 Cárnicos", "las de fábrica conservan su ícono");
+  assert.equal(o[2].label, "IMSS", "una nueva sale tal cual");
+  assert.equal(o[3].label, "🏷 Otro (especificar)");
+  assert.ok(S.opcionesCategoria(["Gas"], "Hielo").some(x => x.value === "Hielo"), "lo elegido se conserva aunque ya no esté");
+  ["fCategoria","mCategoria","pcCategoria"].forEach(id => {
+    const m = html.match(new RegExp('<select id="' + id + '"[^>]*>([\\s\\S]*?)</select>'));
+    assert.ok(m && (m[1].match(/<option/g) || []).length === 1, id + " ya no trae la lista escrita en la página");
+  });
+  assert.ok(/try\{ poblarSelectoresCategoria\(\); \}catch\(_\)\{\}/.test(_cuerpoDe("renderAll")), "se arma en cada repintado");
+  assert.ok(/categoriasCaptura\(\)/.test(_cuerpoDe("poblarSelectoresCategoria")), "de la misma lista que manda a la IA");
 });
 t("posibleMismoIngrediente: contención y traslape; idénticos NO cuentan", () => {
   assert.ok(S.posibleMismoIngrediente("Grano de elote", "Elote"));
