@@ -637,7 +637,7 @@ body.snav-min .side-theme span { display:none; }
 <link rel="stylesheet" href="assets/ingredients.css?v=20261127-ux1" integrity="sha384-Y/odxn6zy36nyOww/JgS834A9JZEYkrF2qhvJC1FVFTz9VJf2zwEh+uFMkxk//K6" crossorigin="anonymous">
 <script src="assets/ingredients-core.js?v=20261022-importes1" integrity="sha384-t4l3JNT5C9SgYKJcqUWIaMWTLCAIGyY1dT6rW7O+GZOxH8dxft9FexsfWl0FVHYR" crossorigin="anonymous"></script>
 <script src="assets/ingredients-store.js?v=20261014-historial3" integrity="sha384-GOsOADZDUnrxXP8/Kx0Za73SvCsOzy5i7BWUJoWK6eGgAFZh5iPcVC+XstyFv+gM" crossorigin="anonymous"></script>
-<script src="assets/ingredients.js?v=20261127-ux1" integrity="sha384-GdmSzxp6KjY7WUJFL4KjYUd3WnO5/dL/ktbhYttTXoqi2Pa3BHRP4iwt7+gUGoj2" crossorigin="anonymous" defer></script>
+<script src="assets/ingredients.js?v=20261201-proveedores1" integrity="sha384-zEOQ8B1f656CmsnWMlM4CMV53Vrh4J399vowApwa94RWJi2BZZEoS/ilwp2Yu86e" crossorigin="anonymous" defer></script>
 <script src="assets/workspace.js?v=20260926-palette2" integrity="sha384-utxWq7sfWaHcdhDZ1l40ybYR/aaKZVKvELLmcM0g9VEMnazYIosqYmkVmUwVVVSB" defer></script>
 </head>
 <body>
@@ -2141,7 +2141,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-01-egresos-v57";
+const APP_BUILD = "2026-12-01-egresos-v58";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -10419,6 +10419,22 @@ function exportarConciliacion(){
 // CATÁLOGO
 // ═══════════════════════════════════════════════════════════════════════════
 function getAliases(){ if(!state.provAliases) state.provAliases={}; return state.provAliases; }
+// El nombre oficial de un proveedor según lo fusionado en Proveedores. Fusionar renombra los
+// GASTOS, pero Productos lee el nombre tal como viene en el XML («ONUS COMERCIAL») y lo
+// enseñaba aparte del oficial («ONUS COMERCIAL, SA DE CV»): la fusión no se veía ahí. Productos
+// (assets/ingredients.js) lo usa para agrupar. Solo lee: no crea provAliases ni toca el estado.
+// Compara sin acentos, mayúsculas ni puntuación, para que «SA DE CV» y «S.A. de C.V.» casen.
+function _claveProveedor(s){ return normalizarParaComparar(s).replace(/[^a-z0-9]+/g," ").trim(); }
+function proveedorOficial(nombre, aliases){
+  const n = _claveProveedor(nombre);
+  if(!n) return nombre || "";
+  const al = aliases || (typeof state!=="undefined" && state && state.provAliases) || {};
+  for(const [oficial, lista] of Object.entries(al)){
+    if(_claveProveedor(oficial) === n) return oficial;
+    if((lista||[]).some(a=>_claveProveedor(a) === n)) return oficial;
+  }
+  return nombre;
+}
 function normalizarTodos(){
   let changed=0;
   state.weeks.forEach(w=>{(w.gastos||[]).forEach(g=>{const norm=(g.proveedor||"").trim().toUpperCase();if(norm!==g.proveedor){g.proveedor=norm;changed++;}});});

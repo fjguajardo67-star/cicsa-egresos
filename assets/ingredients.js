@@ -273,8 +273,33 @@
       +`<p>Se compara dentro de cada unidad de factura, sin convertir entre ellas. La diferencia se mide contra el último precio del más barato.</p>`
       +bloques.map(bloque).join('')+`</div>`;
   }
+  // El nombre oficial del proveedor según «Fusionar» en Proveedores (index.html). El XML trae el
+  // nombre del emisor tal cual, y sin esto un proveedor fusionado salía dos veces en la consulta,
+  // con sus compras partidas entre los dos nombres. Se conserva el de la factura aparte.
+  const oficial=n=>{try{return typeof window.proveedorOficial==='function'?(window.proveedorOficial(n)||n):n;}catch(_){return n;}};
+  const conOficial=rows=>rows.map(r=>{const o=oficial(r.proveedor);return o===r.proveedor?r:{...r,proveedor:o,proveedorFactura:r.proveedor};});
+  // Por qué un proveedor elegido no trae nada: sin esto, «No hay compras» con uno de los
+  // proveedores más grandes parecía que sus compras se habían perdido.
+  function porQueVacio(todas){
+    if(!consulta.proveedor)return '<p>Prueba otro rango de fechas, otro proveedor o limpia la búsqueda.</p>';
+    const clave=C.norm(consulta.proveedor),nombre=e(consulta.proveedor);
+    const suyas=todas.filter(r=>C.norm(r.proveedor)===clave);
+    const omitidas=conOficial(C.purchaseRows(_catalogoProductos.filter(p=>!C.destination(p).include).map(p=>({...p,estado:''})))).filter(r=>C.norm(r.proveedor)===clave);
+    const partes=[];
+    if(suyas.length){
+      const dias=suyas.map(r=>r.dia).sort();
+      const enFechas=C.filterPurchases(suyas,{desde:consulta.desde,hasta:consulta.hasta});
+      partes.push(enFechas.length
+        ?`<p>${nombre} tiene ${e(plural(enFechas.length,'compra','compras'))} en estas fechas, pero ninguna coincide con la búsqueda o el producto elegido.</p>`
+        :`<p>${nombre} tiene ${e(plural(suyas.length,'compra registrada','compras registradas'))}, del ${e(fecha(dias[0]))} al ${e(fecha(dias[dias.length-1]))}: ninguna cae en estas fechas.</p>`
+          +`<div class="ing-actions"><button type="button" class="ing-primary" data-action="sin-fechas">Ver todas sus compras</button></div>`);
+    }
+    if(omitidas.length)partes.push(`<p>${e(plural(omitidas.length,'compra es','compras son'))} de productos omitidos; están en la pestaña Omitidos.</p>`);
+    if(!partes.length)partes.push(`<p>No hay renglones de ${nombre} en Productos. Sus productos entran al subir sus XML en SAT o al leer sus facturas; un gasto capturado sin factura no trae renglones.</p>`);
+    return partes.join('');
+  }
   function consultaMarkup(){
-    const todas=C.purchaseRows(_catalogoProductos);
+    const todas=conOficial(C.purchaseRows(_catalogoProductos));
     // El desplegable se arma SIN el filtro de producto: si se armara con él, elegir uno dejaría
     // una sola opción en la lista y no habría forma de cambiar de producto sin limpiar todo.
     const base=C.filterPurchases(todas,{...consulta,producto:'',grupo:'',texto:query});
@@ -353,7 +378,7 @@
       +`<td class="ing-num">${e(money(r.precio))}${r.unidad?`<span class="ing-sub">por ${e(unit(r.unidad))}</span>`:''}</td>`
       +`<td class="ing-num">${r.importe==null?'—':e(money(r.importe))}</td><td class="ing-folio" title="${e(r.folio||'')}">${e(r.folio||'—')}</td></tr>`).join('')
       +`</tbody></table></div>`+(rows.length>tope?`<p>Mostrando ${tope} de ${rows.length.toLocaleString('es-MX')} compras. Acota las fechas, el proveedor o el producto.</p>`:'')
-      :`<div class="ing-empty"><h3>No hay compras con esos filtros</h3><p>Prueba otro rango de fechas, otro proveedor o limpia la búsqueda.</p></div>`;
+      :`<div class="ing-empty"><h3>No hay compras con esos filtros</h3>${porQueVacio(todas)}</div>`;
     // La comparación contesta «a quién le compro esto más barato», así que vive bajo la
     // misma condición que la gráfica: tiene que haber UN producto, no 370 revueltos.
     const comparacion=(grupos.size===1&&series.length)?comparativa(rows):'';
@@ -430,7 +455,7 @@
       // Los botones de la fila solo en «Por revisar», donde se decide algo; en las demás vistas
       // van dentro del detalle. 161 filas con dos botones cada una eran 20,000 px de lista.
       const shortcuts=view==='revision'?atajos:'',atajosDentro=view==='revision'?'':atajos;
-      const proveedores=[...new Set(g.products.map(p=>p.proveedor_nombre).filter(Boolean))];
+      const proveedores=[...new Set(g.products.map(p=>oficial(p.proveedor_nombre)).filter(Boolean))];
       return `<article class="ing-row"><div class="ing-row-head"><div><h3>${e(g.name)}</h3><p>${proveedores.length?e(proveedores.slice(0,2).join(' · '))+(proveedores.length>2?` y ${proveedores.length-2} más`:'')+' · ':''}${g.products.length} presentación(es) vinculada(s)</p></div><div class="ing-price">${w?`<strong>${money(w.precio)} <span>por presentación</span></strong><p>Última factura: ${e(fechaCorta(w.fecha))}</p>`:'<strong>Sin compras</strong>'}</div><span class="ing-state ${r.state==='listo'?'ing-ready':''}">${labelState(r)}</span></div>${r.reason?`<p class="ing-reason">${e(r.reason)}</p>`:''}${shortcuts}${openManual?manualPanel():''}<details ${r.state==='pendiente'?'open':''}><summary>Ver presentaciones, proveedor e historial</summary>${atajosDentro}${g.products.map(p=>productDetails(p)+`<details class="ing-history"><summary>Compras de esta presentación</summary>${C.observations(p).map(o=>`<p>${e(o.fecha?fechaCorta(o.fecha):'Sin fecha')}${o.cantidad?' · '+e(String(o.cantidad))+(o.unidad?' '+e(unit(o.unidad)):''):''} · ${money(o.precio)} por presentación${o.codigo_proveedor?' · SKU '+e(o.codigo_proveedor):''} · ${e(o.folio||'Sin folio')} · ${e(o.proveedor)}</p>`).join('')||'<p>Sin compras registradas.</p>'}</details>`).join('')}</details>${openManual?'':reviews}</article>`;
     }).join('');
     return `<section class="ing-workspace" aria-label="Productos comprados"><header class="ing-heading"><div><h2>Productos comprados</h2><p>Todo lo que entra por factura, con su historial de precio y cantidad.</p></div><div class="ing-actions"><button type="button" data-action="refresh">Actualizar</button><button type="button" data-action="new" class="ing-primary">Agregar producto</button></div></header><div class="ing-toolbar" role="group" aria-label="Vista del catálogo">${Object.entries({revision:'Por revisar',ingredientes:'Productos',omitidos:'Omitidos',consulta:'Consulta',fusion:'Fusionar'}).map(([key,label])=>`<button type="button" data-action="view" data-view="${key}" aria-pressed="${key===view}">${label}${counts[key]==null?'':` <span>${counts[key]}</span>`}</button>`).join('')}</div><p class="ing-vista-ayuda">${e(VISTA_AYUDA[view]||'')}</p>${consultando||fusionando?'':`<div class="ing-search"><label for="ingSearch">Buscar producto, SKU o proveedor</label><input id="ingSearch" type="search" value="${e(query)}" placeholder="Ej. aderezo ranch" autocomplete="off"></div>`}<div class="ing-publication"><p id="ingStatus" role="status" aria-live="polite">${e(lastStatus||'Se registra todo lo comprado, de los XML y de las facturas leídas.')}</p></div>${fusionando?fusionMarkup():consultando?consultaMarkup():`${view==='omitidos'&&omitidosTotal?omitidosBanner(omitidosTotal):''}<div id="ingRows">${rows||'<div class="ing-empty"><h3>No hay productos en esta vista</h3><p>Cambia de vista o limpia la búsqueda.</p></div>'}</div>${visible.length>100?`<p>Mostrando 100 de ${visible.length}. Usa la búsqueda para acotar los resultados.</p>`:''}`}</section>`;
@@ -445,6 +470,7 @@
     if(busy)return;
     const action=button.dataset.action,id=button.dataset.id;
     if(action==='view'){manual=null;view=button.dataset.view;await render();return;}
+    if(action==='sin-fechas'){consulta={...consulta,desde:'',hasta:''};await render();return;}
     if(action==='limpiar'){consulta={proveedor:'',desde:'',hasta:'',producto:''};query='';await render();$('ingSearch')?.focus();return;}
     if(action==='edit'||action==='new'){abrirEditorProducto(id||null);return;}
     if(action==='manual-cancel'){manual=null;await render();$('ingSearch')?.focus();return;}
