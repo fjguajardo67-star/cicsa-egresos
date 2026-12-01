@@ -295,10 +295,18 @@ test('el modal viejo de sincronizar a Menú no tiene por dónde abrirse',()=>{
   assert.match(src,/confirmarSyncMenu=\(\)=>\{status\(/,'confirmar ya no publica');
 });
 
+test('la consulta agrupa por el proveedor oficial y explica por qué un proveedor sale vacío',()=>{
+  const src=fs.readFileSync(require('node:path').join(__dirname,'../assets/ingredients.js'),'utf8');
+  const cuerpo=src.slice(src.indexOf('function consultaMarkup('),src.indexOf('function consultaMarkup(')+400);
+  assert.match(cuerpo,/const todas=conOficial\(C\.purchaseRows\(/,'sin esto la fusión de Proveedores no se ve en Productos');
+  assert.match(src,/window\.proveedorOficial/);
+  assert.match(src,/No hay compras con esos filtros<\/h3>\$\{porQueVacio\(todas\)\}/);
+  assert.match(src,/action==='sin-fechas'/);
+});
 test('scripts compilan y el HTML carga el flujo nuevo sin modificar reglas de acceso',()=>{
   for(const file of ['ingredients-core.js','ingredients-store.js','ingredients.js'])new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'../assets',file),'utf8'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  assert(html.includes('ingredients.js?v=20261127-ux1'));assert(html.includes('window.CicsaCatalog.saveEditor'));assert(html.includes('fecha:primerGasto?.fecha||""'));
+  assert(html.includes('ingredients.js?v=20261201-proveedores1'));assert(html.includes('window.CicsaCatalog.saveEditor'));assert(html.includes('fecha:primerGasto?.fecha||""'));
   for(const file of ['ingredients.css','ingredients-core.js','ingredients-store.js','ingredients.js']){
     const content=fs.readFileSync(require('node:path').join(__dirname,'../assets',file));
     const hash='sha384-'+require('node:crypto').createHash('sha384').update(content).digest('base64');

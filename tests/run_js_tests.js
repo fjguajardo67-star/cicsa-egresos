@@ -145,7 +145,7 @@ const FUNCS = [
   "opcionesCategoria",
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
-  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos",
+  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
   "rfcPropio", "guardarRfcPropio",
   "_gmailHuella", "filterGmailDuplicates",
@@ -7290,6 +7290,15 @@ t("buscador: los sinónimos del giro, el importe sin centavos y el pago solo en 
   assert.equal(S.buscarCfdis(f, { texto:"958" }).n, 0);
   const x = S.parseCFDIXML('<cfdi:Comprobante TipoDeComprobante="I" Total="50"><x:Pago Monto="5"/><tfd:TimbreFiscalDigital UUID="X-2"/></cfdi:Comprobante>');
   assert.equal(x.pago, null, "una factura nunca lleva datos de pago, aunque traiga una etiqueta parecida");
+});
+t("proveedores: el nombre del XML se lleva al oficial fusionado en Proveedores", () => {
+  const al = { "ONUS COMERCIAL, SA DE CV": ["CARNE MART", "ONUS COMERCIAL"] };
+  assert.equal(S.proveedorOficial("ONUS COMERCIAL", al), "ONUS COMERCIAL, SA DE CV");
+  assert.equal(S.proveedorOficial("Carne Mart", al), "ONUS COMERCIAL, SA DE CV", "sin importar mayúsculas");
+  assert.equal(S.proveedorOficial("ONUS COMERCIAL SA DE CV", al), "ONUS COMERCIAL, SA DE CV", "ni la puntuación");
+  assert.equal(S.proveedorOficial("ONUS COMERCIALIZADORA", al), "ONUS COMERCIALIZADORA", "un nombre parecido no se fusiona solo");
+  assert.equal(S.proveedorOficial("", al), "");
+  assert.equal(S.proveedorOficial("X", {}), "X");
 });
 t("buscador: guardar en la nube conserva lo pagado del complemento (y no lo pierde al resubir)", () => {
   const cuerpo = _cuerpoDe("guardarCfdisEnStore");
