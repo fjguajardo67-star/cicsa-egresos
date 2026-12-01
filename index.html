@@ -992,31 +992,7 @@ body.snav-min .side-theme span { display:none; }
       </div>
       <div class="field">
         <label>Categoría</label>
-        <select id="fCategoria" onchange="checkOtro()">
-          <option value="">— Seleccionar —</option>
-          <optgroup label="🥩 Alimentos">
-            <option value="Cárnicos">🥩 Cárnicos</option>
-            <option value="Lácteos / Cremería">🧀 Lácteos / Cremería</option>
-            <option value="Frutas y Verduras">🥦 Frutas y Verduras</option>
-            <option value="Congelados">Congelados</option>
-            <option value="Tortilla">🫓 Tortilla</option>
-            <option value="Abarrotes / Secos">🫙 Abarrotes / Secos</option>
-            <option value="Refrescos / Pepsi">🥤 Refrescos / Pepsi</option>
-            <option value="Hielo">🧊 Hielo</option>
-          </optgroup>
-          <optgroup label="🏭 Operación">
-            <option value="Gas">🔥 Gas</option>
-            <option value="Artículos de limpieza">🧹 Artículos de limpieza</option><option value="Desechables">🥤 Desechables</option>
-            <option value="Mantenimiento y Equipo">🔧 Mantenimiento y Equipo</option>
-            <option value="Transporte / Combustible">⛽ Transporte / Combustible</option>
-            <option value="Servicios (Basura, Agua, Luz)">🗑 Servicios</option>
-          </optgroup>
-          <optgroup label="💼 Administrativo">
-            <option value="Nómina / Personal">👷 Nómina / Personal</option>
-            <option value="Gastos Generales">📦 Gastos Generales</option>
-            <option value="Otro">🏷 Otro (especificar)</option>
-          </optgroup>
-        </select>
+        <select id="fCategoria" onchange="checkOtro()"><option value="">— Seleccionar —</option></select>
       </div>
     </div>
     <div class="field" id="otroField" style="display:none;margin-top:12px">
@@ -1075,31 +1051,7 @@ body.snav-min .side-theme span { display:none; }
         <div class="field"><label>Importe (MXN)</label><input id="mImporte" type="number" step="0.01"></div>
         <div class="field">
           <label>Categoría</label>
-          <select id="mCategoria" onchange="checkOtroManual()">
-            <option value="">— Seleccionar —</option>
-            <optgroup label="🥩 Alimentos">
-              <option value="Cárnicos">🥩 Cárnicos</option>
-              <option value="Lácteos / Cremería">🧀 Lácteos / Cremería</option>
-              <option value="Frutas y Verduras">🥦 Frutas y Verduras</option>
-              <option value="Congelados">Congelados</option>
-              <option value="Tortilla">🫓 Tortilla</option>
-              <option value="Abarrotes / Secos">🫙 Abarrotes / Secos</option>
-              <option value="Refrescos / Pepsi">🥤 Refrescos / Pepsi</option>
-              <option value="Hielo">🧊 Hielo</option>
-            </optgroup>
-            <optgroup label="🏭 Operación">
-              <option value="Gas">🔥 Gas</option>
-              <option value="Artículos de limpieza">🧹 Artículos de limpieza</option><option value="Desechables">🥤 Desechables</option>
-              <option value="Mantenimiento y Equipo">🔧 Mantenimiento y Equipo</option>
-              <option value="Transporte / Combustible">⛽ Transporte / Combustible</option>
-              <option value="Servicios (Basura, Agua, Luz)">🗑 Servicios</option>
-            </optgroup>
-            <optgroup label="💼 Administrativo">
-              <option value="Nómina / Personal">👷 Nómina / Personal</option>
-              <option value="Gastos Generales">📦 Gastos Generales</option>
-              <option value="Otro">🏷 Otro (especificar)</option>
-            </optgroup>
-          </select>
+          <select id="mCategoria" onchange="checkOtroManual()"><option value="">— Seleccionar —</option></select>
         </div>
       </div>
       <div class="field" id="otroFieldM" style="display:none;margin-top:10px">
@@ -1752,30 +1704,7 @@ body.snav-min .side-theme span { display:none; }
         </div>
         <div class="field">
           <label>Categoría (mismas que Presupuesto)</label>
-          <select id="pcCategoria">
-            <option value="">— sin definir —</option>
-            <optgroup label="🥩 Alimentos">
-              <option value="Cárnicos">🥩 Cárnicos</option>
-              <option value="Lácteos / Cremería">🧀 Lácteos / Cremería</option>
-              <option value="Frutas y Verduras">🥦 Frutas y Verduras</option>
-              <option value="Tortilla">🫓 Tortilla</option>
-              <option value="Abarrotes / Secos">🫙 Abarrotes / Secos</option>
-              <option value="Refrescos / Pepsi">🥤 Refrescos / Pepsi</option>
-              <option value="Hielo">🧊 Hielo</option>
-            </optgroup>
-            <optgroup label="🏭 Operación">
-              <option value="Gas">🔥 Gas</option>
-              <option value="Artículos de limpieza">🧹 Artículos de limpieza</option><option value="Desechables">🥤 Desechables</option>
-              <option value="Mantenimiento y Equipo">🔧 Mantenimiento y Equipo</option>
-              <option value="Transporte / Combustible">⛽ Transporte / Combustible</option>
-              <option value="Servicios (Basura, Agua, Luz)">🗑 Servicios</option>
-            </optgroup>
-            <optgroup label="💼 Administrativo">
-              <option value="Nómina / Personal">👷 Nómina / Personal</option>
-              <option value="Gastos Generales">📦 Gastos Generales</option>
-              <option value="Otro">🏷 Otro (especificar)</option>
-            </optgroup>
-          </select>
+          <select id="pcCategoria"><option value="">— sin definir —</option></select>
         </div>
       </div>
       <div class="field" style="margin-bottom:14px">
@@ -2190,7 +2119,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-01-egresos-v55";
+const APP_BUILD = "2026-12-01-egresos-v56";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -7484,7 +7413,42 @@ function renderResumen(){
   }
 }
 
+// ── Selectores de categoría ──────────────────────────────────────────────
+// Capturar, Captura manual y el editor de Productos traían su lista ESCRITA en la página: lo que
+// se agregaba o renombraba en Presupuesto nunca llegaba al menú. Ahora se arman de la misma lista
+// (catsActuales), con los íconos de siempre para las de fábrica. «Otro» va al final porque abre
+// su campo de descripción. Si el valor elegido ya no está en la lista, se conserva: cambiar la
+// lista no puede borrar en silencio lo que alguien está capturando.
+const ICONO_CATEGORIA = { "Cárnicos":"🥩", "Lácteos / Cremería":"🧀", "Frutas y Verduras":"🥦", "Tortilla":"🫓",
+  "Abarrotes / Secos":"🫙", "Refrescos / Pepsi":"🥤", "Hielo":"🧊", "Gas":"🔥", "Artículos de limpieza":"🧹",
+  "Desechables":"🥤", "Mantenimiento y Equipo":"🔧", "Transporte / Combustible":"⛽", "Servicios (Basura, Agua, Luz)":"🗑",
+  "Nómina / Personal":"👷", "Gastos Generales":"📦", "Otro":"🏷" };
+function opcionesCategoria(cats, actual){
+  const lista = [...new Set((cats||[]).filter(Boolean))];
+  if(actual && !lista.includes(actual)) lista.push(actual);
+  const otro = lista.includes("Otro");
+  const orden = lista.filter(c=>c!=="Otro").sort((a,b)=>a.localeCompare(b,"es"));
+  if(otro) orden.push("Otro");
+  return orden.map(c=>({ value:c, label:(ICONO_CATEGORIA[c] ? ICONO_CATEGORIA[c]+" " : "")+(c==="Otro" ? "Otro (especificar)" : c) }));
+}
+function poblarSelectoresCategoria(){
+  [["fCategoria","— Seleccionar —"],["mCategoria","— Seleccionar —"],["pcCategoria","— sin definir —"]].forEach(([id,vacio])=>{
+    const sel = document.getElementById(id); if(!sel) return;
+    const actual = sel.value;
+    const cats = (typeof categoriasCaptura==="function") ? categoriasCaptura() : catsActuales();
+    sel.innerHTML = `<option value="">${vacio}</option>` +
+      opcionesCategoria(cats, actual).map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
+    sel.value = actual;
+  });
+}
+// Antes de abrir cualquiera de los menús se vuelve a armar: así un cambio hecho en Presupuesto
+// (o por otra persona y ya sincronizado) aparece aunque esta pantalla no se haya repintado.
+["fCategoria","mCategoria","pcCategoria"].forEach(id=>{
+  const sel = document.getElementById(id);
+  if(sel) ["mousedown","focus","touchstart"].forEach(ev=>sel.addEventListener(ev, ()=>{ try{ poblarSelectoresCategoria(); }catch(_){} }, { passive:true }));
+});
 function renderAll(){
+  try{ poblarSelectoresCategoria(); }catch(_){}
   const wk=getActiveWeek();
   document.getElementById("weekLabel").textContent=wk?.label||"Sin semana";
   renderResumen();
@@ -11865,7 +11829,9 @@ function abrirEditorProducto(id){
   document.getElementById("pcSinonimos").value = (p?.sinonimos_menu||[]).join(", ");
   document.getElementById("pcMarca").value = p?.marca || "";
   document.getElementById("pcFamilia").value = p?.familia || "";
-  document.getElementById("pcCategoria").value = p?.categoria || "";
+  // La lista sale de Presupuesto; si el producto trae una categoría que ya no está, se conserva.
+  { const sel = document.getElementById("pcCategoria"); sel.value = ""; poblarSelectoresCategoria();
+    const c = p?.categoria || ""; if(c && ![...sel.options].some(o=>o.value===c)) sel.add(new Option(c, c)); sel.value = c; }
   document.getElementById("pcPresentacion").value = p?.presentacion || "";
   document.getElementById("pcUnidad").value = p?.unidad_compra || p?.unidad_factura || "";
   document.getElementById("pcNotas").value = p?.notas || "";
