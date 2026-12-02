@@ -458,5 +458,87 @@
       // el color a las líneas que sobreviven al filtro.
       .sort((a, b) => a.productoId.localeCompare(b.productoId));
   }
-  return { norm, date, destination, ingredientName, groupId, findProduct, observations, recordPurchase, keys, groups, priceForGroup, homologate, ingredientIdentity, createMatcher, suggest, manualTargets, purchaseRows, supplierList, productList, filterPurchases, priceSeries, spendBy, supplierComparison, duplicateClusters, homologateMany };
+  // ─── Exportación del catálogo ────────────────────────────────────────────────
+  // Un renglón por compra, con lo que el CFDI dice de ella: RFC del emisor, folio legible y
+  // UUID. La compra guarda como folio el UUID (XML) o el folio que se leyó (factura con IA); se
+  // cruza contra los CFDI guardados para completar lo que falte. El SKU es el de ESA factura:
+  // si la compra no lo guardó, se toma del concepto del mismo CFDI con la misma descripción,
+  // nunca del último SKU conocido del producto. Todo va como texto: un SKU «007501» es un
+  // código, no el número 7501.
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function exportRows(products, cfdis, opts) {
+    const oficial = (opts && typeof opts.oficial === 'function') ? opts.oficial : (x => x);
+    const porUuid = new Map(), porFolio = new Map();
+    for (const c of cfdis || []) {
+      if (!c) continue;
+      const u = String(c.uuid || '').trim().toUpperCase();
+      if (u) porUuid.set(u, c);
+      const f = norm(String(c.serie || '') + String(c.folioComp || ''));
+      if (!f) continue;
+      const k = f + '|' + norm(c.proveedor);
+      porFolio.set(k, porFolio.has(k) ? null : c);      // dos CFDI con el mismo folio: no se adivina
+    }
+    const out = [];
+    for (const p of products || []) {
+      if (!p || p._internal) continue;
+      const estado = destination(p).include ? 'Activo' : 'Omitido';
+      const todas = observations(p);
+      const conXml = new Set(todas.filter(o => o.evidencia === 'xml' && o.folio).map(o => norm(o.folio)));
+      const base = {
+        presentacion: String(p.nombre_comercial || ''), producto: ingredientName(p), estado,
+      };
+      if (!todas.length) {
+        out.push({ ...base, rfc:'', proveedor: oficial(p.proveedor_nombre || '') || '', proveedorFactura: p.proveedor_nombre || '',
+          sku: String(p.codigo_proveedor || '').trim(), descripcion: String((p.alias_factura || [])[0] || p.nombre_comercial || ''),
+          unidad: p.unidad_compra || '', cantidad: null, precio: null, importe: null, fecha: '', folio: '', uuid: '', evidencia: '' });
+        continue;
+      }
+      for (const o of todas) {
+        // La misma regla que el historial: la lectura de una factura que también entró por XML
+        // es la misma compra, no otra.
+        if (o.evidencia !== 'xml' && !o.correcciones?.length && conXml.has(norm(o.folio))) continue;
+        const folioRaw = String(o.folio || '').trim();
+        const proveedorFactura = String(o.proveedor || p.proveedor_nombre || '');
+        const cfdi = porUuid.get(folioRaw.toUpperCase()) || porFolio.get(norm(folioRaw) + '|' + norm(proveedorFactura)) || null;
+        const descripcion = String(o.descripcion || (p.alias_factura || [])[0] || p.nombre_comercial || '');
+        let sku = String(o.codigo_proveedor || '').trim();
+        if (!sku && cfdi) {
+          const iguales = (cfdi.conceptos || []).filter(k => norm(k.desc) === norm(descripcion) && String(k.sku || '').trim());
+          if (iguales.length && iguales.every(k => String(k.sku).trim() === String(iguales[0].sku).trim())) sku = String(iguales[0].sku).trim();
+        }
+        const cantidad = positive(o.cantidad) ? number(o.cantidad) : null;
+        const precio = positive(o.precio) ? number(o.precio) : null;
+        out.push({ ...base,
+          rfc: String(cfdi && cfdi.rfc || '').toUpperCase(),
+          proveedor: oficial(proveedorFactura) || proveedorFactura, proveedorFactura,
+          sku, descripcion, unidad: o.unidad || p.unidad_compra || '',
+          cantidad, precio,
+          importe: positive(o.importe) ? number(o.importe) : null,
+          fecha: date(o.fecha).slice(0, 10),
+          folio: cfdi ? (String(cfdi.serie || '') + String(cfdi.folioComp || '')).trim() : (UUID_RE.test(folioRaw) ? '' : folioRaw),
+          uuid: cfdi && cfdi.uuid ? String(cfdi.uuid).toUpperCase() : (UUID_RE.test(folioRaw) ? folioRaw.toUpperCase() : ''),
+          evidencia: o.evidencia === 'xml' ? 'XML' : (o.correcciones?.length ? 'Corregida a mano' : 'Lectura de factura'),
+        });
+      }
+    }
+    return out.sort((a, b) => a.proveedor.localeCompare(b.proveedor, 'es') || a.presentacion.localeCompare(b.presentacion, 'es')
+      || b.fecha.localeCompare(a.fecha) || a.uuid.localeCompare(b.uuid));
+  }
+  // Una fila por presentación (el catálogo): la compra más reciente manda en RFC, SKU, precio,
+  // folio y UUID, y se dice cuántas compras hay detrás.
+  function exportCatalog(rows) {
+    const byKey = new Map();
+    for (const r of rows || []) {
+      const k = r.presentacion + '\u0000' + r.proveedor + '\u0000' + r.unidad;
+      const prev = byKey.get(k);
+      if (!prev) { byKey.set(k, { ...r, compras: r.fecha || r.precio != null ? 1 : 0, rfc: r.rfc, sku: r.sku }); continue; }
+      prev.compras += (r.fecha || r.precio != null) ? 1 : 0;
+      if (!prev.rfc && r.rfc) prev.rfc = r.rfc;
+      if (!prev.sku && r.sku) prev.sku = r.sku;
+      if (r.fecha > prev.fecha) Object.assign(prev, { fecha:r.fecha, precio:r.precio, folio:r.folio, uuid:r.uuid, descripcion:r.descripcion,
+        rfc: r.rfc || prev.rfc, sku: r.sku || prev.sku });
+    }
+    return [...byKey.values()].sort((a, b) => a.proveedor.localeCompare(b.proveedor, 'es') || a.presentacion.localeCompare(b.presentacion, 'es'));
+  }
+  return { norm, date, destination, ingredientName, groupId, findProduct, observations, recordPurchase, keys, groups, priceForGroup, homologate, ingredientIdentity, createMatcher, suggest, manualTargets, purchaseRows, supplierList, productList, filterPurchases, priceSeries, spendBy, supplierComparison, duplicateClusters, homologateMany, exportRows, exportCatalog };
 });
