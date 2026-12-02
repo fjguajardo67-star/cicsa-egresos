@@ -303,10 +303,57 @@ test('la consulta agrupa por el proveedor oficial y explica por qué un proveedo
   assert.match(src,/No hay compras con esos filtros<\/h3>\$\{porQueVacio\(todas\)\}/);
   assert.match(src,/action==='sin-fechas'/);
 });
+test('exportar: cada compra con RFC, SKU de esa factura, descripción original, folio y UUID',()=>{
+  const U='8ADDF9EE-0000-4000-8000-000000000001',U2='8ADDF9EE-0000-4000-8000-000000000002';
+  const productos=[
+    {id:'p1',nombre_comercial:'Molida comercial de res',alias_factura:['MOLIDA COMERCIAL DE RES'],proveedor_nombre:'ONUS COMERCIAL',unidad_compra:'kg',codigo_proveedor:'999',
+     compras_forx:[
+       {id:'o1',precio:120,fecha:'2026-11-08',folio:U.toLowerCase(),proveedor:'ONUS COMERCIAL',unidad:'kg',evidencia:'xml',descripcion:'MOLIDA COMERCIAL DE RES',cantidad:10,importe:1200,codigo_proveedor:'007501'},
+       {id:'o2',precio:118,fecha:'2026-10-01',folio:U2,proveedor:'ONUS COMERCIAL',unidad:'kg',evidencia:'xml',descripcion:'MOLIDA COMERCIAL RES'},
+       {id:'o3',precio:121,fecha:'2026-11-08',folio:U,proveedor:'ONUS COMERCIAL',unidad:'kg',evidencia:'lectura'},
+       {id:'o4',precio:119,fecha:'2026-09-15',folio:'A-77',proveedor:'ONUS COMERCIAL',unidad:'kg',evidencia:'lectura'}]},
+    {id:'p2',nombre_comercial:'Servilleta',proveedor_nombre:'OTRO',estado:'ignorado'},
+  ];
+  const cfdis=[{uuid:U,rfc:'oco030116ur4',serie:'F',folioComp:'100',proveedor:'ONUS COMERCIAL',conceptos:[]},
+               {uuid:U2,rfc:'OCO030116UR4',serie:'F',folioComp:'90',proveedor:'ONUS COMERCIAL',conceptos:[{desc:'MOLIDA COMERCIAL RES',sku:'00123'}]},
+               {uuid:'X-3',rfc:'OCO030116UR4',serie:'A-',folioComp:'77',proveedor:'Onus Comercial',conceptos:[]}];
+  const oficial=n=>/onus/i.test(n)?'ONUS COMERCIAL, SA DE CV':n;
+  const r=C.exportRows(productos,cfdis,{oficial});
+  assert.equal(r.length,4,'la lectura de la factura que también entró por XML no es otra compra');
+  const [a,b,c,d]=r.filter(x=>x.presentacion==='Molida comercial de res');
+  assert.deepEqual([a.fecha,b.fecha,c.fecha],['2026-11-08','2026-10-01','2026-09-15']);
+  assert.equal(a.rfc,'OCO030116UR4');assert.equal(a.uuid,U);assert.equal(a.folio,'F100');
+  assert.equal(a.sku,'007501','el SKU es texto: conserva el cero');
+  assert.equal(typeof a.sku,'string');
+  assert.equal(a.descripcion,'MOLIDA COMERCIAL DE RES');assert.equal(a.unidad,'kg');
+  assert.equal(a.proveedor,'ONUS COMERCIAL, SA DE CV');assert.equal(a.proveedorFactura,'ONUS COMERCIAL');
+  assert.equal(a.cantidad,10);assert.equal(a.importe,1200);assert.equal(a.evidencia,'XML');
+  assert.equal(b.sku,'00123','sin SKU guardado se toma el del concepto de ESE CFDI, no el último del producto (999)');
+  assert.equal(c.folio,'A-77','una lectura sin XML conserva su folio');
+  assert.equal(c.uuid,'X-3','y se encuentra su CFDI por folio + proveedor');
+  assert.equal(c.descripcion,'MOLIDA COMERCIAL DE RES','sin descripción guardada, la de la factura');
+  assert.equal(d,undefined);
+  const omit=r.find(x=>x.presentacion==='Servilleta');
+  assert.equal(omit.estado,'Omitido','lo omitido también se exporta, marcado');
+  const cat=C.exportCatalog(r);
+  const m=cat.find(x=>x.presentacion==='Molida comercial de res');
+  assert.equal(m.compras,3);assert.equal(m.fecha,'2026-11-08');assert.equal(m.uuid,U);assert.equal(m.sku,'007501');
+});
+test('exportar: dos CFDI con el mismo folio del mismo proveedor no se adivinan',()=>{
+  const p=[{id:'p',nombre_comercial:'X',proveedor_nombre:'P',compras_forx:[{id:'o',precio:1,fecha:'2026-11-01',folio:'7',proveedor:'P',evidencia:'lectura'}]}];
+  const r=C.exportRows(p,[{uuid:'A',serie:'',folioComp:'7',proveedor:'P',rfc:'R1'},{uuid:'B',serie:'',folioComp:'7',proveedor:'P',rfc:'R2'}]);
+  assert.equal(r[0].uuid,'');assert.equal(r[0].rfc,'');assert.equal(r[0].folio,'7');
+});
+test('exportar: en el Excel el RFC, SKU, folio y UUID son celdas de texto',()=>{
+  const src=fs.readFileSync(require('node:path').join(__dirname,'../assets/ingredients.js'),'utf8');
+  for(const k of ['rfc','sku','folio','uuid'])assert.match(src,new RegExp("\\['"+k+"','[^']+',1\\]"),k+' debe ir como texto');
+  assert.match(src,/ws\[ref\]=\{t:'s',v:String\(r\[k\]==null\?'':r\[k\]\),z:'@'\}/);
+  assert.match(src,/data-action="exportar"/);
+});
 test('scripts compilan y el HTML carga el flujo nuevo sin modificar reglas de acceso',()=>{
   for(const file of ['ingredients-core.js','ingredients-store.js','ingredients.js'])new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'../assets',file),'utf8'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  assert(html.includes('ingredients.js?v=20261201-proveedores1'));assert(html.includes('window.CicsaCatalog.saveEditor'));assert(html.includes('fecha:primerGasto?.fecha||""'));
+  assert(html.includes('ingredients.js?v=20261202-exportar1'));assert(html.includes('window.CicsaCatalog.saveEditor'));assert(html.includes('fecha:primerGasto?.fecha||""'));
   for(const file of ['ingredients.css','ingredients-core.js','ingredients-store.js','ingredients.js']){
     const content=fs.readFileSync(require('node:path').join(__dirname,'../assets',file));
     const hash='sha384-'+require('node:crypto').createHash('sha384').update(content).digest('base64');

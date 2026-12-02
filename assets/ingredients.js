@@ -458,13 +458,51 @@
       const proveedores=[...new Set(g.products.map(p=>oficial(p.proveedor_nombre)).filter(Boolean))];
       return `<article class="ing-row"><div class="ing-row-head"><div><h3>${e(g.name)}</h3><p>${proveedores.length?e(proveedores.slice(0,2).join(' · '))+(proveedores.length>2?` y ${proveedores.length-2} más`:'')+' · ':''}${g.products.length} presentación(es) vinculada(s)</p></div><div class="ing-price">${w?`<strong>${money(w.precio)} <span>por presentación</span></strong><p>Última factura: ${e(fechaCorta(w.fecha))}</p>`:'<strong>Sin compras</strong>'}</div><span class="ing-state ${r.state==='listo'?'ing-ready':''}">${labelState(r)}</span></div>${r.reason?`<p class="ing-reason">${e(r.reason)}</p>`:''}${shortcuts}${openManual?manualPanel():''}<details ${r.state==='pendiente'?'open':''}><summary>Ver presentaciones, proveedor e historial</summary>${atajosDentro}${g.products.map(p=>productDetails(p)+`<details class="ing-history"><summary>Compras de esta presentación</summary>${C.observations(p).map(o=>`<p>${e(o.fecha?fechaCorta(o.fecha):'Sin fecha')}${o.cantidad?' · '+e(String(o.cantidad))+(o.unidad?' '+e(unit(o.unidad)):''):''} · ${money(o.precio)} por presentación${o.codigo_proveedor?' · SKU '+e(o.codigo_proveedor):''} · ${e(o.folio||'Sin folio')} · ${e(o.proveedor)}</p>`).join('')||'<p>Sin compras registradas.</p>'}</details>`).join('')}</details>${openManual?'':reviews}</article>`;
     }).join('');
-    return `<section class="ing-workspace" aria-label="Productos comprados"><header class="ing-heading"><div><h2>Productos comprados</h2><p>Todo lo que entra por factura, con su historial de precio y cantidad.</p></div><div class="ing-actions"><button type="button" data-action="refresh">Actualizar</button><button type="button" data-action="new" class="ing-primary">Agregar producto</button></div></header><div class="ing-toolbar" role="group" aria-label="Vista del catálogo">${Object.entries({revision:'Por revisar',ingredientes:'Productos',omitidos:'Omitidos',consulta:'Consulta',fusion:'Fusionar'}).map(([key,label])=>`<button type="button" data-action="view" data-view="${key}" aria-pressed="${key===view}">${label}${counts[key]==null?'':` <span>${counts[key]}</span>`}</button>`).join('')}</div><p class="ing-vista-ayuda">${e(VISTA_AYUDA[view]||'')}</p>${consultando||fusionando?'':`<div class="ing-search"><label for="ingSearch">Buscar producto, SKU o proveedor</label><input id="ingSearch" type="search" value="${e(query)}" placeholder="Ej. aderezo ranch" autocomplete="off"></div>`}<div class="ing-publication"><p id="ingStatus" role="status" aria-live="polite">${e(lastStatus||'Se registra todo lo comprado, de los XML y de las facturas leídas.')}</p></div>${fusionando?fusionMarkup():consultando?consultaMarkup():`${view==='omitidos'&&omitidosTotal?omitidosBanner(omitidosTotal):''}<div id="ingRows">${rows||'<div class="ing-empty"><h3>No hay productos en esta vista</h3><p>Cambia de vista o limpia la búsqueda.</p></div>'}</div>${visible.length>100?`<p>Mostrando 100 de ${visible.length}. Usa la búsqueda para acotar los resultados.</p>`:''}`}</section>`;
+    return `<section class="ing-workspace" aria-label="Productos comprados"><header class="ing-heading"><div><h2>Productos comprados</h2><p>Todo lo que entra por factura, con su historial de precio y cantidad.</p></div><div class="ing-actions"><button type="button" data-action="refresh">Actualizar</button><button type="button" data-action="exportar" title="Excel con dos hojas: cada compra y el catálogo de presentaciones">Exportar Excel</button><button type="button" data-action="exportar-csv" title="Las compras en CSV (UTF-8)">CSV</button><button type="button" data-action="new" class="ing-primary">Agregar producto</button></div></header><div class="ing-toolbar" role="group" aria-label="Vista del catálogo">${Object.entries({revision:'Por revisar',ingredientes:'Productos',omitidos:'Omitidos',consulta:'Consulta',fusion:'Fusionar'}).map(([key,label])=>`<button type="button" data-action="view" data-view="${key}" aria-pressed="${key===view}">${label}${counts[key]==null?'':` <span>${counts[key]}</span>`}</button>`).join('')}</div><p class="ing-vista-ayuda">${e(VISTA_AYUDA[view]||'')}</p>${consultando||fusionando?'':`<div class="ing-search"><label for="ingSearch">Buscar producto, SKU o proveedor</label><input id="ingSearch" type="search" value="${e(query)}" placeholder="Ej. aderezo ranch" autocomplete="off"></div>`}<div class="ing-publication"><p id="ingStatus" role="status" aria-live="polite">${e(lastStatus||'Se registra todo lo comprado, de los XML y de las facturas leídas.')}</p></div>${fusionando?fusionMarkup():consultando?consultaMarkup():`${view==='omitidos'&&omitidosTotal?omitidosBanner(omitidosTotal):''}<div id="ingRows">${rows||'<div class="ing-empty"><h3>No hay productos en esta vista</h3><p>Cambia de vista o limpia la búsqueda.</p></div>'}</div>${visible.length>100?`<p>Mostrando 100 de ${visible.length}. Usa la búsqueda para acotar los resultados.</p>`:''}`}</section>`;
   }
   async function render(force=false){
     const epoch=++renderEpoch;
     const page=$('page-catalogo-productos');if(!page)return;
     try{await load(force);if(epoch!==renderEpoch)return;page.innerHTML=markup();}
     catch(err){page.innerHTML='<div class="ing-workspace"><h2>No se pudo abrir el catálogo</h2><p role="alert">'+e(err.message)+'</p><button type="button" data-action="refresh">Reintentar</button></div>';}
+  }
+  // ─── Exportar ────────────────────────────────────────────────────────────────
+  // RFC, SKU, folio y UUID van como TEXTO: Excel convertiría «007501» en 7501 y un UUID
+  // con E en notación científica. En el .xlsx la celda lleva tipo texto y formato «@».
+  const EXPORT_COLS=[['rfc','RFC proveedor',1],['proveedor','Proveedor'],['proveedorFactura','Proveedor en la factura'],['sku','SKU',1],['descripcion','Descripción original'],['presentacion','Presentación'],['producto','Producto'],['unidad','Unidad'],['cantidad','Cantidad'],['precio','Precio unitario'],['importe','Importe'],['fecha','Fecha',1],['folio','Folio',1],['uuid','UUID',1],['evidencia','Origen'],['estado','Estado']];
+  const CATALOG_COLS=[['rfc','RFC proveedor',1],['proveedor','Proveedor'],['sku','SKU (último)',1],['descripcion','Descripción original (última)'],['presentacion','Presentación'],['producto','Producto'],['unidad','Unidad'],['precio','Último precio'],['fecha','Última compra',1],['folio','Último folio',1],['uuid','Último UUID',1],['compras','Compras'],['estado','Estado']];
+  function hoja(cols,filas){
+    const ws=XLSX.utils.aoa_to_sheet([cols.map(c=>c[1]),...filas.map(r=>cols.map(([k])=>r[k]==null?'':r[k]))]);
+    filas.forEach((r,i)=>cols.forEach(([k,,texto],j)=>{
+      if(!texto)return;
+      const ref=XLSX.utils.encode_cell({r:i+1,c:j});
+      ws[ref]={t:'s',v:String(r[k]==null?'':r[k]),z:'@'};
+    }));
+    ws['!cols']=cols.map(([k,t])=>({wch:k==='uuid'?38:k==='descripcion'||k==='presentacion'?40:k.startsWith('proveedor')?30:Math.max(10,t.length+2)}));
+    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:cols.length-1}})};
+    return ws;
+  }
+  function csv(cols,filas){
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    return '﻿'+[cols.map(c=>q(c[1])).join(','),...filas.map(r=>cols.map(([k])=>q(r[k])).join(','))].join('\r\n');
+  }
+  async function exportar(comoCsv){
+    try{if(typeof cargarCfdisStore==='function')await cargarCfdisStore();}catch(_){}
+    const cfdis=(typeof _cfdisStore!=='undefined'&&Array.isArray(_cfdisStore))?_cfdisStore:[];
+    const filas=C.exportRows(_catalogoProductos,cfdis,{oficial});
+    if(!filas.length)throw new Error('No hay productos que exportar.');
+    const hoy=new Date().toISOString().slice(0,10),sinRfc=filas.filter(r=>!r.rfc).length;
+    if(comoCsv){
+      const url=URL.createObjectURL(new Blob([csv(EXPORT_COLS,filas)],{type:'text/csv;charset=utf-8'}));
+      const a=document.createElement('a');a.href=url;a.download=`productos_compras_${hoy}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }else{
+      if(typeof XLSX==='undefined')throw new Error('No cargó la librería de Excel. Recarga la página o usa CSV.');
+      const wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb,hoja(EXPORT_COLS,filas),'Compras');
+      XLSX.utils.book_append_sheet(wb,hoja(CATALOG_COLS,C.exportCatalog(filas)),'Presentaciones');
+      XLSX.writeFile(wb,`productos_catalogo_${hoy}.xlsx`);
+    }
+    status(`Exportadas ${filas.length.toLocaleString('es-MX')} compras.`+(sinRfc?` ${sinRfc.toLocaleString('es-MX')} sin RFC: su CFDI no está entre los guardados (sube el XML en SAT y vuelve a exportar).`:''));
   }
   async function action(button){
     if(busy)return;
@@ -477,6 +515,7 @@
     busy=true;button.disabled=true;
     try{
       if(action==='refresh'){manual=null;await render(true);return;}
+      if(action==='exportar'||action==='exportar-csv'){await exportar(action==='exportar-csv');return;}
       if(action==='rellenar-importes'){
         if(typeof cargarCfdisStore!=='function')throw new Error('No se pueden leer los CFDI guardados desde esta pantalla.');
         await cargarCfdisStore();
