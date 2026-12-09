@@ -1235,8 +1235,11 @@ body.snav-min .side-theme span { display:none; }
     </div>
     <div class="form-grid" style="margin-bottom:16px;margin-top:16px">
       <div class="field">
-        <label>Buscar correos de los últimos</label>
+        <label for="gmailDays">Buscar correos de</label>
         <select id="gmailDays" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit">
+          <option value="0">Hoy</option>
+          <option value="1">Ayer y hoy</option>
+          <option value="3">Los últimos 3 días</option>
           <option value="7">7 días</option>
           <option value="14">14 días</option>
           <option value="30" selected>30 días</option>
@@ -2141,7 +2144,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-02-egresos-v59";
+const APP_BUILD = "2026-12-09-egresos-v60";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -6201,6 +6204,15 @@ function movimientosDePeriodo(cfdis, ini, fin, rfcEmpresa){
 // lo de hace tres meses. Y hay ventana, porque sin tope cerrar un periodo ofrecería todas las
 // facturas de la historia.
 const VENTANA_TRAER_DIAS = 90;
+// Desde cuándo buscar en Gmail: la medianoche LOCAL de hace `dias` días («Hoy» = 0 = desde
+// las 00:00 de hoy). Va en segundos Unix porque el servidor corre en UTC y Gmail lee las
+// fechas en hora del Pacífico: mandar «hoy» como fecha podía volverse «mañana» allá.
+function inicioBusquedaGmail(dias, ahora){
+  const d = ahora ? new Date(ahora) : new Date();
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() - Math.max(0, parseInt(dias,10)||0));
+  return Math.floor(d.getTime()/1000);
+}
 function facturasFueraDelPeriodo(cfdis, ini, fin, rfcEmpresa, ventanaDias){
   const propio = String(rfcEmpresa||"").trim().toUpperCase();
   if(!propio) return [];
@@ -12898,7 +12910,7 @@ async function fetchGmail(includeSeen=false, continuar=false){
   document.getElementById("btnGmailFetch").disabled=true;
   setStatus("gmailStatus", includeSeen?"📬 Revisando Gmail (incluyendo ya revisadas)…":"📬 Revisando Gmail…","loading");
   document.getElementById("gmailInboxCard").style.display="none";
-  try{const days=parseInt(document.getElementById("gmailDays").value,10)||30,resp=await fetch(SERVER+"/gmail-fetch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({days_back:days, include_seen:includeSeen, page_token:continuar?gmailNextPage:null})}),data=await resp.json();if(!resp.ok)throw new Error(data.error||"Error");
+  try{const _dv=parseInt(document.getElementById("gmailDays").value,10),days=Number.isFinite(_dv)?_dv:30,resp=await fetch(SERVER+"/gmail-fetch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({days_back:Math.max(days,1), after_ts:inicioBusquedaGmail(days), include_seen:includeSeen, page_token:continuar?gmailNextPage:null})}),data=await resp.json();if(!resp.ok)throw new Error(data.error||"Error");
     // Los nuevos se agregan a los que ya estaban pendientes (no procesados) de un escaneo
     // anterior, en vez de reemplazarlos — así no se pierden si quedaron a medias. Se deduplica
     // por nombre de archivo (que incluye el msg_id) para que "incluir ya revisadas" no muestre

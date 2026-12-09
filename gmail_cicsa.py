@@ -268,7 +268,29 @@ def _abrir_zip(data: bytes):
 
 # ── Función principal ─────────────────────────────────────────────────────
 
-def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False) -> list:
+# Desde cuándo buscar, como marca de tiempo Unix. Gmail acepta `after:<segundos>` y lo toma
+# exacto; `after:AAAA/MM/DD` lo interpreta a medianoche del PACÍFICO, y el servidor corre en
+# UTC: pedir «hoy» desde México en la tarde se volvía «desde mañana» y no traía nada. El
+# cliente manda after_ts = medianoche de SU día; si no lo manda (clientes viejos), se cuenta
+# days_back hacia atrás desde ahora. Un after_ts absurdo (futuro o de hace más de un año) se
+# ignora en vez de devolver una bandeja vacía o enorme sin explicación.
+_UN_DIA = 86400
+def consulta_desde(days_back=30, after_ts=None, ahora=None) -> int:
+    ahora = int(ahora if ahora is not None else datetime.now().timestamp())
+    try:
+        ts = int(after_ts) if after_ts is not None else None
+    except (TypeError, ValueError):
+        ts = None
+    if ts is not None and ahora - 366 * _UN_DIA <= ts <= ahora + _UN_DIA:
+        return ts
+    try:
+        dias = max(0, int(days_back))
+    except (TypeError, ValueError):
+        dias = 30
+    return ahora - max(dias, 1) * _UN_DIA
+
+
+def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, after_ts=None) -> list:
     """Devuelve TODOS los adjuntos del rango. Quién ya capturó qué lo decide el cliente.
 
     Antes esto filtraba con gmail_seen.json, un archivo del SERVIDOR compartido por todos, y
@@ -295,7 +317,7 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False) -
     except Exception as e:
         return [{"error": f"Error de autenticación Gmail: {e}"}]
 
-    after_date = (datetime.now() - timedelta(days=days_back)).strftime("%Y/%m/%d")
+    after_date = consulta_desde(days_back, after_ts)
 
     # Se trae TODO adjunto del rango (sin filtrar por palabra en el ASUNTO). Muchos proveedores
     # no ponen "factura/cfdi" en el asunto — la palabra vive en el cuerpo o solo en el PDF — así

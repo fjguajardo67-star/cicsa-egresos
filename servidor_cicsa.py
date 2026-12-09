@@ -446,7 +446,9 @@ def gmail_fetch():
         d     = request.get_json() or {}
         days  = _int_or(d.get("days_back"), 30)
         inc   = bool(d.get("include_seen", False))
-        items = fetch_invoice_attachments(days_back=days, include_seen=inc)
+        # after_ts: medianoche del día local del usuario («Hoy» = desde las 00:00 de hoy).
+        items = fetch_invoice_attachments(days_back=days, include_seen=inc,
+                                          after_ts=_int_or(d.get("after_ts"), None))
         if items and "error" in items[0]:
             return jsonify({"error": items[0]["error"]}), 400
         return jsonify({"count": len(items), "items": items})

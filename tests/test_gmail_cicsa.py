@@ -166,6 +166,43 @@ class TestIncludeSeen(unittest.TestCase):
 
 
 
+class TestDesdeCuandoBuscar(unittest.TestCase):
+    """«Hoy» tiene que ser hoy en México, no en el servidor (UTC) ni en Gmail (Pacífico)."""
+    AHORA = 1796857200   # 2026-12-09 19:00 en Ciudad de México (01:00 del 10 en UTC)
+
+    def test_el_inicio_del_dia_local_que_manda_el_cliente_se_respeta(self):
+        medianoche_mx = self.AHORA - 19 * 3600
+        self.assertEqual(gc.consulta_desde(30, medianoche_mx, ahora=self.AHORA), medianoche_mx)
+
+    def test_sin_after_ts_se_cuentan_los_dias_desde_ahora(self):
+        self.assertEqual(gc.consulta_desde(7, None, ahora=self.AHORA), self.AHORA - 7 * 86400)
+        self.assertEqual(gc.consulta_desde(0, None, ahora=self.AHORA), self.AHORA - 86400,
+                         "un cliente viejo que mande 0 recibe las últimas 24 h, no nada")
+        self.assertEqual(gc.consulta_desde("x", None, ahora=self.AHORA), self.AHORA - 30 * 86400)
+
+    def test_un_after_ts_absurdo_se_ignora(self):
+        self.assertEqual(gc.consulta_desde(7, self.AHORA + 3 * 86400, ahora=self.AHORA), self.AHORA - 7 * 86400, "futuro")
+        self.assertEqual(gc.consulta_desde(7, 1000, ahora=self.AHORA), self.AHORA - 7 * 86400, "de 1970")
+        self.assertEqual(gc.consulta_desde(7, "abc", ahora=self.AHORA), self.AHORA - 7 * 86400)
+
+    def test_la_consulta_a_gmail_va_en_segundos_no_en_fecha(self):
+        visto = {}
+        class Msgs:
+            def list(self, **k): visto.update(k); return self
+            def execute(self): return {"messages": []}
+        class Users:
+            def messages(self): return Msgs()
+        class Svc:
+            def users(self): return Users()
+        orig = gc.get_gmail_service
+        gc.get_gmail_service = lambda: Svc()
+        try:
+            gc.fetch_invoice_attachments(days_back=1, after_ts=self.AHORA - 3600)
+        finally:
+            gc.get_gmail_service = orig
+        self.assertEqual(visto.get("q"), f"has:attachment after:{self.AHORA - 3600}")
+
+
 # ════════════════════════════════════════════════════════════════════════════
 # Guardias del token de Gmail
 # ════════════════════════════════════════════════════════════════════════════
