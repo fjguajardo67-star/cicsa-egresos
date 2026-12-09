@@ -145,7 +145,7 @@ const FUNCS = [
   "opcionesCategoria",
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
-  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial",
+  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
   "rfcPropio", "guardarRfcPropio",
   "_gmailHuella", "filterGmailDuplicates",
@@ -7299,6 +7299,18 @@ t("proveedores: el nombre del XML se lleva al oficial fusionado en Proveedores",
   assert.equal(S.proveedorOficial("ONUS COMERCIALIZADORA", al), "ONUS COMERCIALIZADORA", "un nombre parecido no se fusiona solo");
   assert.equal(S.proveedorOficial("", al), "");
   assert.equal(S.proveedorOficial("X", {}), "X");
+});
+t("Gmail: «Hoy» busca desde la medianoche local, y N días desde la medianoche de hace N días", () => {
+  const ahora = new Date(2026, 11, 9, 19, 30).getTime();     // 9 dic, 19:30 hora local
+  assert.equal(S.inicioBusquedaGmail(0, ahora), Math.floor(new Date(2026, 11, 9, 0, 0).getTime() / 1000));
+  assert.equal(S.inicioBusquedaGmail(1, ahora), Math.floor(new Date(2026, 11, 8, 0, 0).getTime() / 1000));
+  assert.equal(S.inicioBusquedaGmail(7, ahora), Math.floor(new Date(2026, 11, 2, 0, 0).getTime() / 1000));
+  assert.equal(S.inicioBusquedaGmail(3, new Date(2026, 0, 2, 8).getTime()), Math.floor(new Date(2025, 11, 30).getTime() / 1000), "cruza de año");
+});
+t("Gmail: la pantalla ofrece «Hoy» y manda el inicio del día al servidor", () => {
+  assert.ok(/<option value="0">Hoy<\/option>/.test(html));
+  assert.ok(/after_ts:inicioBusquedaGmail\(days\)/.test(html));
+  assert.ok(!/parseInt\(document\.getElementById\("gmailDays"\)\.value,10\)\|\|30/.test(html), "«Hoy» vale 0 y `||30` lo convertía en 30 días");
 });
 t("buscador: guardar en la nube conserva lo pagado del complemento (y no lo pierde al resubir)", () => {
   const cuerpo = _cuerpoDe("guardarCfdisEnStore");
