@@ -2916,72 +2916,43 @@ t("no truena sin datos", () => {
   assert.deepEqual(S.facturasFueraDelPeriodo(null, "", "", "CIC190426SD4"), []);
 });
 
-t("traer tambien valida y tambien exige motivo", () => {
-  // Es la misma escritura que mover, desde el otro lado: si esta se salta la validacion, la
-  // proteccion existe solo a medias.
-  const i = script.indexOf("async function traerFacturaAEstePeriodo(");
-  assert.ok(i > -1);
-  let j = script.indexOf("{", i), d = 0, b = "";
-  for (let k = j; k < script.length; k++) {
-    if (script[k] === "{") d++;
-    else if (script[k] === "}") { d--; if (!d) { b = script.slice(i, k + 1); break; } }
-  }
-  // Ojo: quitar todo lo que siga a "//" se come las URLs (https://...). Solo lineas completas.
-  const vivo = b.replace(/^\s*\/\/.*$/gm, "");
+t("el selector de semana del ingreso valida, deja motivo y no toca la fecha del timbrado", () => {
+  // Reemplaza a las ventanas «Mover / Traer / Deshacer»: las protecciones son las mismas.
+  const vivo = _cuerpoDe("cambiarPeriodoIngreso").replace(/^\s*\/\/.*$/gm, "");
   assert.ok(/puedeMoverPeriodo\(/.test(vivo), "hay que validar antes de escribir");
   assert.ok(/aplicarFechaBalance\(/.test(vivo));
+  assert.ok(/quitarFechaBalance\(/.test(vivo), "«Su timbrado» deshace el ajuste");
   assert.ok(!/c\.fecha *=/.test(vivo), "la fecha del timbrado no se reescribe jamas");
-  assert.ok(/nota/.test(vivo), "sin motivo guardado no hay rastro que auditar");
-  assert.ok(/if\(!ok\)/.test(vivo) && /antes/.test(vivo), "y si falla la escritura hay que revertir");
+  assert.ok(/const nota = `Estimación de la semana/.test(vivo), "sin motivo guardado no hay rastro que auditar");
   assert.ok(/currentRole!=="admin"/.test(vivo), "reacomodar un cierre no es para cualquiera");
 });
 t("el balance deja TRAER una factura, no solo sacarla", () => {
-  const i = script.indexOf("function renderBalance(");
-  let j = script.indexOf("{", i), d = 0, b = "";
-  for (let k = j; k < script.length; k++) {
-    if (script[k] === "{") d++;
-    else if (script[k] === "}") { d--; if (!d) { b = script.slice(i, k + 1); break; } }
-  }
+  const b = _cuerpoDe("renderBalance");
   assert.ok(/facturasFueraDelPeriodo\(/.test(b), "sin esto no hay forma de traer una factura desfasada");
-  assert.ok(/traerFacturaAEstePeriodo\(/.test(b));
+  assert.ok(/<td>\$\{selectorPeriodoIngreso\(\(_cfdisStore\|\|\[\]\)\.find\(c=>String\(c\.uuid\|\|c\.folio\|\|""\)===x\.uuid\)\)\}<\/td>/.test(b));
 });
-
-t("el balance ofrece mover y deshacer, y solo al admin", () => {
-  const i = script.indexOf("function renderBalance(");
-  let j = script.indexOf("{", i), d = 0, b = "";
-  for (let k = j; k < script.length; k++) {
-    if (script[k] === "{") d++;
-    else if (script[k] === "}") { d--; if (!d) { b = script.slice(i, k + 1); break; } }
-  }
-  assert.ok(/moverFacturaDePeriodo\(/.test(b), "sin boton, la funcion no le sirve a nadie");
-  assert.ok(/devolverFacturaAsuPeriodo\(/.test(b), "un ajuste que no se puede deshacer es una trampa");
+t("el balance ofrece mover y deshacer con el selector, y solo al admin", () => {
+  const b = _cuerpoDe("renderBalance");
+  assert.ok(/selectorPeriodoIngreso\(\(_cfdisStore\|\|\[\]\)\.find\(c=>String\(c\.uuid\|\|c\.folio\|\|""\)===f\.uuid\)\)/.test(b), "sin selector, la funcion no le sirve a nadie");
   assert.ok(/movimientosDePeriodo\(/.test(b), "hay que enseñar que entro y que salio");
   assert.ok(/currentRole *=== *"admin"/.test(b), "reacomodar un cierre no es para cualquiera");
+  const sel = _cuerpoDe("selectorPeriodoIngreso");
+  assert.ok(/semanasGuardadasPresup\(state\.weeks/.test(sel), "las mismas semanas guardadas que los gastos");
+  assert.ok(/Su timbrado/.test(sel), "y la opción de volver a su fecha");
 });
-t("mover exige motivo y no toca la fecha fiscal", () => {
-  const i = script.indexOf("async function moverFacturaDePeriodo(");
-  assert.ok(i > -1);
-  let j = script.indexOf("{", i), d = 0, b = "";
-  for (let k = j; k < script.length; k++) {
-    if (script[k] === "{") d++;
-    else if (script[k] === "}") { d--; if (!d) { b = script.slice(i, k + 1); break; } }
-  }
-  // Ojo: quitar todo lo que siga a "//" se come las URLs (https://...). Solo lineas completas.
-  const vivo = b.replace(/^\s*\/\/.*$/gm, "");
-  assert.ok(/puedeMoverPeriodo\(/.test(vivo), "hay que validar antes de escribir");
-  assert.ok(/aplicarFechaBalance\(/.test(vivo));
-  assert.ok(!/c\.fecha *=/.test(vivo), "la fecha del timbrado no se reescribe jamas");
-  assert.ok(/prompt\([^)]*por qu|nota/i.test(vivo), "sin motivo guardado no hay rastro que auditar");
+t("los ingresos se mueven con una semana guardada: la del timbrado no se ofrece como otra", () => {
+  const sem = [{ id:"a", ini:"2026-11-16", fin:"2026-11-22", label:"16 al 22 nov" }, { id:"b", ini:"2026-11-23", fin:"2026-11-29", label:"23 al 29 nov" },
+               { id:"c", ini:"2026-11-30", fin:"2026-12-06", label:"30 nov al 06 dic" }];
+  const ops = S.semanasGuardadasPresup(sem, { fecha:"2026-12-02" }, undefined, "");
+  assert.ok(ops.find(w => w.ini === "2026-11-30").contieneFactura);
+  assert.ok(!ops.some(w => w.elegida), "sin ajuste no hay elegida");
+  const mov = S.semanasGuardadasPresup(sem, { fecha:"2026-12-02" }, undefined, "2026-11-16");
+  assert.equal(mov.find(w => w.elegida).ini, "2026-11-16", "el ajuste guardado (fechaBalance) se ve elegido");
 });
 t("si no se pudo guardar, el ajuste se revierte en memoria", () => {
   // Dejarlo aplicado en pantalla tras un fallo de red hace creer que el cierre quedo cuadrado.
-  const i = script.indexOf("async function moverFacturaDePeriodo(");
-  let j = script.indexOf("{", i), d = 0, b = "";
-  for (let k = j; k < script.length; k++) {
-    if (script[k] === "{") d++;
-    else if (script[k] === "}") { d--; if (!d) { b = script.slice(i, k + 1); break; } }
-  }
-  assert.ok(/if\(!ok\)/.test(b) && /antes/.test(b), "hace falta deshacer el cambio local");
+  const b = _cuerpoDe("cambiarPeriodoIngreso");
+  assert.ok(/if\(!ok\)/.test(b) && /antes\[k\]/.test(b), "hace falta deshacer el cambio local");
 });
 t("volver a subir el XML no borra el ajuste", () => {
   // guardarCfdisEnStore reescribe el documento entero. Si el ajuste no se conserva, resubir los

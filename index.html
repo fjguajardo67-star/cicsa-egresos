@@ -2145,7 +2145,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-10-egresos-v63";
+const APP_BUILD = "2026-12-10-egresos-v64";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -4192,12 +4192,12 @@ function fechaPresupuestal(g){
 }
 // Las opciones del selector: las últimas N semanas guardadas (las que tienen rango), de la más
 // reciente a la más vieja, más la que el gasto ya tenga elegida si quedó fuera de esas N.
-function semanasGuardadasPresup(semanas, g, n){
+function semanasGuardadasPresup(semanas, g, n, elegidaFuera){
   const ws = (semanas||[]).filter(w=>w && _ISO_DIA.test(String(w.ini||"")) && _ISO_DIA.test(String(w.fin||"")))
     .slice().sort((a,b)=>b.ini.localeCompare(a.ini));
   const tope = (n==null ? SEMANAS_PRESUP_ATRAS : n);
-  const f = String(g && g.fecha || "").slice(0,10), fp = fechaPresupuestal(g);
-  const movida = !!g && fp !== g.fecha;
+  const f = String(g && g.fecha || "").slice(0,10), fp = (elegidaFuera !== undefined ? (elegidaFuera || f) : fechaPresupuestal(g));
+  const movida = !!g && fp !== f;
   const dentro = (w, d)=> d >= w.ini && d <= w.fin;
   const lista = ws.slice(0, tope);
   if(movida && !lista.some(w=>dentro(w, fp))){ const w = ws.find(x=>dentro(x, fp)); if(w) lista.push(w); }
@@ -6428,90 +6428,53 @@ function ingresosDetalle(cfdis, ini, fin, rfcEmpresa){
   return { facturas, cortes };
 }
 
-// Mueve una factura emitida a otro corte SIN tocar su fecha fiscal. Es lo que permite cerrar un
-// periodo cuando el timbrado se desfasó: la venta es del corte que cierra, pero el XML salió
-// unos días después (o al revés) y el ingreso caía en el periodo equivocado.
-async function moverFacturaDePeriodo(uuid){
-  if(currentRole!=="admin"){ alert("🔒 Solo un administrador puede reacomodar un cierre."); return; }
-  const c = (_cfdisStore||[]).find(x=>String(x.uuid||x.id||"").toUpperCase()===String(uuid||"").toUpperCase());
-  if(!c){ alert("No se encontró ese comprobante."); return; }
-  const folio = ((c.serie||"")+(c.folioComp||"")).trim() || String(c.uuid||"").slice(0,8);
-  const nueva = prompt(
-    `Mover la factura ${folio} a otro corte.\n\n`+
-    `Timbrada el ${c.fecha} · ${c.nombreReceptor||c.rfcReceptor||""} · ${fmt((parseFloat(c.subtotal)||0)||parseFloat(c.total)||0)}\n\n`+
-    `Su FECHA FISCAL no cambia: sigue siendo ${c.fecha} para el SAT. Lo único que cambia es en qué\n`+
-    `corte cuenta el ingreso.\n\n`+
-    `Escribe la fecha con la que debe contar (AAAA-MM-DD):`, fechaBalanceCfdi(c));
-  if(nueva===null) return;
-  const v = puedeMoverPeriodo(c, String(nueva).trim(), (typeof rfcPropio==="function"?rfcPropio():""));
-  if(!v.ok){ alert("No se puede mover:\n\n"+v.motivo); return; }
-  // Sin motivo no hay rastro: dentro de tres meses, un ingreso en un corte que no es el de su
-  // fecha es indistinguible de un error.
-  const nota = prompt("¿Por qué se mueve? (queda guardado junto con tu nombre y la fecha)", "Cierre desfasado: la venta es de ese corte, el XML se timbró después");
-  if(nota===null) return;
-  const antes = { ...c };
-  aplicarFechaBalance(c, String(nueva).trim(), (currentNombre||currentUser?.email||""), String(nota).trim());
-  const { id, ...datos } = c;
-  const ok = await fbUpdateDoc(CFDIS_COL, c.id, datos);
-  if(!ok){
-    MARCA_PERIODO.forEach(k=>{ if(antes[k]==null) delete c[k]; else c[k]=antes[k]; });
-    alert("❌ No se pudo guardar. No se cambió nada.");
-    return;
-  }
-  renderBalance();
-}
-
-// Trae una factura de otro periodo a ÉSTE. Es el mismo ajuste que «Mover», visto desde el lado
-// del que cierra: la fecha que se le pone es la del periodo que se está cuadrando.
-async function traerFacturaAEstePeriodo(uuid){
-  if(currentRole!=="admin"){ alert("🔒 Solo un administrador puede reacomodar un cierre."); return; }
-  const c = (_cfdisStore||[]).find(x=>String(x.uuid||x.id||"").toUpperCase()===String(uuid||"").toUpperCase());
-  if(!c){ alert("No se encontró ese comprobante."); return; }
-  const r = _rangoBalance();
-  const folio = ((c.serie||"")+(c.folioComp||"")).trim() || String(c.uuid||"").slice(0,8);
-  // Se propone el ÚLTIMO día del periodo que se está cerrando, que es lo que casi siempre se
-  // quiere: la venta es de este corte aunque el XML saliera después.
-  const sugerida = r.fin || fechaBalanceCfdi(c);
-  const nueva = prompt(
-    `Traer la factura ${folio} a este periodo.\n\n`+
-    `${c.nombreReceptor||c.rfcReceptor||""} · ${fmt((parseFloat(c.subtotal)||0)||parseFloat(c.total)||0)}\n`+
-    `Timbrada el ${c.fecha} · hoy cuenta el ${fechaBalanceCfdi(c)}\n`+
-    `Periodo que estás cerrando: ${r.ini} al ${r.fin}\n\n`+
-    `Su FECHA FISCAL no cambia: sigue siendo ${c.fecha} para el SAT.\n\n`+
-    `Fecha con la que debe contar (AAAA-MM-DD):`, sugerida);
-  if(nueva===null) return;
-  const v = puedeMoverPeriodo(c, String(nueva).trim(), (typeof rfcPropio==="function"?rfcPropio():""));
-  if(!v.ok){ alert("No se puede traer:\n\n"+v.motivo); return; }
-  const nota = prompt("¿Por qué se trae a este periodo? (queda guardado con tu nombre y la fecha)",
-                      "Cierre desfasado: la estimación es de este corte, el XML se timbró después");
-  if(nota===null) return;
-  const antes = { ...c };
-  aplicarFechaBalance(c, String(nueva).trim(), (currentNombre||currentUser?.email||""), String(nota).trim());
-  const { id, ...datos } = c;
-  const ok = await fbUpdateDoc(CFDIS_COL, c.id, datos);
-  if(!ok){
-    MARCA_PERIODO.forEach(k=>{ if(antes[k]==null) delete c[k]; else c[k]=antes[k]; });
-    alert("❌ No se pudo guardar. No se cambió nada.");
-    return;
-  }
-  renderBalance();
-}
-
-// Deshace el ajuste: la factura vuelve a contar en el corte de su fecha fiscal.
-async function devolverFacturaAsuPeriodo(uuid){
-  if(currentRole!=="admin"){ alert("🔒 Solo un administrador puede reacomodar un cierre."); return; }
-  const c = (_cfdisStore||[]).find(x=>String(x.uuid||x.id||"").toUpperCase()===String(uuid||"").toUpperCase());
-  if(!c) return;
+// ── En qué semana cuenta un ingreso ─────────────────────────────────────────
+// El balance se cierra cada 4 estimaciones y cada factura se timbra cuando se timbra. Antes se
+// reacomodaba con dos ventanas de texto (la fecha a mano y luego el motivo). Ahora es el mismo
+// selector que los gastos en Auditoría: «Su fecha de timbrado» o una de las últimas 8 semanas
+// guardadas, la de su estimación. La fecha fiscal no se toca; se guarda `fechaBalance` (el
+// inicio de esa semana) con quién, cuándo y por qué, y cualquier periodo que contenga esa
+// semana la cuenta. Solo el administrador, igual que antes.
+function selectorPeriodoIngreso(c){
+  if(!c || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.fecha||"").slice(0,10))) return "";
   const mov = cfdiMovidoDePeriodo(c);
-  if(!mov) return;
-  if(!confirm(`¿Devolver esta factura al corte de su fecha fiscal?\n\nAhora cuenta el ${mov.a} y volvería a contar el ${mov.de}.${mov.nota?`\n\nSe movió con el motivo: «${mov.nota}»`:""}`)) return;
+  const ops = semanasGuardadasPresup(state.weeks, { fecha:String(c.fecha).slice(0,10) }, undefined, mov ? mov.a : "");
+  const propia = ops.find(w=>w.contieneFactura);
+  const uuid = String(c.uuid||c.folio||"");
+  return `<select aria-label="Semana en que cuenta la factura ${esc(((c.serie||"")+(c.folioComp||"")).trim()||uuid.slice(0,8))}" title="En qué semana cuenta este ingreso en el Balance. La fecha del timbrado no cambia." onchange="cambiarPeriodoIngreso('${escAttrJs(uuid)}', this.value)" style="font-size:11.5px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;max-width:240px;${mov?"color:var(--do);font-weight:600;":""}">`
+    + `<option value="" ${mov?"":"selected"}>Su timbrado${propia?` · ${esc(propia.label)}`:""}</option>`
+    + ops.filter(w=>!w.contieneFactura).map(w=>`<option value="${esc(w.ini+"|"+w.fin)}" ${w.elegida?"selected":""}>Sem. guardada · ${esc(w.label)}</option>`).join("")
+    + (mov && !ops.some(w=>w.elegida) ? `<option value="__actual" selected>Cuenta el ${esc(fmtDate(mov.a))}</option>` : "")
+    + `</select>`;
+}
+async function cambiarPeriodoIngreso(uuid, valor){
+  if(currentRole!=="admin"){ alert("🔒 Solo un administrador puede reacomodar un cierre."); renderBalance(); return; }
+  if(valor === "__actual") return;
+  const c = (_cfdisStore||[]).find(x=>String(x.uuid||x.id||"").toUpperCase()===String(uuid||"").toUpperCase());
+  if(!c){ alert("No se encontró ese comprobante."); return; }
+  const [ini, fin] = String(valor||"").split("|");
+  const f = String(c.fecha||"").slice(0,10);
+  const vuelve = !ini || (fin && f >= ini && f <= fin);   // «Su timbrado» o la semana que ya lo contiene
   const antes = { ...c };
-  quitarFechaBalance(c);
+  if(vuelve){
+    if(!cfdiMovidoDePeriodo(c)) return;
+    quitarFechaBalance(c);
+  } else {
+    const v = puedeMoverPeriodo(c, ini, (typeof rfcPropio==="function"?rfcPropio():""));
+    if(!v.ok){ alert("No se puede mover:\n\n"+v.motivo); renderBalance(); return; }
+    const w = (state.weeks||[]).find(x=>x && x.ini===ini && x.fin===fin);
+    // El motivo queda escrito solo: es la semana de la estimación que se eligió. Sin rastro, un
+    // ingreso en un corte que no es el de su fecha es indistinguible de un error.
+    const nota = `Estimación de la semana ${w && w.label ? w.label : (fmtDate(ini)+" al "+fmtDate(fin||ini))} (timbrada el ${fmtDate(f)})`;
+    aplicarFechaBalance(c, ini, (currentNombre||currentUser?.email||""), nota);
+  }
   const { id, ...datos } = c;
-  // fbUpdateDoc REEMPLAZA el campo json completo, así que mandar el documento ya sin las marcas
-  // es justamente lo que las borra.
+  // fbUpdateDoc REEMPLAZA el documento: mandarlo ya sin las marcas es lo que las borra.
   const ok = await fbUpdateDoc(CFDIS_COL, c.id, datos);
-  if(!ok){ MARCA_PERIODO.forEach(k=>{ if(antes[k]!=null) c[k]=antes[k]; }); alert("❌ No se pudo guardar. No se cambió nada."); return; }
+  if(!ok){
+    MARCA_PERIODO.forEach(k=>{ if(antes[k]==null) delete c[k]; else c[k]=antes[k]; });
+    alert("❌ No se pudo guardar. No se cambió nada.");
+  }
   renderBalance();
 }
 
@@ -6632,14 +6595,14 @@ function renderBalance(){
         return `<details style="margin:10px 0;border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:12px">
           <summary style="cursor:pointer;font-weight:600">📥 Traer una factura de otro periodo <span style="color:var(--txt2);font-weight:400">— ${fuera.length} cerca de este corte</span></summary>
           <div style="color:var(--txt2);margin:8px 0 10px;line-height:1.5">Facturas que emitiste y que hoy NO cuentan aquí. Úsalo cuando la venta es de este corte pero el XML se timbró fuera. <strong>La fecha fiscal no se toca.</strong> Si la que buscas no aparece, todavía no has subido su XML: hazlo en la pantalla <strong>SAT</strong>.</div>
-          <div class="tbl-wrap"><table><thead><tr><th>Timbrada</th><th>Folio</th><th>Cliente</th><th style="text-align:right">Subtotal</th><th>Hoy cuenta</th><th></th></tr></thead><tbody>
+          <div class="tbl-wrap"><table><thead><tr><th>Timbrada</th><th>Folio</th><th>Cliente</th><th style="text-align:right">Subtotal</th><th>Hoy cuenta</th><th>Contarla en</th></tr></thead><tbody>
           ${fuera.map(x=>`<tr>
             <td>${fmtDate(x.fecha)||"—"}</td>
             <td style="font-family:'JetBrains Mono',monospace;font-size:11px">${esc(x.folio||x.uuid.slice(0,8))}</td>
             <td>${esc(x.cliente)}</td>
             <td class="amount-cell">${fmt(x.monto)}</td>
             <td style="font-size:11.5px;color:var(--txt2)">${fmtDate(x.cuentaEn)}${x.movida?" <span style='color:var(--do)'>(movida)</span>":""} · a ${x.dias} día(s)</td>
-            <td><button class="btn btn-light" style="padding:3px 9px;font-size:11px;white-space:nowrap" onclick="traerFacturaAEstePeriodo('${escAttrJs(x.uuid)}')">📥 Traer</button></td>
+            <td>${selectorPeriodoIngreso((_cfdisStore||[]).find(c=>String(c.uuid||c.folio||"")===x.uuid))}</td>
           </tr>`).join("")}
           </tbody></table></div></details>`; })()}
       ${(()=>{ const m=movimientosDePeriodo(_cfdisStore||[], _r.ini, _r.fin, rfc);
@@ -6655,15 +6618,13 @@ function renderBalance(){
           ${m.entran.length?`<div style="margin-top:8px"><strong>Entran</strong> ${m.entran.length} por ${fmt(m.totalEntran)}:</div>${m.entran.map(x=>linea(x,"cuenta en")).join("")}`:""}
           ${m.salen.length?`<div style="margin-top:8px"><strong>Salen</strong> ${m.salen.length} por ${fmt(m.totalSalen)}:</div>${m.salen.map(x=>linea(x,"se fue a")).join("")}`:""}
         </div>`; })()}
-      ${d.facturas.length ? `<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Folio</th><th>Cliente</th><th style="text-align:right">Subtotal</th><th>Cierre</th></tr></thead><tbody>
+      ${d.facturas.length ? `<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Folio</th><th>Cliente</th><th style="text-align:right">Subtotal</th><th>Cuenta en</th></tr></thead><tbody>
         ${d.facturas.map(f=>`<tr${f.movida?' style="background:#FFFBF2"':""}><td>${fmtDate(f.fecha)||"—"}${f.movida?`<div style="font-size:10.5px;color:var(--do)">cuenta el ${fmtDate(f.movimiento.a)}</div>`:""}</td>
           <td style="font-family:'JetBrains Mono',monospace;font-size:11px" title="${esc(f.uuid)}">${esc(f.folio)}${f.tipo==="E"?` <span style="color:var(--red);font-size:10px">N/C</span>`:""}</td>
           <td>${esc(f.cliente)}</td>
           <td class="amount-cell" style="color:${f.monto<0?"var(--red)":"var(--vd)"}">${fmt(f.monto)}</td>
           <td style="white-space:nowrap">${currentRole==="admin"
-            ? (f.movida
-              ? `<button class="btn btn-light" style="padding:3px 9px;font-size:11px" title="Devolverla al periodo de su fecha fiscal" onclick="devolverFacturaAsuPeriodo('${escAttrJs(f.uuid)}')">↩︎ Deshacer</button>`
-              : `<button class="btn btn-light" style="padding:3px 9px;font-size:11px" title="Contarla en otro corte sin tocar su fecha fiscal" onclick="moverFacturaDePeriodo('${escAttrJs(f.uuid)}')">📅 Mover</button>`)
+            ? selectorPeriodoIngreso((_cfdisStore||[]).find(c=>String(c.uuid||c.folio||"")===f.uuid))
             : (f.movida?`<span style="font-size:11px;color:var(--do)">movida</span>`:"")}</td></tr>`).join("")}
         <tr style="border-top:2px solid var(--border)"><td colspan="3"><strong>Total facturado</strong></td>
           <td class="amount-cell" style="font-weight:700;color:var(--vd)">${fmt(d.facturas.reduce((s,f)=>s+f.monto,0))}</td><td></td></tr>
