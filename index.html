@@ -1191,6 +1191,7 @@ body.snav-min .side-theme span { display:none; }
       </span>
     </div>
     <div id="presupSugerencia" style="display:none;background:#FFF8E1;border:1px solid var(--do);border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.5"></div>
+    <div id="presupJuntas" style="display:none;margin-bottom:14px"></div>
     <div class="budget-grid" id="budgetGrid"></div>
     <div id="presupPeriodicoSec" style="display:none;margin-top:20px">
       <div class="card-title" style="font-size:14px">📅 Pagos mensuales y anuales</div>
@@ -2144,7 +2145,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-09-egresos-v60";
+const APP_BUILD = "2026-12-09-egresos-v61";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -4165,6 +4166,87 @@ function resolverPeriodoSP(p, semanas){
 function setPeriodoSP(patch){
   try{ localStorage.setItem(PERIODO_SP_KEY, JSON.stringify({...getPeriodoSPRaw(), ...patch})); }catch(e){}
 }
+// ── Semana de presupuesto ───────────────────────────────────────────────────
+// Un proveedor manda el ticket o la estimación cuando entrega, y semanas después factura todo
+// junto, con la misma fecha: cinco facturas caían en una sola semana y la reventaban. La fecha
+// del XML sigue siendo LA fecha (SAT, Auditoría, Caja, Reportes); el gasto puede llevar además
+// `semanaPresup` = lunes de la semana a la que corresponde, y solo Presupuesto (y su barra del
+// Resumen) la usa. Solo puede ser la semana de su factura o una ANTERIOR (el ticket llega antes
+// que la factura); una fuera de eso se ignora en vez de mover dinero a donde nadie lo pidió.
+const SEMANAS_PRESUP_ATRAS = 8;
+function _lunesDe(fecha){
+  const s = String(fecha||"").slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+  return semanaCalendario(new Date(s+"T12:00:00")).ini;
+}
+function fechaPresupuestal(g){
+  if(!g) return "";
+  const f = String(g.fecha||"").slice(0,10), sp = String(g.semanaPresup||"");
+  if(!sp || !/^\d{4}-\d{2}-\d{2}$/.test(sp) || !f) return g.fecha;
+  if(_lunesDe(sp) !== sp || sp > f) return g.fecha;
+  return sp;
+}
+// La semana de su factura y las anteriores, de la más reciente a la más vieja.
+function semanasParaPresupuesto(fecha, n){
+  const lunes = _lunesDe(fecha);
+  if(!lunes) return [];
+  const out = [];
+  for(let i=0; i<=(n==null?SEMANAS_PRESUP_ATRAS:n); i++){
+    const d = new Date(lunes+"T12:00:00"); d.setDate(d.getDate()-7*i);
+    const w = semanaCalendario(d);
+    out.push({ ini:w.ini, fin:w.fin, label:w.label, propia:i===0 });
+  }
+  return out;
+}
+// Pone (o quita, si se elige la de su factura) la semana de presupuesto, y deja rastro de quién.
+function asignarSemanaPresupuesto(g, ini, quien){
+  if(!g) return false;
+  const propia = _lunesDe(g.fecha);
+  if(!ini || ini === propia){
+    if(!g.semanaPresup) return false;
+    delete g.semanaPresup; delete g.semanaPresupPor; delete g.semanaPresupTs; delete g.semanaPresupAuto;
+    return true;
+  }
+  if(_lunesDe(ini) !== ini || !propia || ini > propia || g.semanaPresup === ini) return false;
+  g.semanaPresup = ini;
+  delete g.semanaPresupAuto;
+  g.semanaPresupPor = String(quien||"");
+  g.semanaPresupTs = new Date().toISOString();
+  return true;
+}
+// Facturas del mismo proveedor con la misma fecha (dos o más): el patrón «nos facturaron todo
+// junto». Pura: recibe los gastos y el rango por FECHA FISCAL.
+function facturasJuntas(gastos, ini, fin){
+  const grupos = new Map();
+  (gastos||[]).forEach(g=>{
+    if(!g || !g.fecha || g._nominaCorrida || g._folioEgreso) return;
+    const f = String(g.fecha).slice(0,10);
+    if((ini && f < ini) || (fin && f > fin)) return;
+    const prov = String(g.proveedor||"").trim();
+    if(!prov) return;
+    const k = normalizarParaComparar(prov) + "|" + f;
+    if(!grupos.has(k)) grupos.set(k, { proveedor:prov, fecha:f, gastos:[] });
+    grupos.get(k).gastos.push(g);
+  });
+  return [...grupos.values()].filter(x=>x.gastos.length >= 2).map(x=>({
+    ...x,
+    gastos: x.gastos.slice().sort((a,b)=>String(a.factura||"").localeCompare(String(b.factura||""), "es", {numeric:true})),
+    total: x.gastos.reduce((s,g)=>s+(parseFloat(g.importe)||0),0),
+    repartidas: x.gastos.filter(g=>fechaPresupuestal(g)!==g.fecha).length,
+  })).sort((a,b)=> b.total - a.total);
+}
+// Lo mismo que gastosDelPeriodoSP, pero por semana de presupuesto.
+function gastosDelPeriodoPresup(){
+  const p=getPeriodoSP();
+  const r=resolverPeriodoSP(p, state.weeks);
+  if(r.ini && r.fin) return allGastosAllWeeks().filter(g=>{ const f=fechaPresupuestal(g); return f && f>=r.ini && f<=r.fin; });
+  return gastosDelPeriodoSP();
+}
+function totalesPorCatPresup(){
+  const t={};
+  partidasExpandidas(gastosDelPeriodoPresup()).forEach(g=>{ t[g.categoria]=(t[g.categoria]||0)+g.importe; });
+  return t;
+}
 function gastosDelPeriodoSP(){
   const p=getPeriodoSP();
   if(p.modo==="rango") return allGastosAllWeeks().filter(g=>g.fecha && g.fecha>=p.ini && g.fecha<=p.fin);
@@ -4248,7 +4330,7 @@ function rangoCalendario(perio, ini, fin){
 }
 // Lo gastado en una categoría entre dos fechas, con las facturas divididas en sus partidas. Pura.
 function gastoCatEnRango(cat, ini, fin, gastos){
-  const enRango = (gastos||[]).filter(g=>g && g.fecha && g.fecha >= ini && g.fecha <= fin);
+  const enRango = (gastos||[]).filter(g=>{ const f = g && fechaPresupuestal(g); return f && f >= ini && f <= fin; });
   return partidasExpandidas(enRango).filter(g=>g.categoria===cat).reduce((s,g)=>s+(parseFloat(g.importe)||0),0);
 }
 // Lo que el usuario pidió marcar: arrendamiento de vehículos, IMSS, CFE, renta de departamentos
@@ -5457,7 +5539,7 @@ function renderGastos(){
     // con permisosDetalle("lectura") y ahí se caen solas, sin tener que quitar botones a mano.
     tr.innerHTML=`
       <td>${thumbHtml}</td>
-      <td>${fmtDate(g.fecha)}</td>
+      <td>${fmtDate(g.fecha)}${marcaSemanaPresup(g, true)}</td>
       <td>${celdaProveedor(g, P)}</td>
       <td>${celdaCategoria(g, P)}</td>
       <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--txt2)">${celdaFolio(g, P)}</td>
@@ -6775,13 +6857,14 @@ function renderPresupuesto(){
   // El detalle y el resumen del periodo son parte de esta pantalla desde que Seguimiento se
   // fusionó aquí: se repintan juntos para que nunca enseñen periodos distintos.
   try{ renderDetallePresupuesto(); }catch(_){}
+  try{ renderFacturasJuntas(); }catch(_){}
   const grid=document.getElementById("budgetGrid"); grid.innerHTML="";
   const esAdmin = (typeof currentRole !== "undefined" && currentRole === "admin");
   const puedeEditar = esAdmin && presupDesbloqueado();
   const p=getPeriodoSP();
   const lbl=document.getElementById("presupPeriodoLabel"); if(lbl) lbl.textContent=`— ${p.label}`;
   const F=factorPresupuestoPeriodo(p);
-  const totals=totalesPorCatPeriodo(), allCats=[...new Set([...catsActuales(),...Object.keys(totals)])];
+  const totals=totalesPorCatPresup(), allCats=[...new Set([...catsActuales(),...Object.keys(totals)])];
   // Las mensuales y anuales van en su propia rejilla y se comparan contra su mes o año completo.
   const _rp = resolverPeriodoSP(p, state.weeks);
   const _hoy = todayStr();
@@ -6996,13 +7079,66 @@ function resetPresupuesto(){ if(!_soloAdminPresup()) return; if(!confirm("¿Rest
 // eso las dos pantallas se sentían repetidas. No se perdió nada al quitarla: lo que Seguimiento
 // tenía de propio era el resumen para quien no es admin y el detalle del periodo, y los dos están
 // aquí abajo.
+function marcaSemanaPresup(g, deshacer){
+  const f = fechaPresupuestal(g);
+  if(!g || f === g.fecha) return "";
+  const w = semanaCalendario(new Date(f+"T12:00:00"));
+  return `<div style="font-size:10.5px;color:var(--vd);margin-top:2px;white-space:nowrap" title="Factura del ${esc(fmtDate(g.fecha))}; en Presupuesto cuenta en la semana ${esc(w.label)}${g.semanaPresupPor?` (lo asignó ${esc(g.semanaPresupPor)})`:""}">↪ presup. ${esc(w.label)}${deshacer?` <button onclick="cambiarSemanaPresup('${escAttrJs(g.id)}','')" title="Regresarla a la semana de su factura" style="border:none;background:none;color:var(--txt2);cursor:pointer;padding:0 2px;font-size:11px">↩︎</button>`:""}</div>`;
+}
+function _gastoRealPorId(id){
+  for(const w of state.weeks||[]){ const g=(w.gastos||[]).find(x=>String(x.id)===String(id)); if(g) return g; }
+  return null;
+}
+function cambiarSemanaPresup(id, ini){
+  const g = _gastoRealPorId(id);
+  if(!g) return;
+  if(asignarSemanaPresupuesto(g, ini, (typeof currentNombre!=="undefined" && currentNombre) || (typeof currentUser!=="undefined" && currentUser && currentUser.email) || "")){
+    save();
+    // renderAll no repinta Presupuesto ni Gastos: sin esto el total no cambiaba hasta salir y volver.
+    try{ renderAll(); }catch(_){}
+    try{ renderPresupuesto(); }catch(_){}
+    try{ if(document.getElementById("page-gastos")?.classList.contains("active")) renderGastos(); }catch(_){}
+  }
+}
+function renderFacturasJuntas(){
+  const box = document.getElementById("presupJuntas");
+  if(!box) return;
+  const r = resolverPeriodoSP(getPeriodoSP(), state.weeks);
+  const grupos = (r.ini && r.fin) ? facturasJuntas(allGastosAllWeeks(), r.ini, r.fin) : [];
+  if(!grupos.length){ box.style.display="none"; box.innerHTML=""; return; }
+  const abierto = (()=>{ try{ return localStorage.getItem("presupJuntasAbierto")!=="0"; }catch(_){ return true; } })();
+  box.style.display="block";
+  box.innerHTML = `<details ${abierto?"open":""} ontoggle="try{localStorage.setItem('presupJuntasAbierto',this.open?'1':'0')}catch(_){}" style="background:#F3F7FB;border:1.5px solid #9BB8D4;border-radius:10px;padding:10px 14px">
+    <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--txt)">📦 Facturas que llegaron juntas en este periodo
+      <span style="font-weight:400;color:var(--txt2)">· ${grupos.length} proveedor(es)</span></summary>
+    <div style="font-size:12px;color:var(--txt2);margin:8px 0 10px;line-height:1.5">
+      Si el proveedor mandó el ticket o la estimación en su semana y facturó todo después, elige a qué
+      semana corresponde cada factura. <strong>Solo cambia el Presupuesto</strong>: la fecha de la factura
+      (la del XML) se queda igual para SAT, Auditoría, Caja y Reportes.
+    </div>
+    ${grupos.map(gr=>`<div style="margin-bottom:12px">
+      <div style="font-size:12.5px;margin-bottom:4px"><strong>${esc(gr.proveedor)}</strong> · ${gr.gastos.length} facturas del ${esc(fmtDate(gr.fecha))} ·
+        <span style="font-family:'JetBrains Mono',monospace">${fmt(gr.total)}</span>${gr.repartidas?` · <span style="color:var(--vd)">${gr.repartidas} ya en otra semana</span>`:""}</div>
+      <div class="tbl-wrap"><table style="width:100%;font-size:12px;border-collapse:collapse">
+        <tbody>${gr.gastos.map(g=>{
+          const opciones = semanasParaPresupuesto(g.fecha).map(w=>`<option value="${esc(w.ini)}" ${fechaPresupuestal(g)>=w.ini && fechaPresupuestal(g)<=w.fin?"selected":""}>${esc(w.label)}${w.propia?" (la de su factura)":""}</option>`).join("");
+          return `<tr style="border-top:1px solid var(--border)">
+            <td style="padding:4px 6px;font-family:'JetBrains Mono',monospace;font-size:11px">${esc(g.factura||"—")}</td>
+            <td style="padding:4px 6px">${esc(g.categoria||"—")}</td>
+            <td style="padding:4px 6px;text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap">${fmt(g.importe)}</td>
+            <td style="padding:4px 6px;text-align:right"><select aria-label="Semana de presupuesto de la factura ${esc(g.factura||"")}" onchange="cambiarSemanaPresup('${escAttrJs(g.id)}', this.value)" style="font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;max-width:100%">${opciones}</select></td>
+          </tr>`;}).join("")}</tbody>
+      </table></div>
+    </div>`).join("")}
+  </details>`;
+}
 function renderDetallePresupuesto(){
   const cont = document.getElementById("presupDetalle");
   const res  = document.getElementById("presupResumen");
   if(!cont && !res) return;
-  const p = getPeriodoSP(), gastos = gastosDelPeriodoSP(), label = p.label || "";
+  const p = getPeriodoSP(), gastos = gastosDelPeriodoPresup(), label = p.label || "";
   const F = factorPresupuestoPeriodo(p);
-  const totals = totalesPorCatPeriodo();
+  const totals = totalesPorCatPresup();
   const allCats = [...new Set([...catsActuales(), ...Object.keys(totals)])];
   // El balance del periodo es el SEMANAL: lo mensual y anual se compara aparte, contra su mes o año.
   const totalGastado = Object.entries(totals).filter(([c])=>esCatSemanal(c)).reduce((s,[,v])=>s+(parseFloat(v)||0),0);
@@ -7051,7 +7187,7 @@ function renderDetallePresupuesto(){
     <colgroup><col style="width:10%"><col style="width:22%"><col style="width:15%"><col style="width:14%"><col style="width:17%"><col style="width:13%"><col style="width:9%"></colgroup>
     <thead><tr><th>Fecha</th><th>Proveedor</th><th>Categoría</th><th>No. Factura</th><th>Forma de pago</th><th style="text-align:right">Importe</th><th style="text-align:center">Acción</th></tr></thead><tbody>`;
   gastos.slice().sort((a,b)=>a.fecha<b.fecha?1:-1).forEach(g=>{
-    html += `<tr><td>${fmtDate(g.fecha)}</td>
+    html += `<tr><td>${fmtDate(g.fecha)}${marcaSemanaPresup(g)}</td>
       <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${celdaProveedor(g, perm)}</td>
       <td>${celdaCategoria(g, perm)}</td>
       <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${celdaFolio(g, perm)}</td>
@@ -7324,7 +7460,12 @@ function renderResumen(){
   const gastosWk = (wk && wk.ini && wk.fin)
     ? allGastosAllWeeks().filter(g => g.fecha && g.fecha >= wk.ini && g.fecha <= wk.fin)
     : ((wk?.gastos)||[]);
-  const partidas=partidasExpandidas(gastosWk);
+  // El presupuesto se mide por semana de presupuesto: las facturas que llegaron juntas y se
+  // repartieron a la semana de su ticket cuentan allá, como en la pantalla de Presupuesto.
+  const gastosWkPresup = (wk && wk.ini && wk.fin)
+    ? allGastosAllWeeks().filter(g => { const f = fechaPresupuestal(g); return f && f >= wk.ini && f <= wk.fin; })
+    : gastosWk;
+  const partidas=partidasExpandidas(gastosWkPresup);
   // La meta es semanal: los pagos mensuales y anuales se comparan contra su mes o año en Presupuesto.
   const totalGastado=partidas.filter(g=>esCatSemanal(g.categoria)).reduce((s,g)=>s+(parseFloat(g.importe)||0),0);
 
@@ -7809,6 +7950,17 @@ function fechasDelXmlPorAplicar(gastos, cfdis){
 function aplicarFechaDelXml(g, fecha, ref){
   if(!g || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha||"")) || g.fecha === fecha) return false;
   if(!g.fechaAntesDelXml) g.fechaAntesDelXml = g.fecha;
+  // Se pagó con la cotización (SPEI el mismo día) y la factura llegó semanas después: la fecha
+  // fiscal pasa a la del XML, pero el gasto se queda en el PRESUPUESTO de la semana en que se
+  // capturó y pagó. Solo si nadie eligió ya una semana a mano, y solo hacia atrás.
+  const lunesAntes = _lunesDe(g.fechaAntesDelXml);
+  if(!g.semanaPresup && lunesAntes && g.fechaAntesDelXml < fecha && lunesAntes !== _lunesDe(fecha)
+     && semanasParaPresupuesto(fecha).some(w=>w.ini===lunesAntes)){   // más de 8 semanas huele a fecha mal leída
+    g.semanaPresup = lunesAntes;
+    g.semanaPresupPor = "Automático: la semana en que se capturó, antes de su factura";
+    g.semanaPresupAuto = true;
+    g.semanaPresupTs = new Date().toISOString();
+  }
   g.fecha = fecha;
   g.fechaDelXml = String(ref||"");
   g.fechaDelXmlTs = new Date().toISOString();
@@ -7821,6 +7973,8 @@ function regresarFechaAntesDelXml(g){
   g.fechaXmlRechazada = g.fechaDelXml || "";
   g.fecha = g.fechaAntesDelXml;
   delete g.fechaAntesDelXml; delete g.fechaDelXml; delete g.fechaDelXmlTs;
+  // La semana que puso el XML se va con él; una elegida a mano se queda.
+  if(g.semanaPresupAuto){ delete g.semanaPresup; delete g.semanaPresupPor; delete g.semanaPresupTs; delete g.semanaPresupAuto; }
   return true;
 }
 // allGastosAllWeeks() devuelve COPIAS ({...g, _weekLabel}). La primera versión cambiaba la copia:
