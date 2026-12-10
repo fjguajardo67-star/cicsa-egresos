@@ -88,7 +88,7 @@ function extractConst(name) {
 // comparando el valor contra sí misma. Pasó con CORTES_VERSIONES_OK — index.html decía [1,2],
 // el harness también, y el archivo v3 que la app de cortes exporta hoy se rechazaba sin que
 // ninguna prueba lo notara.
-const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD", "BUSCA_VACIAS", "SEMANAS_PRESUP_ATRAS"];
+const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD", "BUSCA_VACIAS", "SEMANAS_PRESUP_ATRAS", "PRESUP_MAX_DIAS", "_ISO_DIA"];
 const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE", "ICONO_CATEGORIA", "TIPO_CFDI_NOMBRE", "TIPO_CFDI_PALABRAS", "BUSCA_SINONIMOS"];
 const CONSTS_ARR = ["_TIPOS_MOV", "COLS_DETALLE_GASTOS", "MEDIDAS_PURAS", "MARCA_DESCARTE", "CORTES_VERSIONES_OK", "MARCA_PERIODO"];
 
@@ -144,7 +144,7 @@ const FUNCS = [
   "_zipEntradas", "_satXmlsDeZip", "reporteLecturaSat", "mesDominante",
   "opcionesCategoria",
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
-  "semanaCalendario", "_lunesDe", "fechaPresupuestal", "semanasParaPresupuesto", "asignarSemanaPresupuesto", "facturasJuntas",
+  "semanaCalendario", "_lunesDe", "_diasEntre", "fechaPresupuestal", "semanasGuardadasPresup", "asignarSemanaPresupuesto", "facturasJuntas",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
   "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
@@ -7313,18 +7313,22 @@ t("Gmail: la pantalla ofrece «Hoy» y manda el inicio del día al servidor", ()
   assert.ok(/after_ts:inicioBusquedaGmail\(days\)/.test(html));
   assert.ok(!/parseInt\(document\.getElementById\("gmailDays"\)\.value,10\)\|\|30/.test(html), "«Hoy» vale 0 y `||30` lo convertía en 30 días");
 });
-t("semana de presupuesto: la factura conserva su fecha; Presupuesto usa la semana del ticket", () => {
+t("semana de presupuesto: la factura conserva su fecha; Presupuesto usa la semana guardada elegida", () => {
   const g = { id:"1", fecha:"2026-12-04", proveedor:"ONUS", importe:100 };
   assert.equal(S.fechaPresupuestal(g), "2026-12-04", "sin asignar, la de la factura");
-  assert.ok(S.asignarSemanaPresupuesto(g, "2026-11-16", "Francisco"));
+  assert.ok(S.asignarSemanaPresupuesto(g, "2026-11-16", "Francisco", "2026-11-22"));
   assert.equal(g.fecha, "2026-12-04", "la fecha fiscal NO se toca");
   assert.equal(S.fechaPresupuestal(g), "2026-11-16");
   assert.equal(g.semanaPresupPor, "Francisco"); assert.ok(g.semanaPresupTs);
-  assert.ok(S.asignarSemanaPresupuesto(g, "2026-11-30"), "elegir la semana de su factura la quita");
+  assert.ok(S.asignarSemanaPresupuesto(g, "2026-11-30", "x", "2026-12-06"), "elegir la semana que contiene su factura la quita");
   assert.equal(g.semanaPresup, undefined); assert.equal(g.semanaPresupPor, undefined);
-  assert.ok(!S.asignarSemanaPresupuesto(g, "2026-12-07"), "una semana POSTERIOR a la factura no se acepta");
-  assert.ok(!S.asignarSemanaPresupuesto(g, "2026-11-18"), "solo lunes: no una fecha suelta");
-  assert.equal(S.fechaPresupuestal({ fecha:"2026-12-04", semanaPresup:"2026-12-14" }), "2026-12-04", "un dato fuera de regla se ignora");
+  assert.ok(S.asignarSemanaPresupuesto(g, "2026-12-07", "x", "2026-12-13"), "una semana guardada POSTERIOR sí: una factura vieja pagada esta semana");
+  assert.equal(S.fechaPresupuestal(g), "2026-12-07");
+  assert.ok(S.asignarSemanaPresupuesto(g, ""), "«Su factura» la quita");
+  assert.equal(g.semanaPresup, undefined);
+  assert.ok(!S.asignarSemanaPresupuesto(g, "2026-03-02", "x", "2026-03-08"), "a más de 120 días no es la semana del pago");
+  assert.ok(!S.asignarSemanaPresupuesto(g, "basura"));
+  assert.equal(S.fechaPresupuestal({ fecha:"2026-12-04", semanaPresup:"2026-06-01" }), "2026-12-04", "un dato fuera de regla se ignora");
   assert.equal(S.fechaPresupuestal({ fecha:"2026-12-04", semanaPresup:"basura" }), "2026-12-04");
 });
 t("semana de presupuesto: lo de una mensual se cuenta en el mes de su semana de presupuesto", () => {
@@ -7333,18 +7337,27 @@ t("semana de presupuesto: lo de una mensual se cuenta en el mes de su semana de 
   assert.equal(S.gastoCatEnRango("Renta", "2026-11-01", "2026-11-30", gastos), 500);
   assert.equal(S.gastoCatEnRango("Renta", "2026-12-01", "2026-12-31", gastos), 70);
 });
-t("semana de presupuesto: las opciones son la semana de la factura y las anteriores", () => {
-  const w = S.semanasParaPresupuesto("2026-12-04", 3);
-  assert.deepEqual(w.map(x => x.ini), ["2026-11-30","2026-11-23","2026-11-16","2026-11-09"]);
-  assert.ok(w[0].propia); assert.ok(!w[1].propia);
-  assert.equal(vm.runInContext("SEMANAS_PRESUP_ATRAS", sandbox) >= 4, true);
-  assert.deepEqual(S.semanasParaPresupuesto("", 3), []);
+t("semana de presupuesto: el selector ofrece las últimas 8 semanas guardadas, más la ya elegida", () => {
+  const sem = [];
+  for (let i = 0; i < 12; i++) { const d = new Date(2026, 11, 7 - 7*i, 12); const w = S.semanaCalendario(d); sem.push({ id:"w"+i, ini:w.ini, fin:w.fin, label:"Semana "+i }); }
+  sem.reverse();   // state.weeks se guarda de la más vieja a la más nueva
+  sem.push({ id:"vieja", label:"Semana sin rango", gastos:[] });
+  const g = { id:"1", fecha:"2026-12-04" };
+  const ops = S.semanasGuardadasPresup(sem, g);
+  assert.equal(ops.length, 8, "las últimas 8 que tienen rango");
+  assert.equal(ops[0].ini, "2026-12-07", "de la más reciente a la más vieja");
+  assert.ok(ops.find(w => w.ini === "2026-11-30").contieneFactura, "marca la de su factura");
+  assert.ok(!ops.some(w => w.elegida));
+  const vieja = { id:"2", fecha:"2026-12-04", semanaPresup: sem[1].ini };
+  const ops2 = S.semanasGuardadasPresup(sem, vieja);
+  assert.equal(ops2.length, 9, "la elegida, aunque ya no esté entre las 8, sigue a la vista");
+  assert.ok(ops2[8].elegida);
 });
 t("semana de presupuesto: pagado con cotización y facturado después, se queda en la semana del pago", () => {
   const g = { id:"c", fecha:"2026-12-10", proveedor:"ONUS", factura:"0000277", importe:9533.73 };
   assert.ok(S.aplicarFechaDelXml(g, "2026-12-29", "UUID-1"));
   assert.equal(g.fecha, "2026-12-29", "la fecha fiscal es la del XML");
-  assert.equal(S.fechaPresupuestal(g), "2026-12-07", "el presupuesto, la semana del pago");
+  assert.equal(S.fechaPresupuestal(g), "2026-12-10", "el presupuesto, el día en que se pagó (su semana)");
   assert.ok(g.semanaPresupAuto);
   assert.ok(S.regresarFechaAntesDelXml(g));
   assert.equal(g.fecha, "2026-12-10"); assert.equal(g.semanaPresup, undefined, "deshacer el XML quita lo que puso");
@@ -7370,6 +7383,13 @@ t("semana de presupuesto: Presupuesto, su detalle y la barra del Resumen la usan
   assert.ok(/partidasExpandidas\(gastosWkPresup\)/.test(_cuerpoDe("renderResumen")), "la barra de presupuesto del Resumen");
   assert.ok(!/fechaPresupuestal/.test(_cuerpoDe("gastosDelPeriodoSP")), "Gastos, Balance y Reportes siguen con la fecha fiscal");
   assert.ok(!/fechaPresupuestal/.test(_cuerpoDe("conciliarSAT")), "el SAT concilia por la fecha del XML");
+});
+t("semana de presupuesto: Auditoría la ofrece en la columna Fecha de cada gasto, con la fecha de factura intacta", () => {
+  assert.ok(/<td>\$\{fmtDate\(g\.fecha\)\}\$\{selectorSemanaPresup\(g, true\)\}<\/td>/.test(_cuerpoDe("renderReportes")));
+  const sel = _cuerpoDe("selectorSemanaPresup");
+  assert.ok(/semanasGuardadasPresup\(state\.weeks, g\)/.test(sel), "las semanas son las GUARDADAS");
+  assert.ok(/Su factura/.test(sel) && /Sem\. guardada/.test(sel));
+  assert.ok(/split\("\|"\)/.test(_cuerpoDe("cambiarSemanaPresup")), "el valor trae inicio y fin de la semana");
 });
 t("facturas juntas: mismo proveedor y misma fecha, dos o más, dentro del periodo", () => {
   const g = (id, prov, fecha, imp, extra) => ({ id, proveedor:prov, fecha, importe:imp, factura:"F"+id, ...extra });

@@ -2145,7 +2145,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-10-egresos-v62";
+const APP_BUILD = "2026-12-10-egresos-v63";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -4167,52 +4167,75 @@ function setPeriodoSP(patch){
   try{ localStorage.setItem(PERIODO_SP_KEY, JSON.stringify({...getPeriodoSPRaw(), ...patch})); }catch(e){}
 }
 // ── Semana de presupuesto ───────────────────────────────────────────────────
-// Un proveedor manda el ticket o la estimación cuando entrega, y semanas después factura todo
-// junto, con la misma fecha: cinco facturas caían en una sola semana y la reventaban. La fecha
-// del XML sigue siendo LA fecha (SAT, Auditoría, Caja, Reportes); el gasto puede llevar además
-// `semanaPresup` = lunes de la semana a la que corresponde, y solo Presupuesto (y su barra del
-// Resumen) la usa. Solo puede ser la semana de su factura o una ANTERIOR (el ticket llega antes
-// que la factura); una fuera de eso se ignora en vez de mover dinero a donde nadie lo pidió.
+// Un proveedor manda la cotización, se paga ese día y semanas después factura todo junto: las
+// facturas caían en la semana del XML y la reventaban. La fecha del XML sigue siendo LA fecha
+// (SAT, Auditoría, Caja, Gastos, Reportes); el gasto puede llevar además `semanaPresup`, una
+// fecha DENTRO de la semana guardada a la que corresponde (su inicio), y solo Presupuesto (y la
+// barra del Resumen) la usa. Se elige entre las últimas 8 semanas guardadas, en Auditoría para
+// cualquier gasto y en la tarjeta de facturas juntas. Un dato a más de 120 días de su factura
+// se ignora: eso ya no es «la semana en que se pagó», es un error.
 const SEMANAS_PRESUP_ATRAS = 8;
+const PRESUP_MAX_DIAS = 120;
+const _ISO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 function _lunesDe(fecha){
   const s = String(fecha||"").slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+  if(!_ISO_DIA.test(s)) return "";
   return semanaCalendario(new Date(s+"T12:00:00")).ini;
 }
+function _diasEntre(a, b){ return Math.round((Date.parse(b+"T12:00:00Z") - Date.parse(a+"T12:00:00Z")) / 86400000); }
 function fechaPresupuestal(g){
   if(!g) return "";
   const f = String(g.fecha||"").slice(0,10), sp = String(g.semanaPresup||"");
-  if(!sp || !/^\d{4}-\d{2}-\d{2}$/.test(sp) || !f) return g.fecha;
-  if(_lunesDe(sp) !== sp || sp > f) return g.fecha;
+  if(!sp || !_ISO_DIA.test(sp) || !_ISO_DIA.test(f)) return g.fecha;
+  if(Math.abs(_diasEntre(f, sp)) > PRESUP_MAX_DIAS) return g.fecha;
   return sp;
 }
-// La semana de su factura y las anteriores, de la más reciente a la más vieja.
-function semanasParaPresupuesto(fecha, n){
-  const lunes = _lunesDe(fecha);
-  if(!lunes) return [];
-  const out = [];
-  for(let i=0; i<=(n==null?SEMANAS_PRESUP_ATRAS:n); i++){
-    const d = new Date(lunes+"T12:00:00"); d.setDate(d.getDate()-7*i);
-    const w = semanaCalendario(d);
-    out.push({ ini:w.ini, fin:w.fin, label:w.label, propia:i===0 });
-  }
-  return out;
+// Las opciones del selector: las últimas N semanas guardadas (las que tienen rango), de la más
+// reciente a la más vieja, más la que el gasto ya tenga elegida si quedó fuera de esas N.
+function semanasGuardadasPresup(semanas, g, n){
+  const ws = (semanas||[]).filter(w=>w && _ISO_DIA.test(String(w.ini||"")) && _ISO_DIA.test(String(w.fin||"")))
+    .slice().sort((a,b)=>b.ini.localeCompare(a.ini));
+  const tope = (n==null ? SEMANAS_PRESUP_ATRAS : n);
+  const f = String(g && g.fecha || "").slice(0,10), fp = fechaPresupuestal(g);
+  const movida = !!g && fp !== g.fecha;
+  const dentro = (w, d)=> d >= w.ini && d <= w.fin;
+  const lista = ws.slice(0, tope);
+  if(movida && !lista.some(w=>dentro(w, fp))){ const w = ws.find(x=>dentro(x, fp)); if(w) lista.push(w); }
+  return lista
+    .filter(w=> !_ISO_DIA.test(f) || Math.abs(_diasEntre(f, w.ini)) <= PRESUP_MAX_DIAS || (movida && dentro(w, fp)))
+    .map(w=>({ ini:w.ini, fin:w.fin, label:w.label || `${fmtDate(w.ini)} al ${fmtDate(w.fin)}`,
+               contieneFactura: _ISO_DIA.test(f) && dentro(w, f), elegida: movida && dentro(w, fp) }));
 }
-// Pone (o quita, si se elige la de su factura) la semana de presupuesto, y deja rastro de quién.
-function asignarSemanaPresupuesto(g, ini, quien){
+// Pone la semana de presupuesto (su inicio), o la quita si se elige «Su factura» o la semana
+// que ya contiene la fecha de la factura. Deja rastro de quién y cuándo.
+function asignarSemanaPresupuesto(g, ini, quien, fin){
   if(!g) return false;
-  const propia = _lunesDe(g.fecha);
-  if(!ini || ini === propia){
+  const quitar = ()=>{
     if(!g.semanaPresup) return false;
     delete g.semanaPresup; delete g.semanaPresupPor; delete g.semanaPresupTs; delete g.semanaPresupAuto;
     return true;
-  }
-  if(_lunesDe(ini) !== ini || !propia || ini > propia || g.semanaPresup === ini) return false;
+  };
+  const f = String(g.fecha||"").slice(0,10);
+  if(!ini) return quitar();
+  if(!_ISO_DIA.test(String(ini)) || !_ISO_DIA.test(f)) return false;
+  if(fin && _ISO_DIA.test(String(fin)) && f >= ini && f <= fin) return quitar();
+  if(Math.abs(_diasEntre(f, ini)) > PRESUP_MAX_DIAS || g.semanaPresup === ini) return false;
   g.semanaPresup = ini;
   delete g.semanaPresupAuto;
   g.semanaPresupPor = String(quien||"");
   g.semanaPresupTs = new Date().toISOString();
   return true;
+}
+// El selector, igual en Auditoría y en la tarjeta de facturas juntas. El valor es «ini|fin».
+function selectorSemanaPresup(g, compacto){
+  if(!g || !_ISO_DIA.test(String(g.fecha||"").slice(0,10))) return "";
+  const ops = semanasGuardadasPresup(state.weeks, g);
+  const movida = fechaPresupuestal(g) !== g.fecha;
+  const propia = ops.find(w=>w.contieneFactura);
+  return `<select aria-label="Semana de presupuesto de ${esc(g.proveedor||"")} ${esc(g.factura||"")}" title="En qué semana cuenta este gasto en Presupuesto. La fecha de la factura no cambia." onchange="cambiarSemanaPresup('${escAttrJs(g.id)}', this.value)" style="${compacto?"display:block;margin-top:3px;font-size:11px;padding:2px 4px;max-width:230px;":"font-size:12px;padding:3px 6px;max-width:100%;"}border:1px solid var(--border);border-radius:6px;${movida?"color:var(--vd);font-weight:600;":""}">`
+    + `<option value="" ${movida?"":"selected"}>Su factura${propia?` · ${esc(propia.label)}`:""}</option>`
+    + ops.filter(w=>!w.contieneFactura).map(w=>`<option value="${esc(w.ini+"|"+w.fin)}" ${w.elegida?"selected":""}>Sem. guardada · ${esc(w.label)}</option>`).join("")
+    + `</select>`;
 }
 // Facturas del mismo proveedor con la misma fecha (dos o más): el patrón «nos facturaron todo
 // junto». Pura: recibe los gastos y el rango por FECHA FISCAL.
@@ -7082,22 +7105,25 @@ function resetPresupuesto(){ if(!_soloAdminPresup()) return; if(!confirm("¿Rest
 function marcaSemanaPresup(g, deshacer){
   const f = fechaPresupuestal(g);
   if(!g || f === g.fecha) return "";
-  const w = semanaCalendario(new Date(f+"T12:00:00"));
+  const wg = (state.weeks||[]).find(x=>x && x.ini && x.fin && f >= x.ini && f <= x.fin);
+  const w = wg ? { label: wg.label } : semanaCalendario(new Date(f+"T12:00:00"));
   return `<div style="font-size:10.5px;color:var(--vd);margin-top:2px;white-space:nowrap" title="Factura del ${esc(fmtDate(g.fecha))}; en Presupuesto cuenta en la semana ${esc(w.label)}${g.semanaPresupPor?` (lo asignó ${esc(g.semanaPresupPor)})`:""}">↪ presup. ${esc(w.label)}${deshacer?` <button onclick="cambiarSemanaPresup('${escAttrJs(g.id)}','')" title="Regresarla a la semana de su factura" style="border:none;background:none;color:var(--txt2);cursor:pointer;padding:0 2px;font-size:11px">↩︎</button>`:""}</div>`;
 }
 function _gastoRealPorId(id){
   for(const w of state.weeks||[]){ const g=(w.gastos||[]).find(x=>String(x.id)===String(id)); if(g) return g; }
   return null;
 }
-function cambiarSemanaPresup(id, ini){
+function cambiarSemanaPresup(id, valor){
   const g = _gastoRealPorId(id);
   if(!g) return;
-  if(asignarSemanaPresupuesto(g, ini, (typeof currentNombre!=="undefined" && currentNombre) || (typeof currentUser!=="undefined" && currentUser && currentUser.email) || "")){
+  const [ini, fin] = String(valor||"").split("|");
+  if(asignarSemanaPresupuesto(g, ini||"", (typeof currentNombre!=="undefined" && currentNombre) || (typeof currentUser!=="undefined" && currentUser && currentUser.email) || "", fin||"")){
     save();
     // renderAll no repinta Presupuesto ni Gastos: sin esto el total no cambiaba hasta salir y volver.
     try{ renderAll(); }catch(_){}
     try{ renderPresupuesto(); }catch(_){}
     try{ if(document.getElementById("page-gastos")?.classList.contains("active")) renderGastos(); }catch(_){}
+    try{ if(document.getElementById("page-reportes")?.classList.contains("active")) renderReportes(); }catch(_){}
   }
 }
 function renderFacturasJuntas(){
@@ -7121,12 +7147,11 @@ function renderFacturasJuntas(){
         <span style="font-family:'JetBrains Mono',monospace">${fmt(gr.total)}</span>${gr.repartidas?` · <span style="color:var(--vd)">${gr.repartidas} ya en otra semana</span>`:""}</div>
       <div class="tbl-wrap"><table style="width:100%;font-size:12px;border-collapse:collapse">
         <tbody>${gr.gastos.map(g=>{
-          const opciones = semanasParaPresupuesto(g.fecha).map(w=>`<option value="${esc(w.ini)}" ${fechaPresupuestal(g)>=w.ini && fechaPresupuestal(g)<=w.fin?"selected":""}>${esc(w.label)}${w.propia?" (la de su factura)":""}</option>`).join("");
           return `<tr style="border-top:1px solid var(--border)">
             <td style="padding:4px 6px;font-family:'JetBrains Mono',monospace;font-size:11px">${esc(g.factura||"—")}</td>
             <td style="padding:4px 6px">${esc(g.categoria||"—")}</td>
             <td style="padding:4px 6px;text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap">${fmt(g.importe)}</td>
-            <td style="padding:4px 6px;text-align:right"><select aria-label="Semana de presupuesto de la factura ${esc(g.factura||"")}" onchange="cambiarSemanaPresup('${escAttrJs(g.id)}', this.value)" style="font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;max-width:100%">${opciones}</select></td>
+            <td style="padding:4px 6px;text-align:right">${selectorSemanaPresup(g)}</td>
           </tr>`;}).join("")}</tbody>
       </table></div>
     </div>`).join("")}
@@ -7953,10 +7978,10 @@ function aplicarFechaDelXml(g, fecha, ref){
   // Se pagó con la cotización (SPEI el mismo día) y la factura llegó semanas después: la fecha
   // fiscal pasa a la del XML, pero el gasto se queda en el PRESUPUESTO de la semana en que se
   // capturó y pagó. Solo si nadie eligió ya una semana a mano, y solo hacia atrás.
-  const lunesAntes = _lunesDe(g.fechaAntesDelXml);
-  if(!g.semanaPresup && lunesAntes && g.fechaAntesDelXml < fecha && lunesAntes !== _lunesDe(fecha)
-     && semanasParaPresupuesto(fecha).some(w=>w.ini===lunesAntes)){   // más de 8 semanas huele a fecha mal leída
-    g.semanaPresup = lunesAntes;
+  const antes = String(g.fechaAntesDelXml||"").slice(0,10);
+  if(!g.semanaPresup && _ISO_DIA.test(antes) && antes < fecha && _lunesDe(antes) !== _lunesDe(fecha)
+     && _diasEntre(antes, fecha) <= SEMANAS_PRESUP_ATRAS*7 + 6){   // más de 8 semanas huele a fecha mal leída
+    g.semanaPresup = antes;
     g.semanaPresupPor = "Automático: la semana en que se capturó, antes de su factura";
     g.semanaPresupAuto = true;
     g.semanaPresupTs = new Date().toISOString();
@@ -12762,7 +12787,8 @@ function renderReportes(){
   const PA = permisosDetalle("lectura");
   gastos.sort((a,b)=>a.fecha<b.fecha?1:-1).forEach(g=>{
     const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${fmtDate(g.fecha)}</td>`+
+    // La fecha es la de la factura y no se toca; debajo, en qué semana cuenta para el Presupuesto.
+    tr.innerHTML=`<td>${fmtDate(g.fecha)}${selectorSemanaPresup(g, true)}</td>`+
       `<td>${celdaProveedor(g, PA)}</td>`+
       `<td>${celdaCategoria(g, PA)}${g._facturaTotal>g.importe+0.005?`<div style="font-size:10px;color:var(--txt2)">parte de ${fmt(g._facturaTotal)}</div>`:""}</td>`+
       `<td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--txt2)">${celdaFolio(g, PA)}</td>`+
