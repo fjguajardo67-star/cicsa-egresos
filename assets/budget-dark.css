@@ -36,6 +36,14 @@
   :root[data-theme="dark"] #page-presupuesto #presupProporcional {
     background:var(--claro) !important; border-color:var(--do) !important;
   }
+  /* «Facturas que llegaron juntas» y la sugerencia de periodicidad traen un fondo claro fijo:
+     en oscuro dejaban texto claro sobre claro (contraste 1.1). */
+  :root[data-theme="dark"] #page-presupuesto #presupJuntas > details {
+    background:var(--claro) !important; border-color:var(--border) !important;
+  }
+  :root[data-theme="dark"] #page-presupuesto #presupSugerencia {
+    background:var(--claro) !important; border-color:var(--do) !important;
+  }
   :root[data-theme="dark"] #page-presupuesto #presupPeriodoSel > div[style*="background"] { background:var(--claro) !important; }
   :root[data-theme="dark"] #page-presupuesto :is(#presupDif,#presupDifLbl)[style*="184, 134, 11"] { color:var(--do) !important; }
   :root[data-theme="dark"] #page-presupuesto .bcard-bar-wrap { background:#38442C; }
