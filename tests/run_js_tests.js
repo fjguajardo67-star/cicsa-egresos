@@ -88,7 +88,7 @@ function extractConst(name) {
 // comparando el valor contra sí misma. Pasó con CORTES_VERSIONES_OK — index.html decía [1,2],
 // el harness también, y el archivo v3 que la app de cortes exporta hoy se rechazaba sin que
 // ninguna prueba lo notara.
-const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD", "BUSCA_VACIAS"];
+const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD", "BUSCA_VACIAS", "SEMANAS_PRESUP_ATRAS"];
 const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE", "ICONO_CATEGORIA", "TIPO_CFDI_NOMBRE", "TIPO_CFDI_PALABRAS", "BUSCA_SINONIMOS"];
 const CONSTS_ARR = ["_TIPOS_MOV", "COLS_DETALLE_GASTOS", "MEDIDAS_PURAS", "MARCA_DESCARTE", "CORTES_VERSIONES_OK", "MARCA_PERIODO"];
 
@@ -144,6 +144,7 @@ const FUNCS = [
   "_zipEntradas", "_satXmlsDeZip", "reporteLecturaSat", "mesDominante",
   "opcionesCategoria",
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
+  "semanaCalendario", "_lunesDe", "fechaPresupuestal", "semanasParaPresupuesto", "asignarSemanaPresupuesto", "facturasJuntas",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
   "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
@@ -7311,6 +7312,76 @@ t("Gmail: la pantalla ofrece «Hoy» y manda el inicio del día al servidor", ()
   assert.ok(/<option value="0">Hoy<\/option>/.test(html));
   assert.ok(/after_ts:inicioBusquedaGmail\(days\)/.test(html));
   assert.ok(!/parseInt\(document\.getElementById\("gmailDays"\)\.value,10\)\|\|30/.test(html), "«Hoy» vale 0 y `||30` lo convertía en 30 días");
+});
+t("semana de presupuesto: la factura conserva su fecha; Presupuesto usa la semana del ticket", () => {
+  const g = { id:"1", fecha:"2026-12-04", proveedor:"ONUS", importe:100 };
+  assert.equal(S.fechaPresupuestal(g), "2026-12-04", "sin asignar, la de la factura");
+  assert.ok(S.asignarSemanaPresupuesto(g, "2026-11-16", "Francisco"));
+  assert.equal(g.fecha, "2026-12-04", "la fecha fiscal NO se toca");
+  assert.equal(S.fechaPresupuestal(g), "2026-11-16");
+  assert.equal(g.semanaPresupPor, "Francisco"); assert.ok(g.semanaPresupTs);
+  assert.ok(S.asignarSemanaPresupuesto(g, "2026-11-30"), "elegir la semana de su factura la quita");
+  assert.equal(g.semanaPresup, undefined); assert.equal(g.semanaPresupPor, undefined);
+  assert.ok(!S.asignarSemanaPresupuesto(g, "2026-12-07"), "una semana POSTERIOR a la factura no se acepta");
+  assert.ok(!S.asignarSemanaPresupuesto(g, "2026-11-18"), "solo lunes: no una fecha suelta");
+  assert.equal(S.fechaPresupuestal({ fecha:"2026-12-04", semanaPresup:"2026-12-14" }), "2026-12-04", "un dato fuera de regla se ignora");
+  assert.equal(S.fechaPresupuestal({ fecha:"2026-12-04", semanaPresup:"basura" }), "2026-12-04");
+});
+t("semana de presupuesto: lo de una mensual se cuenta en el mes de su semana de presupuesto", () => {
+  const gastos = [{ id:"a", fecha:"2026-12-02", categoria:"Renta", importe:500, semanaPresup:"2026-11-23" },
+                  { id:"b", fecha:"2026-12-03", categoria:"Renta", importe:70 }];
+  assert.equal(S.gastoCatEnRango("Renta", "2026-11-01", "2026-11-30", gastos), 500);
+  assert.equal(S.gastoCatEnRango("Renta", "2026-12-01", "2026-12-31", gastos), 70);
+});
+t("semana de presupuesto: las opciones son la semana de la factura y las anteriores", () => {
+  const w = S.semanasParaPresupuesto("2026-12-04", 3);
+  assert.deepEqual(w.map(x => x.ini), ["2026-11-30","2026-11-23","2026-11-16","2026-11-09"]);
+  assert.ok(w[0].propia); assert.ok(!w[1].propia);
+  assert.equal(vm.runInContext("SEMANAS_PRESUP_ATRAS", sandbox) >= 4, true);
+  assert.deepEqual(S.semanasParaPresupuesto("", 3), []);
+});
+t("semana de presupuesto: pagado con cotización y facturado después, se queda en la semana del pago", () => {
+  const g = { id:"c", fecha:"2026-12-10", proveedor:"ONUS", factura:"0000277", importe:9533.73 };
+  assert.ok(S.aplicarFechaDelXml(g, "2026-12-29", "UUID-1"));
+  assert.equal(g.fecha, "2026-12-29", "la fecha fiscal es la del XML");
+  assert.equal(S.fechaPresupuestal(g), "2026-12-07", "el presupuesto, la semana del pago");
+  assert.ok(g.semanaPresupAuto);
+  assert.ok(S.regresarFechaAntesDelXml(g));
+  assert.equal(g.fecha, "2026-12-10"); assert.equal(g.semanaPresup, undefined, "deshacer el XML quita lo que puso");
+  const mismaSemana = { id:"d", fecha:"2026-12-08" };
+  S.aplicarFechaDelXml(mismaSemana, "2026-12-11", "U2");
+  assert.equal(mismaSemana.semanaPresup, undefined, "misma semana: nada que guardar");
+  const haciaAtras = { id:"e", fecha:"2026-12-20" };
+  S.aplicarFechaDelXml(haciaAtras, "2026-12-04", "U3");
+  assert.equal(haciaAtras.semanaPresup, undefined, "si el XML es ANTERIOR, manda el XML también en presupuesto");
+  const malLeida = { id:"m", fecha:"2026-03-10" };
+  S.aplicarFechaDelXml(malLeida, "2026-12-10", "U5");
+  assert.equal(malLeida.semanaPresup, undefined, "nueve meses antes no es un ticket: es una fecha mal leída");
+  const aMano = { id:"f", fecha:"2026-12-10", semanaPresup:"2026-11-23", semanaPresupPor:"Francisco" };
+  S.aplicarFechaDelXml(aMano, "2026-12-29", "U4");
+  assert.equal(aMano.semanaPresup, "2026-11-23", "lo elegido a mano no se pisa");
+  S.regresarFechaAntesDelXml(aMano);
+  assert.equal(aMano.semanaPresup, "2026-11-23", "y deshacer el XML tampoco lo borra");
+});
+t("semana de presupuesto: Presupuesto, su detalle y la barra del Resumen la usan; Gastos y SAT no", () => {
+  assert.ok(/const totals=totalesPorCatPresup\(\)/.test(_cuerpoDe("renderPresupuesto")), "las tarjetas");
+  assert.ok(/gastos = gastosDelPeriodoPresup\(\)/.test(_cuerpoDe("renderDetallePresupuesto")));
+  assert.ok(/totals = totalesPorCatPresup\(\)/.test(_cuerpoDe("renderDetallePresupuesto")));
+  assert.ok(/partidasExpandidas\(gastosWkPresup\)/.test(_cuerpoDe("renderResumen")), "la barra de presupuesto del Resumen");
+  assert.ok(!/fechaPresupuestal/.test(_cuerpoDe("gastosDelPeriodoSP")), "Gastos, Balance y Reportes siguen con la fecha fiscal");
+  assert.ok(!/fechaPresupuestal/.test(_cuerpoDe("conciliarSAT")), "el SAT concilia por la fecha del XML");
+});
+t("facturas juntas: mismo proveedor y misma fecha, dos o más, dentro del periodo", () => {
+  const g = (id, prov, fecha, imp, extra) => ({ id, proveedor:prov, fecha, importe:imp, factura:"F"+id, ...extra });
+  const gastos = [g("3","ONUS COMERCIAL, SA DE CV","2026-12-04",300), g("1","Onus Comercial, SA de CV","2026-12-04",100),
+                  g("2","ONUS COMERCIAL, SA DE CV","2026-12-04",200,{semanaPresup:"2026-11-23"}),
+                  g("4","ONUS COMERCIAL, SA DE CV","2026-12-05",50), g("5","OTRO","2026-12-04",10),
+                  g("6","NÓMINA","2026-12-04",1,{_nominaCorrida:"2026-12-04"}), g("7","NÓMINA","2026-12-04",1,{_nominaCorrida:"2026-12-04"}),
+                  g("8","ONUS COMERCIAL, SA DE CV","2026-11-20",1), g("9","ONUS COMERCIAL, SA DE CV","2026-11-20",1)];
+  const r = S.facturasJuntas(gastos, "2026-11-30", "2026-12-06");
+  assert.equal(r.length, 1, "la corrida de nómina no es «facturas juntas»; las de otra semana tampoco");
+  assert.deepEqual(r[0].gastos.map(x => x.id), ["1","2","3"], "ordenadas por folio");
+  assert.equal(r[0].total, 600); assert.equal(r[0].repartidas, 1);
 });
 t("buscador: guardar en la nube conserva lo pagado del complemento (y no lo pierde al resubir)", () => {
   const cuerpo = _cuerpoDe("guardarCfdisEnStore");
