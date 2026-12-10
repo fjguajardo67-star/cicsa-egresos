@@ -9,7 +9,7 @@ test('el piloto solo afecta Presupuesto oscuro y solo en pantalla',()=>{
   rules.forEach(s=>assert(s.startsWith(':root[data-theme="dark"] #page-presupuesto'),s));
   assert(!/@import|url\(|position\s*:|display\s*:|pointer-events\s*:/.test(clean));
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert(html.includes('assets/budget-dark.css?v=20260926-palette1'));
+  assert(html.includes('assets/budget-dark.css?v=20261210-juntas1'));
 });
 function luminance(hex){const c=hex.match(/\w\w/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2];}
 function contrast(a,b){const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
@@ -26,4 +26,15 @@ test('texto, advertencias y botones tienen contraste AA con los tokens reales',(
   for(const ink of ['ink','brand','orange','gold'])for(const bg of ['bg','surface','surface2'])assert(contrast(tokens[ink],tokens[bg])>=4.5,ink+' / '+bg);
   for(const bg of ['brand','gold'])assert(contrast('14200F',tokens[bg])>=4.5,'botón / '+bg);
   assert(contrast(tokens.ink,'0F3D2E')>=4.5,'texto de captura');
+});
+
+test('lo que se agregó a Presupuesto con fondo claro fijo tiene su versión oscura',()=>{
+  // Cada aviso con un background claro en línea necesita su regla aquí, o en oscuro queda
+  // texto claro sobre fondo claro. Lista de los que hoy lo traen.
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  for(const id of ['presupProporcional','presupSugerencia'])
+    assert(new RegExp('id="'+id+'"[^>]*background:#').test(html),id+' ya no trae fondo fijo: revisa si la regla sigue haciendo falta');
+  assert.match(css,/#presupSugerencia\s*\{[^}]*background:var\(--claro\)/);
+  assert.match(css,/#presupJuntas > details\s*\{[^}]*background:var\(--claro\)/);
+  assert.match(html,/<details[^>]*style="background:#F3F7FB/,'la tarjeta de facturas juntas');
 });
