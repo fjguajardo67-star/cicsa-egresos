@@ -8108,6 +8108,24 @@ t("suma lo facturado (subtotal) más el efectivo, y resta los egresos", () => {
   close(r.resultado, 150000, 0.01);
   close(r.margen, 150000 / 650000 * 100, 0.01);
 });
+t("lo cobrado con terminal entra al balance como venta, aparte del efectivo", () => {
+  // El JSON de Manejo de Efectivo trae `terminal` en cada corte. Caja no lo cuenta contra el dinero
+  // físico, pero el balance mide la salud del periodo: sin esto las ventas con tarjeta no existían.
+  S.state = { budget: {}, weeks: semBal([{ id: "g1", fecha: "2026-07-05", importe: 100000 }],
+    [{ fecha: "2026-07-06", monto: 80000, terminal: 12000.5 }, { fecha: "2026-07-13", monto: 70000, terminal: 0 },
+     { fecha: "2026-08-03", monto: 5000, terminal: 999 }]) };
+  const r = S.balanceOperativo([], "2026-06-29", "2026-07-26", RFC_YO);
+  close(r.efectivo, 150000, 0.01, "el efectivo no cambia");
+  close(r.terminal, 12000.5, 0.001, "solo los cortes del periodo");
+  close(r.entradas, 162000.5, 0.01);
+  close(r.resultado, 62000.5, 0.01);
+  S.state = { budget: {}, weeks: semBal([], [{ fecha: "2026-07-06", monto: 100 }]) };
+  close(S.balanceOperativo([], "2026-06-29", "2026-07-26", RFC_YO).terminal, 0, 0.001, "cortes viejos sin terminal suman cero");
+  const det = S.ingresosDetalle([], "2026-06-29", "2026-07-26", RFC_YO);
+  assert.equal(det.cortes[0].terminal, 0);
+  assert.ok(/b\.terminal>0\?fila\("<strong>Ventas con tarjeta<\/strong>"/.test(_cuerpoDe("renderBalance")), "se ve en pantalla");
+  assert.ok(/Ventas con tarjeta/.test(_cuerpoDe("exportarBalancePDF")) && /Ventas con tarjeta/.test(_cuerpoDe("exportarBalanceExcel")), "y en lo que se exporta");
+});
 t("el IVA no cuenta como ingreso", () => {
   S.state = { budget: {}, weeks: semBal([], []) };
   const r = S.balanceOperativo([{ rfc: RFC_YO, fecha: "2026-07-08", subtotal: 100000, total: 116000, tipo: "I" }],

@@ -2145,7 +2145,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-10-egresos-v64";
+const APP_BUILD = "2026-12-10-egresos-v65";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -6367,6 +6367,11 @@ function balanceOperativo(cfdis, ini, fin, rfcEmpresa){
   });
   const cortes=(typeof todosLosCortes==="function"?todosLosCortes():[]).filter(c=>enRango(c.fecha));
   const efectivo=cortes.reduce((s,c)=>s+(parseFloat(c.monto)||0),0);
+  // Lo cobrado con terminal viene en cada corte importado de Manejo de Efectivo. No es efectivo
+  // (Caja no lo cuenta contra el dinero físico), pero SÍ es venta: sin esto el balance del
+  // periodo salía más bajo que lo que de verdad entró. Mismos cortes que el efectivo, así que los
+  // excluidos por duplicidad tampoco suman aquí.
+  const terminal=cortes.reduce((s,c)=>s+(parseFloat(c.terminal)||0),0);
   const efectivoPorOrigen=desglosarPorOrigen(cortes,"monto");
   // Lo excluido NO suma, pero se informa: un número que baja sin explicación no es auditable.
   const excluidos=(typeof todosLosCortesNoContables==="function"?todosLosCortesNoContables():[]).filter(c=>enRango(c.fecha));
@@ -6375,9 +6380,9 @@ function balanceOperativo(cfdis, ini, fin, rfcEmpresa){
     .reduce((s,r)=>s+(parseFloat(r.monto)||0),0);
   const gastos=(typeof allGastosAllWeeks==="function"?allGastosAllWeeks():[]).filter(g=>enRango(g.fecha));
   const salidas=gastos.reduce((s,g)=>s+(parseFloat(g.importe)||0),0);
-  const entradas=facturado-notasCredito+efectivo;
+  const entradas=facturado-notasCredito+efectivo+terminal;
   return {
-    facturado, notasCredito, nFacturas, efectivo, nCortes:cortes.length, efectivoPorOrigen,
+    facturado, notasCredito, nFacturas, efectivo, terminal, nCortes:cortes.length, efectivoPorOrigen,
     efectivoExcluido, nExcluidos:excluidos.length, retiros,
     entradas, salidas, nGastos:gastos.length,
     resultado: entradas-salidas,
@@ -6423,7 +6428,7 @@ function ingresosDetalle(cfdis, ini, fin, rfcEmpresa){
   });
   const cortes=(typeof todosLosCortes==="function"?todosLosCortes():[])
     .filter(c=>enRango(c.fecha))
-    .map(c=>({ fecha:c.fecha||"", label:c.label||c.tipo||"", monto:parseFloat(c.monto)||0 }))
+    .map(c=>({ fecha:c.fecha||"", label:c.label||c.tipo||"", monto:parseFloat(c.monto)||0, terminal:parseFloat(c.terminal)||0 }))
     .sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||""));
   return { facturas, cortes };
 }
@@ -6559,7 +6564,7 @@ function renderBalance(){
     : "";
   cont.innerHTML = dobleConteo + avisoCfdi + aviso + avisoCuadre + `
     <div class="summary-grid" style="margin-bottom:16px">
-      <div class="scard"><div class="scard-label">⬆️ Entradas</div><div class="scard-val" style="color:var(--vd)">${fmt(b.entradas)}</div><div class="scard-sub">facturado + efectivo</div></div>
+      <div class="scard"><div class="scard-label">⬆️ Entradas</div><div class="scard-val" style="color:var(--vd)">${fmt(b.entradas)}</div><div class="scard-sub">facturado + efectivo${b.terminal>0?" + terminal":""}</div></div>
       <div class="scard"><div class="scard-label">⬇️ Salidas</div><div class="scard-val" style="color:var(--red)">${fmt(b.salidas)}</div><div class="scard-sub">${b.nGastos} gasto(s)</div></div>
       <div class="scard ${sano?"":"alert"}"><div class="scard-label">${sano?"✅ Resultado":"⚠️ Resultado"}</div>
         <div class="scard-val" style="color:${sano?"var(--vm)":"var(--red)"}">${fmt(b.resultado)}</div>
@@ -6572,6 +6577,7 @@ function renderBalance(){
         ${fila("<strong>Facturado a cliente</strong>", b.facturado, `${b.nFacturas} CFDI emitido(s) · subtotal, sin IVA`, "var(--vd)")}
         ${b.notasCredito>0?fila("Notas de crédito emitidas", -b.notasCredito, "restan de lo facturado", "var(--red)"):""}
         ${fila("<strong>Ventas en efectivo</strong>", b.efectivo, `${b.nCortes} corte(s) de caja · no facturadas`, "var(--vd)")}
+        ${b.terminal>0?fila("<strong>Ventas con tarjeta</strong>", b.terminal, "cobrado por terminal en los mismos cortes · no entra al efectivo de caja", "var(--vd)"):""}
         ${b.nExcluidos ? `<tr><td style="padding:2px 4px 2px 22px;font-size:11.5px;color:var(--txt2)">· excluidos por duplicidad <span style="opacity:.7">(${b.nExcluidos})</span></td>`+
           `<td class="amount-cell" style="padding:2px 4px;font-size:11.5px;color:var(--txt2);text-decoration:line-through">${fmt(b.efectivoExcluido)}</td></tr>` : ""}
         ${(b.efectivoPorOrigen||[]).length>1 ? (b.efectivoPorOrigen||[]).map(o=>
@@ -6630,12 +6636,12 @@ function renderBalance(){
           <td class="amount-cell" style="font-weight:700;color:var(--vd)">${fmt(d.facturas.reduce((s,f)=>s+f.monto,0))}</td><td></td></tr>
       </tbody></table></div>` : `<div style="font-size:12px;color:var(--txt2);padding:8px 0">Sin facturas emitidas en el periodo.</div>`}
       <div class="card-title" style="margin-top:22px">💵 Detalle de cortes de caja</div>
-      ${d.cortes.length ? `<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Día</th><th style="text-align:right">Monto</th></tr></thead><tbody>
+      ${d.cortes.length ? (()=>{ const conT = d.cortes.some(c=>c.terminal>0); return `<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Día</th><th style="text-align:right">Efectivo</th>${conT?'<th style="text-align:right">Terminal</th>':""}</tr></thead><tbody>
         ${d.cortes.map(c=>`<tr><td>${fmtDate(c.fecha)||"—"}</td><td style="color:var(--txt2)">${esc(c.label)}</td>
-          <td class="amount-cell" style="color:var(--vd)">${fmt(c.monto)}</td></tr>`).join("")}
-        <tr style="border-top:2px solid var(--border)"><td colspan="2"><strong>Total efectivo</strong></td>
-          <td class="amount-cell" style="font-weight:700;color:var(--vd)">${fmt(d.cortes.reduce((s,c)=>s+c.monto,0))}</td></tr>
-      </tbody></table></div>` : `<div style="font-size:12px;color:var(--txt2);padding:8px 0">Sin cortes de caja en el periodo.</div>`}`; })()}
+          <td class="amount-cell" style="color:var(--vd)">${fmt(c.monto)}</td>${conT?`<td class="amount-cell" style="color:var(--vd)">${c.terminal?fmt(c.terminal):"—"}</td>`:""}</tr>`).join("")}
+        <tr style="border-top:2px solid var(--border)"><td colspan="2"><strong>Total</strong></td>
+          <td class="amount-cell" style="font-weight:700;color:var(--vd)">${fmt(d.cortes.reduce((s,c)=>s+c.monto,0))}</td>${conT?`<td class="amount-cell" style="font-weight:700;color:var(--vd)">${fmt(d.cortes.reduce((s,c)=>s+c.terminal,0))}</td>`:""}</tr>
+      </tbody></table></div>`; })() : `<div style="font-size:12px;color:var(--txt2);padding:8px 0">Sin cortes de caja en el periodo.</div>`}`; })()}
     <div class="card-title" style="margin-top:22px">📊 Egresos por categoría</div>
     <div class="tbl-wrap"><table><thead><tr><th>Categoría</th><th style="text-align:right">Monto</th><th style="text-align:right">%</th></tr></thead><tbody>
       ${cats.map(([c,v])=>`<tr><td>${esc(c||"(sin categoría)")}</td><td class="amount-cell">${fmt(v)}</td><td class="amount-cell" style="color:var(--txt2)">${totCats>0?(v/totCats*100).toFixed(1):"0.0"}%</td></tr>`).join("")}
@@ -6693,6 +6699,7 @@ function exportarBalancePDF(){
   reng(`Facturado a cliente (${b.nFacturas} CFDI, subtotal sin IVA)`, b.facturado, false);
   if(b.notasCredito>0) reng("Notas de credito emitidas", -b.notasCredito, true);
   reng(`Ventas en efectivo (${b.nCortes} cortes de caja)`, b.efectivo, false);
+  if(b.terminal>0) reng("Ventas con tarjeta (terminal, mismos cortes)", b.terminal, false);
   // El PDF se archiva y se comparte: si el efectivo viene de dos fuentes distintas hay que
   // decirlo AQUI, no solo en pantalla. Un global tecleado a mano junto a los cortes importados
   // es doble conteo, y en el documento impreso no habia forma de notarlo.
@@ -6819,6 +6826,7 @@ function exportarBalanceExcel(){
     ["Facturado a cliente (subtotal, sin IVA)", b.facturado],
     ["Notas de crédito emitidas", -b.notasCredito],
     ["Ventas en efectivo (cortes de caja)", b.efectivo],
+    ["Ventas con tarjeta (terminal)", b.terminal||0],
     ["TOTAL ENTRADAS", b.entradas],
     ["Egresos de la operación", -b.salidas],
     ["RESULTADO DEL PERIODO", b.resultado],[],
