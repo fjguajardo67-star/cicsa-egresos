@@ -158,7 +158,7 @@ const FUNCS = [
   "_normCat", "_limpiarNombreCat",
   "balanceOperativo", "ingresosDetalle",
   "fetchStorage", "esImagenRespaldo",
-  "gastosFiltradosReporte",
+  "gastosFiltradosReporte", "diaTransferenciaValido", "conFechaAuditoria", "planFechasAuditoria",
   "resumenEstado", "_estadoValido", "podarRespaldos",
   "esc", "escAttrJs",
   "_esFechaISO", "_esNum", "validarArchivoCortes", "avisosControlCortes",
@@ -8394,6 +8394,30 @@ t("el filtro de proveedor se combina con el centinela", () => {
   S.state = { budget: {}, weeks: [{ id: "w1", gastos: GASTOS_CAT, cortes: [], retiros: [] }] };
   S.__dom = { rFechaIni: "2026-07-01", rFechaFin: "2026-07-31", rCategoria: "__SIN__", rProveedor: "MISTERIO 1" };
   assert.deepEqual(S.gastosFiltradosReporte().map(g => g.id), ["b"]);
+});
+
+t("Auditoría usa el SPEI en filtros, partidas y Excel sin mover el XML ni la semana",()=>{
+  const g={...GASTOS_CAT[3],fechaTransferenciaAudit:"2026-06-02",semanaPresup:"2026-07-06"};
+  S.state={weeks:[{gastos:[g]}]};
+  S.__dom={rFechaIni:"2026-07-01",rFechaFin:"2026-07-31",rCategoria:"Cárnicos",rProveedor:""};
+  assert.equal(S.gastosFiltradosReporte().length,0);
+  S.__dom.rFechaIni=S.__dom.rFechaFin="2026-06-02";
+  const [r]=S.renglonesAuditoria(S.gastosFiltradosReporte(),"Cárnicos");
+  assert.equal(r.importe,300);
+  assert.equal(r._fechaFiscalReporte,"2026-07-08");
+  assert.equal(S.filasDetalleGastos([r])[0][0],"2026-06-02");
+  assert.equal(g.fecha,"2026-07-08");
+  assert.equal(g.semanaPresup,"2026-07-06");
+});
+t("Fechas SPEI exige una coincidencia única, fecha válida y monto al centavo",()=>{
+  const g={id:"a",factura:"A",importe:10.05,fecha:"2026-07-15"};
+  const plan=(s,gs=[g])=>S.planFechasAuditoria(s,gs,"2026-08-01");
+  const linea="A 10.05 2026-07-01";
+  assert.equal(plan(linea)[0].nueva,"2026-07-01");
+  assert.equal(plan("A 10.05 fiscal")[0].nueva,"");
+  assert.throws(()=>plan(linea,[g,{...g,id:"b"}]));
+  for(const s of ["",linea+"\n"+linea,"A 10.04 2026-07-01","B 10.05 2026-07-01","A 10.05 2026-02-30","A 10.05 2026-08-02"]) assert.throws(()=>plan(s));
+  assert.equal(g.fechaTransferenciaAudit,undefined);
 });
 
 console.log("\n== Respaldos (asíncrono) ==");

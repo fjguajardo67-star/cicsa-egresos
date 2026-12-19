@@ -1380,6 +1380,18 @@ body.snav-min .side-theme span { display:none; }
         </select>
       </div>
     </div>
+    <details id="faPanel" hidden style="margin-bottom:16px">
+      <summary style="cursor:pointer;font-weight:600;color:var(--vd)">Fechas de transferencia en Auditoría</summary>
+      <p style="font-size:13px;margin:10px 0">El reporte y sus exportaciones usan la fecha de transferencia indicada aquí. La fecha fiscal, el XML y el presupuesto se conservan. Puedes buscar facturas de cualquier periodo.</p>
+      <div class="field">
+        <label for="faEntrada">Folio, importe total y fecha SPEI (AAAA-MM-DD)</label>
+        <textarea id="faEntrada" rows="4" spellcheck="false" oninput="limpiarRevisionFechas()" placeholder="F123 2500.00 2026-01-15" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--txt)"></textarea>
+      </div>
+      <p style="font-size:12px;margin:6px 0 12px">Una factura por línea. Separa los datos con espacios, sin comas ni símbolo de moneda. Para volver a la fecha original escribe «fiscal» en lugar de la fecha.</p>
+      <button type="button" class="btn btn-light" onclick="revisarFechasAudit(false)">Revisar fechas</button>
+      <div id="faResultado" role="status" style="white-space:pre-wrap;line-height:1.7;font-size:13px;margin:10px 0"></div>
+      <div id="faAplicar" hidden><button type="button" class="btn btn-green" onclick="revisarFechasAudit(true)">Guardar fechas en Auditoría</button></div>
+    </details>
     <div class="summary-grid" id="rKpis" style="margin-bottom:20px"></div>
     <div class="btn-row" style="margin-bottom:20px">
       <button class="btn btn-green" onclick="exportarReportePDF()">🖨️ Exportar PDF</button>
@@ -2145,7 +2157,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-10-egresos-v65";
+const APP_BUILD = "2026-12-19-egresos-v66";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -12632,9 +12644,85 @@ function guardarEditPartidas(){
 // ═══════════════════════════════════════════════════════════════════════════
 // REPORTES POR PERÍODO
 // ═══════════════════════════════════════════════════════════════════════════
+// Sólo el reporte usa la fecha de la ficha. La fecha fiscal sigue siendo la
+// fuente de SAT, Gastos, Presupuesto y de la conciliación automática con XML.
+function diaTransferenciaValido(s){
+  if(!_esFechaISO(s)) return false;
+  const d = new Date(s+"T00:00:00Z");
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10)===s;
+}
+function conFechaAuditoria(g){
+  const dia=g.fechaTransferenciaAudit;
+  return diaTransferenciaValido(dia) && dia!==g.fecha
+    ? {...g, _fechaFiscalReporte:g.fecha, fecha:dia} : g;
+}
+function planFechasAuditoria(texto, gastos, hoy){
+  const usados=new Set();
+  if(!texto.trim()) throw new Error("Escribe al menos una factura.");
+  return texto.trim().split(/\r?\n/).filter(s=>s.trim()).map((s,i)=>{
+    const campos=s.trim().split(/\s+/);
+    const [folio,importe,dia]=campos;
+    const fallo=motivo=>{ throw new Error("Línea "+(i+1)+". "+motivo); };
+    if(campos.length!==3 || !/^\d+\.\d{2}$/.test(importe)) fallo("Revisa el folio, el importe con dos decimales y la fecha.");
+    if(dia!=="fiscal" && (!diaTransferenciaValido(dia) || dia>hoy)) fallo("Fecha de transferencia inválida o futura.");
+    const opciones=gastos.filter(g=>String(g.factura||"").trim()===folio &&
+      Math.round(Number(g.importe)*100)===Math.round(Number(importe)*100));
+    if(opciones.length!==1) fallo("Se necesita una sola factura con ese folio e importe.");
+    const g=opciones[0];
+    if(!g.id || !diaTransferenciaValido(g.fecha) || g._nominaCorrida || g._folioEgreso) fallo("El registro no es una factura con fecha fiscal.");
+    if(usados.has(String(g.id))) fallo("Factura repetida.");
+    usados.add(String(g.id));
+    return {id:String(g.id), proveedor:g.proveedor, folio, importe, fiscal:g.fecha,
+      antes:g.fechaTransferenciaAudit||"", nueva:dia==="fiscal" ? "" : dia};
+  });
+}
+let revisionFechasAudit="";
+function limpiarRevisionFechas(){
+  revisionFechasAudit="";
+  document.getElementById("faAplicar").hidden=true;
+  document.getElementById("faResultado").textContent="";
+}
+function revisarFechasAudit(aplicar){
+  if(currentRole!=="admin" || !_financialReady || !currentUser) return;
+  const entrada=document.getElementById("faEntrada"), resultado=document.getElementById("faResultado");
+  const aplicarBtn=document.getElementById("faAplicar");
+  try{
+    const plan=planFechasAuditoria(entrada.value, allGastosAllWeeks(), todayStr());
+    const firma=JSON.stringify(plan);
+    if(!aplicar){
+      revisionFechasAudit=firma;
+      resultado.textContent=plan.map(p=>p.proveedor+" · "+p.folio+" · "+fmt(Number(p.importe))+
+        " · Fiscal "+fmtDate(p.fiscal)+" · Auditoría "+fmtDate(p.antes||p.fiscal)+" → "+fmtDate(p.nueva||p.fiscal)).join("\n");
+      aplicarBtn.hidden=!plan.some(p=>p.antes!==p.nueva);
+      return;
+    }
+    if(firma!==revisionFechasAudit) throw new Error("Los datos cambiaron. Revisa las fechas de nuevo.");
+    const cambios=plan.filter(p=>p.antes!==p.nueva);
+    if(!cambios.length) return;
+    const registros=cambios.map(p=>_gastoRealPorId(p.id));
+    if(registros.some((g,i)=>!g || String(g.factura||"").trim()!==cambios[i].folio || (g.fechaTransferenciaAudit||"")!==cambios[i].antes || g.fecha!==cambios[i].fiscal ||
+      g.proveedor!==cambios[i].proveedor || Math.round(Number(g.importe)*100)!==Math.round(Number(cambios[i].importe)*100)))
+      throw new Error("No se pudo identificar cada factura. Vuelve a revisar.");
+    const ts=new Date().toISOString();
+    registros.forEach((g,i)=>{
+      const p=cambios[i];
+      if(p.nueva) g.fechaTransferenciaAudit=p.nueva;
+      else delete g.fechaTransferenciaAudit;
+      g.cambioFechaAudit={por:currentUser.uid, ts, anterior:p.antes, nueva:p.nueva};
+    });
+    save();
+    entrada.value="";
+    limpiarRevisionFechas();
+    resultado.textContent="Fechas actualizadas en Auditoría: "+cambios.length+". La fecha fiscal se conserva.";
+    renderReportes();
+  }catch(e){
+    limpiarRevisionFechas();
+    resultado.textContent=e.message;
+  }
+}
 function gastosFiltradosReporte(){
   const ini=document.getElementById("rFechaIni")?.value||"",fin=document.getElementById("rFechaFin")?.value||"",cat=document.getElementById("rCategoria")?.value||"",prov=(document.getElementById("rProveedor")?.value||"").trim();
-  return allGastosAllWeeks().filter(g=>{
+  return allGastosAllWeeks().map(conFechaAuditoria).filter(g=>{
     if(ini&&g.fecha<ini)return false;
     if(fin&&g.fecha>fin)return false;
     if(cat===CAT_SIN){
@@ -12729,6 +12817,7 @@ function editarGastosCategoria(cat){
 }
 
 function renderReportes(){
+  document.getElementById("faPanel").hidden=currentRole!=="admin";
   guardarFiltrosReportes();
   poblarCategoriasReporte();
   poblarProveedores();
@@ -12756,8 +12845,12 @@ function renderReportes(){
   const PA = permisosDetalle("lectura");
   gastos.sort((a,b)=>a.fecha<b.fecha?1:-1).forEach(g=>{
     const tr=document.createElement("tr");
-    // La fecha es la de la factura y no se toca; debajo, en qué semana cuenta para el Presupuesto.
-    tr.innerHTML=`<td>${fmtDate(g.fecha)}${selectorSemanaPresup(g, true)}</td>`+
+    // El selector de presupuesto siempre se calcula desde el día fiscal.
+    const fiscal=g._fechaFiscalReporte;
+    const fechaCelda=fiscal
+      ? `<td><strong>${fmtDate(g.fecha)} · SPEI</strong><div style="font-size:11px;color:var(--txt2)">Fiscal ${fmtDate(fiscal)}</div>${selectorSemanaPresup({...g,fecha:fiscal}, true)}</td>`
+      : `<td>${fmtDate(g.fecha)}${selectorSemanaPresup(g, true)}</td>`;
+    tr.innerHTML=fechaCelda+
       `<td>${celdaProveedor(g, PA)}</td>`+
       `<td>${celdaCategoria(g, PA)}${g._facturaTotal>g.importe+0.005?`<div style="font-size:10px;color:var(--txt2)">parte de ${fmt(g._facturaTotal)}</div>`:""}</td>`+
       `<td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--txt2)">${celdaFolio(g, PA)}</td>`+
@@ -13709,6 +13802,9 @@ function puedeEntrar(tieneRegistro, uid){
 }
 
 auth.onAuthStateChanged(async user => {
+  limpiarRevisionFechas();
+  document.getElementById("faEntrada").value="";
+  document.getElementById("faPanel").hidden=true;
   _sessionGeneration++;
   _financialReady=false;
   clearTimeout(_syncTimer);
