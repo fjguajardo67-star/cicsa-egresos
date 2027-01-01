@@ -353,7 +353,7 @@ test('exportar: en el Excel el RFC, SKU, folio y UUID son celdas de texto',()=>{
 test('scripts compilan y el HTML carga el flujo nuevo sin modificar reglas de acceso',()=>{
   for(const file of ['ingredients-core.js','ingredients-store.js','ingredients.js'])new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'../assets',file),'utf8'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  assert(html.includes('ingredients.js?v=20261202-exportar1'));assert(html.includes('window.CicsaCatalog.saveEditor'));assert(html.includes('fecha:primerGasto?.fecha||""'));
+  assert(html.includes('ingredients.js?v=20261231-traerxml1'));assert(html.includes('window.CicsaCatalog.saveEditor'));assert(html.includes('fecha:primerGasto?.fecha||""'));
   for(const file of ['ingredients.css','ingredients-core.js','ingredients-store.js','ingredients.js']){
     const content=fs.readFileSync(require('node:path').join(__dirname,'../assets',file));
     const hash='sha384-'+require('node:crypto').createHash('sha384').update(content).digest('base64');
@@ -489,6 +489,39 @@ test('integración: XML solo de compras propias, guarda hora real y no genera du
   await app.ingestXml([{...xml,tipo:'P'},{...xml,rfcReceptor:'AJENO'},xml]);
   let products=(await m.store.list()).filter(x=>!x.data._internal);assert.equal(products.length,1);assert.equal(products[0].data.fecha_precio,xml.fecha_hora);
   await app.ingestXml([xml]);products=(await m.store.list()).filter(x=>!x.data._internal);assert.equal(products[0].data.compras_forx.length,1);
+});
+test('integración: una factura ambigua ya no detiene a las que siguen en la misma subida',async()=>{
+  // Así se dejó de registrar una compra semanal: un renglón que coincidía con dos presentaciones
+  // del mismo proveedor lanzaba, y todas las facturas siguientes de esa subida nunca entraban.
+  const m=memory(),{app}=integration(m);
+  const clave='pollo bal|carne hamburguesa|kg';
+  const id='p_'+require('node:crypto').createHash('sha256').update(clave).digest('hex').slice(0,32);
+  const base={proveedor_nombre:'POLLO BAL',unidad_compra:'kg',estado:'validado',sinonimos_menu:[]};
+  await m.store.save([{...base,id,nombre_comercial:'Carne hamburguesa',alias_factura:['Carne hamburguesa']},
+                      {...base,id:'p_otra',nombre_comercial:'Carne de hamburguesa sirloin',alias_factura:['Carne hamburguesa']}]);
+  const xml=(uuid,desc,fecha)=>({uuid,tipo:'I',rfcReceptor:'EMPRESA123',rfc:'POLLOBAL',proveedor:'POLLO BAL',fecha,fecha_hora:fecha+'T10:00:00',conceptos:[{desc,precio:107,unidad:'kg',cantidad:20}]});
+  const r=await app.ingestXml([xml('U-AMB','Carne hamburguesa','2026-10-06'),xml('U-OK','Pechuga','2026-10-13'),{...xml('U-VACIO','x','2026-10-20'),conceptos:[]}]);
+  assert.equal(r.revisadas,3);assert.equal(r.procesadas,1);assert.equal(r.sinConceptos,1);
+  assert.equal(r.errores.length,1,'la ambigua se reporta');
+  assert.equal(r.errores[0].uuid,'U-AMB');
+  assert.match(r.errores[0].motivo,/«Carne hamburguesa».*«Carne de hamburguesa sirloin»|«Carne de hamburguesa sirloin».*«Carne hamburguesa»/,'dice cuáles chocan');
+  assert.match(r.errores[0].motivo,/Fusionar/);
+  const pechuga=(await m.store.list()).find(x=>/pechuga/i.test(x.data.nombre_comercial||''));
+  assert(pechuga,'la factura siguiente SÍ entró');
+});
+test('integración: «traer compras» procesa solo las facturas guardadas que aún no están en Productos',async()=>{
+  const m=memory(),ui=integration(m),{app,context}=ui;
+  const xml=(uuid,desc,fecha)=>({uuid,tipo:'I',rfcReceptor:'EMPRESA123',rfc:'PROV',proveedor:'Proveedor A',fecha,fecha_hora:fecha+'T09:00:00',conceptos:[{desc,precio:50,unidad:'kg'}]});
+  const ya=xml('U-YA','Arroz 3kg','2026-09-01');
+  await app.ingestXml([ya]);
+  context._cfdisStore=[ya,xml('U-NUEVA','Arroz 3kg','2026-12-01'),{...xml('U-AJENA','Arroz 3kg','2026-12-02'),rfcReceptor:'OTRA'}];
+  await app.load(true);
+  const faltan=app.cfdisSinProductos(context._cfdisStore,context._catalogoProductos,'EMPRESA123');
+  assert.deepEqual(faltan.map(c=>c.uuid),['U-NUEVA'],'la que ya está y la ajena no se reprocesan');
+  await app.traerComprasXml();
+  const arroz=(await m.store.list()).find(x=>/arroz/i.test(x.data.nombre_comercial||''));
+  assert.equal(arroz.data.compras_forx.length,2,'la compra de diciembre entró');
+  assert.equal(String(arroz.data.fecha_precio).slice(0,10),'2026-12-01','y es la última');
 });
 test('integración: cada compra guarda su cantidad y el SKU del proveedor',async()=>{
   // Sin cantidad, un histórico solo dice qué precio tuvo algo, no cuánto se compró — y la mitad

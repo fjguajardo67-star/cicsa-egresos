@@ -70,7 +70,14 @@
       const stableKey=[C.norm(supplier),C.norm(name),C.norm(item.unidad)].join('|');
       if(!p){
         const id='p_'+(await hash(stableKey)).slice(0,32);
-        if(working.some(x=>x.id===id))throw new Error('Hay más de una coincidencia para «'+name+'». Homologa sus presentaciones antes de reintentar esta factura.');
+        if(working.some(x=>x.id===id)){
+          // Dos o más presentaciones del mismo proveedor responden a este nombre y la app no
+          // adivina a cuál va la compra. Se dice cuáles son, para poder fusionarlas.
+          const chocan=working.filter(x=>C.norm(x.proveedor_nombre||'')===C.norm(supplier)&&
+            [x.nombre_comercial,x.nombre_normalizado,...(x.alias_factura||[])].map(C.norm).includes(C.norm(name)))
+            .map(x=>'«'+(x.nombre_comercial||x.id)+'»');
+          throw new Error('«'+name+'» de '+(supplier||'sin proveedor')+' coincide con '+(chocan.length>1?chocan.join(', '):'más de una presentación')+'. Fusiónalas en «Fusionar» y vuelve a traer las compras.');
+        }
         p={id,nombre_comercial:name,nombre_normalizado:name,alias_factura:[name],proveedor_nombre:supplier||'',categoria:item.categoria||'',unidad_compra:item.unidad||'',unidad_factura:item.unidad||'',estado:'pendiente',sinonimos_menu:[]};
         created=!cached.has(id);
       }
@@ -104,17 +111,68 @@
     if(changes.size)await saveRows([...changes.values()]);
     return result;
   }
+  // Una factura que falla ya NO detiene a las que siguen. Antes, un solo renglón ambiguo («Hay
+  // más de una coincidencia») lanzaba y el resto de la subida nunca llegaba a Productos, aunque
+  // sus XML sí se guardaban: una compra semanal dejaba de aparecer desde ese día. Ahora cada
+  // factura va por su cuenta y se devuelve qué pasó con cada una.
+  function esCompraPropia(c,own){
+    const stored=(_cfdisStore||[]).find(x=>(x.uuid||'')===(c.uuid||''));
+    return !(c.ignorado||stored?.ignorado||c.tipo!=='I'||String(c.rfcReceptor||'').toUpperCase()!==own||String(c.rfc||'').toUpperCase()===own);
+  }
+  function rfcEmpresa(){
+    let own=String(rfcPropio()||'').toUpperCase();
+    if(!own&&typeof rfcPropioEfectivo==='function'){try{own=String(rfcPropioEfectivo(_cfdisStore||[],'').rfc||'').toUpperCase();}catch(_){}}
+    return own;
+  }
   async function ingestXml(cfdis){
-    const own=String(rfcPropio()||'').toUpperCase();
-    if(!own){status('Configura el RFC de la empresa para identificar automáticamente los productos de XML.',true);return;}
+    const resumen={revisadas:0,procesadas:0,sinConceptos:0,errores:[]};
+    const own=rfcEmpresa();
+    if(!own){status('Configura el RFC de la empresa para identificar automáticamente los productos de XML.',true);resumen.sinRfc=true;return resumen;}
     await load(true);
     for(const c of cfdis||[]){
-      const stored=(_cfdisStore||[]).find(x=>(x.uuid||'')===(c.uuid||''));
-      if(c.ignorado||stored?.ignorado||c.tipo!=='I'||String(c.rfcReceptor||'').toUpperCase()!==own||String(c.rfc||'').toUpperCase()===own)continue;
-      // cantidad y sku venían en el concepto y se perdían aquí: el mapeo solo pasaba cuatro
-      // campos. El XML es la fuente exacta de los dos — dato fiscal, no leído por IA.
-      await ingest((c.conceptos||[]).map(k=>({nombre:k.desc,precio:k.precio,cantidad:k.cantidad,importe:k.importe,codigo_proveedor:k.sku||'',unidad:unidadDesdeClaveSAT(k.unidad),categoria:k.categoria||''})),c.proveedor,c.uuid||c.folio,{uuid:c.uuid,fecha:c.fecha_hora||c.fecha,evidencia:'xml',recargar:false});
+      if(!esCompraPropia(c,own))continue;
+      resumen.revisadas++;
+      if(!(c.conceptos||[]).length){resumen.sinConceptos++;continue;}
+      try{
+        // cantidad y sku venían en el concepto y se perdían aquí: el mapeo solo pasaba cuatro
+        // campos. El XML es la fuente exacta de los dos — dato fiscal, no leído por IA.
+        await ingest((c.conceptos||[]).map(k=>({nombre:k.desc,precio:k.precio,cantidad:k.cantidad,importe:k.importe,codigo_proveedor:k.sku||'',unidad:unidadDesdeClaveSAT(k.unidad),categoria:k.categoria||''})),c.proveedor,c.uuid||c.folio,{uuid:c.uuid,fecha:c.fecha_hora||c.fecha,evidencia:'xml',recargar:false});
+        resumen.procesadas++;
+      }catch(err){
+        resumen.errores.push({uuid:String(c.uuid||c.folio||''),folio:((c.serie||'')+(c.folioComp||'')).trim(),proveedor:c.proveedor||'',fecha:String(c.fecha||'').slice(0,10),motivo:err.message||String(err)});
+      }
     }
+    return resumen;
+  }
+  // Las facturas recibidas que están guardadas en SAT y todavía no tienen NINGUNA compra en
+  // Productos. Pura sobre lo que ya está en memoria.
+  function cfdisSinProductos(cfdis,productos,own){
+    const vistos=new Set();
+    (productos||[]).forEach(p=>C.observations(p).forEach(o=>{if(o.folio)vistos.add(C.norm(o.folio));}));
+    return (cfdis||[]).filter(c=>esCompraPropia(c,own)&&!vistos.has(C.norm(c.uuid||c.folio||'')));
+  }
+  let ultimoTraer=null;
+  async function traerComprasXml(){
+    if(typeof cargarCfdisStore==='function')await cargarCfdisStore();
+    await load(true);
+    const own=rfcEmpresa();
+    if(!own)throw new Error('Configura el RFC de la empresa en la pantalla SAT para saber cuáles facturas son compras.');
+    const pendientes=cfdisSinProductos(_cfdisStore||[],_catalogoProductos,own).sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
+    const total={revisadas:0,procesadas:0,sinConceptos:0,errores:[],pendientes:pendientes.length};
+    const LOTE=25;
+    for(let i=0;i<pendientes.length;i+=LOTE){
+      status(`Trayendo compras de los XML guardados… ${Math.min(i+LOTE,pendientes.length)} de ${pendientes.length}`);
+      const r=await ingestXml(pendientes.slice(i,i+LOTE));
+      total.revisadas+=r.revisadas;total.procesadas+=r.procesadas;total.sinConceptos+=r.sinConceptos;total.errores.push(...r.errores);
+    }
+    ultimoTraer=total;
+    status(!pendientes.length
+      ? 'Todas las facturas recibidas que están guardadas en SAT ya tienen sus compras en Productos.'
+      : `Se revisaron ${pendientes.length} factura(s) que faltaban: ${total.procesadas} entraron a Productos`
+        +(total.sinConceptos?`, ${total.sinConceptos} no traen sus renglones guardados (vuelve a subir su XML en SAT)`:'')
+        +(total.errores.length?`, ${total.errores.length} con problema (abajo dice cuál y por qué)`:'')+'.',
+      total.errores.length>0);
+    await render(true);
   }
   async function saveEditor(id,data){
     const current=id?_catalogoProductos.find(p=>p.id===id):null;
@@ -458,7 +516,7 @@
       const proveedores=[...new Set(g.products.map(p=>oficial(p.proveedor_nombre)).filter(Boolean))];
       return `<article class="ing-row"><div class="ing-row-head"><div><h3>${e(g.name)}</h3><p>${proveedores.length?e(proveedores.slice(0,2).join(' · '))+(proveedores.length>2?` y ${proveedores.length-2} más`:'')+' · ':''}${g.products.length} presentación(es) vinculada(s)</p></div><div class="ing-price">${w?`<strong>${money(w.precio)} <span>por presentación</span></strong><p>Última factura: ${e(fechaCorta(w.fecha))}</p>`:'<strong>Sin compras</strong>'}</div><span class="ing-state ${r.state==='listo'?'ing-ready':''}">${labelState(r)}</span></div>${r.reason?`<p class="ing-reason">${e(r.reason)}</p>`:''}${shortcuts}${openManual?manualPanel():''}<details ${r.state==='pendiente'?'open':''}><summary>Ver presentaciones, proveedor e historial</summary>${atajosDentro}${g.products.map(p=>productDetails(p)+`<details class="ing-history"><summary>Compras de esta presentación</summary>${C.observations(p).map(o=>`<p>${e(o.fecha?fechaCorta(o.fecha):'Sin fecha')}${o.cantidad?' · '+e(String(o.cantidad))+(o.unidad?' '+e(unit(o.unidad)):''):''} · ${money(o.precio)} por presentación${o.codigo_proveedor?' · SKU '+e(o.codigo_proveedor):''} · ${e(o.folio||'Sin folio')} · ${e(o.proveedor)}</p>`).join('')||'<p>Sin compras registradas.</p>'}</details>`).join('')}</details>${openManual?'':reviews}</article>`;
     }).join('');
-    return `<section class="ing-workspace" aria-label="Productos comprados"><header class="ing-heading"><div><h2>Productos comprados</h2><p>Todo lo que entra por factura, con su historial de precio y cantidad.</p></div><div class="ing-actions"><button type="button" data-action="refresh">Actualizar</button><button type="button" data-action="exportar" title="Excel con dos hojas: cada compra y el catálogo de presentaciones">Exportar Excel</button><button type="button" data-action="exportar-csv" title="Las compras en CSV (UTF-8)">CSV</button><button type="button" data-action="new" class="ing-primary">Agregar producto</button></div></header><div class="ing-toolbar" role="group" aria-label="Vista del catálogo">${Object.entries({revision:'Por revisar',ingredientes:'Productos',omitidos:'Omitidos',consulta:'Consulta',fusion:'Fusionar'}).map(([key,label])=>`<button type="button" data-action="view" data-view="${key}" aria-pressed="${key===view}">${label}${counts[key]==null?'':` <span>${counts[key]}</span>`}</button>`).join('')}</div><p class="ing-vista-ayuda">${e(VISTA_AYUDA[view]||'')}</p>${consultando||fusionando?'':`<div class="ing-search"><label for="ingSearch">Buscar producto, SKU o proveedor</label><input id="ingSearch" type="search" value="${e(query)}" placeholder="Ej. aderezo ranch" autocomplete="off"></div>`}<div class="ing-publication"><p id="ingStatus" role="status" aria-live="polite">${e(lastStatus||'Se registra todo lo comprado, de los XML y de las facturas leídas.')}</p></div>${fusionando?fusionMarkup():consultando?consultaMarkup():`${view==='omitidos'&&omitidosTotal?omitidosBanner(omitidosTotal):''}<div id="ingRows">${rows||'<div class="ing-empty"><h3>No hay productos en esta vista</h3><p>Cambia de vista o limpia la búsqueda.</p></div>'}</div>${visible.length>100?`<p>Mostrando 100 de ${visible.length}. Usa la búsqueda para acotar los resultados.</p>`:''}`}</section>`;
+    return `<section class="ing-workspace" aria-label="Productos comprados"><header class="ing-heading"><div><h2>Productos comprados</h2><p>Todo lo que entra por factura, con su historial de precio y cantidad.</p></div><div class="ing-actions"><button type="button" data-action="refresh">Actualizar</button><button type="button" data-action="traer-xml" title="Procesa las facturas recibidas guardadas en SAT que todavía no tienen compras aquí">Traer compras de los XML</button><button type="button" data-action="exportar" title="Excel con dos hojas: cada compra y el catálogo de presentaciones">Exportar Excel</button><button type="button" data-action="exportar-csv" title="Las compras en CSV (UTF-8)">CSV</button><button type="button" data-action="new" class="ing-primary">Agregar producto</button></div></header><div class="ing-toolbar" role="group" aria-label="Vista del catálogo">${Object.entries({revision:'Por revisar',ingredientes:'Productos',omitidos:'Omitidos',consulta:'Consulta',fusion:'Fusionar'}).map(([key,label])=>`<button type="button" data-action="view" data-view="${key}" aria-pressed="${key===view}">${label}${counts[key]==null?'':` <span>${counts[key]}</span>`}</button>`).join('')}</div><p class="ing-vista-ayuda">${e(VISTA_AYUDA[view]||'')}</p>${consultando||fusionando?'':`<div class="ing-search"><label for="ingSearch">Buscar producto, SKU o proveedor</label><input id="ingSearch" type="search" value="${e(query)}" placeholder="Ej. aderezo ranch" autocomplete="off"></div>`}<div class="ing-publication"><p id="ingStatus" role="status" aria-live="polite">${e(lastStatus||'Se registra todo lo comprado, de los XML y de las facturas leídas.')}</p>${ultimoTraer&&ultimoTraer.errores.length?`<details class="ing-problemas"><summary>${e(plural(ultimoTraer.errores.length,'factura no pudo entrar','facturas no pudieron entrar'))} a Productos</summary><ul>${ultimoTraer.errores.slice(0,50).map(x=>`<li><strong>${e(x.proveedor||'—')}</strong> · ${e(x.folio||x.uuid.slice(0,8))} · ${e(fecha(x.fecha))} — ${e(x.motivo)}</li>`).join('')}</ul></details>`:''}</div>${fusionando?fusionMarkup():consultando?consultaMarkup():`${view==='omitidos'&&omitidosTotal?omitidosBanner(omitidosTotal):''}<div id="ingRows">${rows||'<div class="ing-empty"><h3>No hay productos en esta vista</h3><p>Cambia de vista o limpia la búsqueda.</p></div>'}</div>${visible.length>100?`<p>Mostrando 100 de ${visible.length}. Usa la búsqueda para acotar los resultados.</p>`:''}`}</section>`;
   }
   async function render(force=false){
     const epoch=++renderEpoch;
@@ -516,6 +574,7 @@
     try{
       if(action==='refresh'){manual=null;await render(true);return;}
       if(action==='exportar'||action==='exportar-csv'){await exportar(action==='exportar-csv');return;}
+      if(action==='traer-xml'){await traerComprasXml();return;}
       if(action==='rellenar-importes'){
         if(typeof cargarCfdisStore!=='function')throw new Error('No se pueden leer los CFDI guardados desde esta pantalla.');
         await cargarCfdisStore();
@@ -668,7 +727,15 @@
   };
   guardarCfdisEnStore=async function(cfdis){
     const result=await old.cfdis(cfdis);
-    try{await ingestXml(cfdis);}catch(err){status('Los CFDI se guardaron; hay productos pendientes de procesar. '+err.message,true);throw err;}
+    let r=null;
+    try{r=await ingestXml(cfdis);}catch(err){status('Los CFDI se guardaron; hay productos pendientes de procesar. '+err.message,true);throw err;}
+    // El aviso va en SAT, que es donde está la persona: el estado de Productos no se ve desde allá.
+    if(r&&r.errores&&r.errores.length&&typeof setStatus==='function'){
+      ultimoTraer={...r,pendientes:r.revisadas};
+      setStatus('satStatus',`⚠ Los XML se guardaron, pero ${r.errores.length} factura(s) no pudieron entrar a Productos: `
+        +r.errores.slice(0,3).map(x=>`${x.proveedor} ${x.folio||x.uuid.slice(0,8)} — ${x.motivo}`).join(' · ')
+        +(r.errores.length>3?' · …':'')+' Revisa en Productos y usa «Traer compras de los XML».','warn');
+    }
     return result;
   };
   const page=$('page-catalogo-productos');
@@ -697,5 +764,5 @@
     if(event.key==='Tab'){const nodes=[...modal.querySelectorAll('input,select,button,[href]')].filter(x=>!x.disabled&&x.type!=='hidden'&&x.getClientRects().length);const first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
   });
   auth.onAuthStateChanged(user=>{if(user?.uid!==lastUid){reset();lastUid=user?.uid||'';}if(user)timer=setTimeout(()=>load(true).catch(()=>{}),4000);});
-  window.CicsaCatalog={ingest,ingestXml,saveEditor,load,store,render};
+  window.CicsaCatalog={ingest,ingestXml,cfdisSinProductos,traerComprasXml,saveEditor,load,store,render};
 })();
