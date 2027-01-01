@@ -51,8 +51,8 @@ Remedios:
   de recuperación. Un operativo solo recibe su proyección operativa.
 - Cerrar sesión limpia memoria/DOM. Cerrar la ventana con cambios admin pendientes advierte
   antes de salir. La lectura inicial fallida no habilita captura ni crea un estado vacío.
-- `/load-state` y `/save-state` locales exigen administrador; la app ya no los usa como
-  fuente alternativa. En Railway siguen deshabilitados.
+- `/load-state` y `/save-state` ya no existen (retirados el 2027-01-01): la única fuente es
+  Firestore.
 
 ## [WARNING] Migración y concurrencia
 

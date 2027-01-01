@@ -1,8 +1,7 @@
 """
-CICSA — Control de Egresos + Lector de Nómina No Fiscal
-Servidor local v3.0
+CICSA — Control de Egresos: lectura de documentos con IA y buzón de Gmail
 """
-import anthropic, base64, json, os, sys, threading, webbrowser, signal, shutil
+import anthropic, base64, json, os, sys, threading, webbrowser
 from pathlib import Path
 from flask import Flask, request, jsonify, send_from_directory, g
 from flask_cors import CORS
@@ -18,8 +17,6 @@ except ImportError:
 
 PORT     = 7432
 BASE_DIR   = Path(__file__).parent
-STATE_FILE = BASE_DIR / "cicsa_data.json"
-BACKUP_FILE= BASE_DIR / "cicsa_data_backup.json"
 IS_RAILWAY = os.environ.get("RAILWAY_ENVIRONMENT") is not None
 app        = Flask(__name__)
 # Límite de tamaño de request: los payloads legítimos son PDFs/imágenes en base64 (unos
@@ -67,25 +64,6 @@ def require_auth(fn):
         return fn(*args, **kwargs)
     return wrapper
 
-def hacer_backup():
-    """Create a backup of cicsa_data.json before overwriting."""
-    if STATE_FILE.exists():
-        try:
-            shutil.copy2(str(STATE_FILE), str(BACKUP_FILE))
-        except Exception:
-            pass
-
-def shutdown_handler(signum, frame):
-    """Save state backup on Ctrl+C before exiting."""
-    print("\n\n  [SAVE] Guardando datos antes de cerrar…")
-    hacer_backup()
-    print("  [OK] Datos guardados en cicsa_data.json")
-    print("  Cerrando servidor CICSA. ¡Hasta luego!\n")
-    sys.exit(0)
-
-# Register graceful shutdown
-signal.signal(signal.SIGINT,  shutdown_handler)
-signal.signal(signal.SIGTERM, shutdown_handler)
 CORS(app, origins=["https://fjguajardo67-star.github.io", "https://cicsa-egresos.cicsacomedores.com.mx", "http://cicsa-egresos.cicsacomedores.com.mx", "http://localhost:7432", "http://127.0.0.1:7432"])
 
 CATEGORIAS = [
@@ -187,32 +165,14 @@ def _json_de_respuesta(resp):
         raise
 
 
-def call_claude_texto(client, prompt, max_tokens=4000):
-    """Igual que call_claude pero SIN imagen: la entrada es solo texto.
-
-    La imagen es el costo dominante de tokens. Para identificar descripciones de renglones que
-    ya vinieron en el XML no aporta nada, porque los números exactos (cantidad, precio unitario)
-    salen del propio comprobante fiscal: lo único que falta es saber QUÉ producto es.
-    """
-    resp = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}]
-    )
-    return _json_de_respuesta(resp)
-
 # ── Serve HTML files ───────────────────────────────────────────────────────────
 @app.route("/")
 def index():
-    # Serve Control de Egresos by default if present, else Lector Nomina
-    for fname in ["index.html","CICSA_Control_Egresos.html","CICSA Control Egresos.html","CICSA_Lector_Nomina.html"]:
-        if (BASE_DIR/fname).exists():
-            return send_from_directory(str(BASE_DIR), fname)
-    return "No se encontró el archivo HTML", 404
+    return send_from_directory(str(BASE_DIR), "index.html")
 
-# Solo assets del frontend. Antes servía CUALQUIER archivo del directorio — incluidos
-# cicsa_data.json (todo el estado financiero), gmail_seen.json y el propio código fuente —
-# a quien conociera la URL pública de Railway.
+# Solo assets del frontend. Antes servía CUALQUIER archivo del directorio a quien conociera la
+# URL pública de Railway, y en una instalación local ahí viven la clave de la IA, el token de
+# Gmail y copias viejas del estado financiero.
 ALLOWED_STATIC_EXT = {".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".ico", ".svg", ".webp"}
 
 @app.route("/<path:filename>")
@@ -223,58 +183,9 @@ def static_files(filename):
         return "No encontrado", 404
     return send_from_directory(str(BASE_DIR), filename)
 
-# ── /leer-nomina  (nómina no fiscal) ──────────────────────────────────────────
-@app.route("/leer-nomina", methods=["POST"])
-@require_auth
-def leer_nomina():
-    try:
-        d = request.get_json()
-        client = get_client()
-        data = call_claude(client, d["image_base64"], d.get("mime_type","image/jpeg"),
-            '''Analiza esta imagen de nómina.
-Extrae SOLO los empleados con monto en "No fiscal" mayor a cero.
-Devuelve ÚNICAMENTE JSON válido, sin texto adicional:
-{"empresa":"...","periodo":"...","empleados":[{"nombre":"...","no_fiscal":0.00}]}''')
-        return jsonify(data)
-    except (json.JSONDecodeError, KeyError):
-        return jsonify({"error":"No pude interpretar la imagen. Intenta con una imagen más clara."}), 422
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-# ── /leer-gasto  (gasto simple — un solo tipo) ────────────────────────────────
-@app.route("/leer-gasto", methods=["POST"])
-@require_auth
-def leer_gasto():
-    try:
-        d = request.get_json()
-        cats = cats_de(d)
-        client = get_client()
-        data = call_claude(client, d["image_base64"], d.get("mime_type","image/jpeg"),
-            f'''Analiza este documento (factura, recibo o ticket).
-Extrae los datos y devuelve ÚNICAMENTE JSON válido, sin texto adicional:
-{{
-  "proveedor": "nombre del proveedor/emisor",
-  "fecha": "YYYY-MM-DD",
-  "factura": "número de factura, folio o ticket",
-  "importe": 1234.56,
-  "mixto": false,
-  "categoria": "categoría de esta lista: {cats}"
-}}
-Si el documento tiene productos de VARIAS categorías distintas, pon "mixto": true
-y en "categoria" pon la categoría principal (la de mayor importe).''',
-            max_tokens=600)
-        return jsonify(data)
-    except (json.JSONDecodeError, KeyError):
-        return jsonify({"error":"No pude leer el documento. Captura manualmente."}), 422
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
 # ── /leer-gasto-full  (encabezado + productos en UNA sola llamada) ────────────
-# Antes cada factura se mandaba a Claude DOS veces: /leer-gasto (encabezado para el formulario)
-# y luego /leer-productos (renglones para el catálogo). La imagen es el costo dominante de
-# tokens, así que mandarla dos veces duplicaba el gasto. Este endpoint devuelve ambas cosas en
-# una sola llamada. El frontend usa el encabezado para el formulario y guarda los productos para
-# el catálogo sin volver a pedir la imagen.
+# La imagen es el costo dominante de tokens: se manda una sola vez y de ahí salen el encabezado
+# (para el formulario) y los renglones (para clasificar y dividir).
 @app.route("/leer-gasto-full", methods=["POST"])
 @require_auth
 def leer_gasto_full():
@@ -403,19 +314,6 @@ IMPORTANTE:
 
 
 
-# ── /gmail-reset-seen ─────────────────────────────────────────────────────────
-@app.route("/gmail-reset-seen", methods=["POST"])
-@require_auth
-def gmail_reset_seen():
-    try:
-        from pathlib import Path
-        seen_file = Path(__file__).parent / "gmail_seen.json"
-        if seen_file.exists():
-            seen_file.unlink()
-        return jsonify({"ok": True})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
 # ── /gmail-renovar  (force re-authorization) ─────────────────────────────────
 @app.route("/gmail-renovar", methods=["POST"])
 @require_auth
@@ -445,23 +343,13 @@ def gmail_fetch():
     try:
         d     = request.get_json() or {}
         days  = _int_or(d.get("days_back"), 30)
-        inc   = bool(d.get("include_seen", False))
         # after_ts: medianoche del día local del usuario («Hoy» = desde las 00:00 de hoy).
-        items = fetch_invoice_attachments(days_back=days, include_seen=inc,
-                                          after_ts=_int_or(d.get("after_ts"), None))
+        reporte = {}
+        items = fetch_invoice_attachments(days_back=days, after_ts=_int_or(d.get("after_ts"), None),
+                                          page_token=d.get("page_token") or None, reporte=reporte)
         if items and "error" in items[0]:
             return jsonify({"error": items[0]["error"]}), 400
-        return jsonify({"count": len(items), "items": items})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-@app.route("/gmail-debug", methods=["POST"])
-@require_auth
-def gmail_debug():
-    try:
-        from gmail_cicsa import gmail_diagnostics
-        d = request.get_json() or {}
-        return jsonify(gmail_diagnostics(days_back=_int_or(d.get("days_back"), 90)))
+        return jsonify({"count": len(items), "items": items, **reporte})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -475,51 +363,6 @@ def gmail_status():
     creds_ok = token_env_ok or (Path(__file__).parent / "gmail_credentials.json").exists()
     token_ok = token_env_ok or (Path(__file__).parent / "gmail_token.json").exists()
     return jsonify({"credentials": creds_ok, "authorized": token_ok, "available": GMAIL_AVAILABLE})
-
-
-# ── /save-state  (persist state to local file) ────────────────────────────────
-# save/load-state existen para el uso LOCAL (respaldo en cicsa_data.json). En Railway el
-# disco es efímero (se pierde en cada redeploy) y estos endpoints no tienen autenticación:
-# cualquiera con la URL pública podía DESCARGAR todo el estado financiero (/load-state) o
-# SOBREESCRIBIRLO (/save-state) y envenenar el arranque de la app, que prefería el estado
-# del servidor si traía más gastos. En producción la fuente durable es Firestore (con auth),
-# así que aquí se apagan; el frontend ya tolera su ausencia (timeout + fallback a Firestore).
-@app.route("/save-state", methods=["POST"])
-@require_auth
-def save_state():
-    if IS_RAILWAY:
-        return jsonify({"error": "deshabilitado en producción — el estado vive en Firestore"}), 404
-    try:
-        data = request.get_json()
-        # Write to temp file first, then rename — atomic write
-        tmp_file = BASE_DIR / "cicsa_data.tmp"
-        tmp_file.write_text(json.dumps(data, ensure_ascii=False, indent=2))
-        # Backup existing before overwriting
-        hacer_backup()
-        tmp_file.replace(STATE_FILE)
-        return jsonify({"ok": True, "file": str(STATE_FILE)})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-# ── /load-state  (restore state from local file) ──────────────────────────────
-@app.route("/load-state", methods=["GET"])
-@require_auth
-def load_state():
-    if IS_RAILWAY:
-        return jsonify({"error": "deshabilitado en producción — el estado vive en Firestore"}), 404
-    try:
-        # Try main file first
-        for f in [STATE_FILE, BACKUP_FILE]:
-            if f.exists():
-                try:
-                    data = json.loads(f.read_text())
-                    src_name = "principal" if f == STATE_FILE else "respaldo"
-                    return jsonify({"ok": True, "state": data, "source": src_name})
-                except Exception:
-                    continue
-        return jsonify({"ok": False, "state": None})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
 
 
 # ── /sat-leer-cfdi  (read SAT CFDI PDF with AI — paginated) ──────────────────
@@ -615,178 +458,6 @@ IMPORTANTE: Devuelve SOLO JSON valido. Sin texto adicional. Cierra TODOS los cor
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-
-# ── /leer-productos  (extrae productos individuales con precio por kg para Menú) ─
-@app.route("/leer-productos", methods=["POST"])
-@require_auth
-def leer_productos():
-    """
-    Lee una factura y extrae productos individuales con precio unitario.
-    Usado por el modal 🍽️ Exportar a Menú para pre-llenar ingredientes.
-    """
-    try:
-        d      = request.get_json()
-        client = get_client()
-        data   = call_claude(
-            client,
-            d["image_base64"],
-            d.get("mime_type", "image/jpeg"),
-            '''Analiza esta factura o recibo, que puede contener alimentos y artículos de operación.
-Extrae CADA producto individual con su precio unitario por kg, lt o pieza.
-Si el documento no muestra precio unitario, calcula: precio_unitario = importe / cantidad.
-
-Devuelve ÚNICAMENTE JSON válido, sin texto adicional:
-{
-  "proveedor": "nombre del proveedor",
-  "fecha": "YYYY-MM-DD",
-  "factura": "número de factura o folio",
-  "total": 1234.56,
-  "productos": [
-    {
-      "nombre": "descripción comercial fiel, conservando marca, tamaño y presentación",
-      "categoria": "categoría de la partida: alimentos, Artículos de limpieza, Desechables, Refrescos / Pepsi u operación",
-      "cantidad": 10.5,
-      "unidad": "kg",
-      "precio_unitario": 85.00,
-      "importe": 892.50
-    }
-  ]
-}
-
-REGLAS:
-- unidad debe ser: kg, lt, pz, cja, paq
-- nombre debe identificar el producto específico y conservar marca y presentación cuando aparezcan.
-- Clasifica CADA partida; una factura mixta no transmite su categoría a todos los productos.
-- Un renglón CON descripción y (cantidad o precio) SÍ es un producto, aunque sea el ÚNICO del
-  documento. Una factura o CFDI de un solo concepto (ej: "905 KILOGRAMOS DE TORTILLAS" a $25/kg)
-  es UN producto — NO la trates como "ticket simple sin detalle".
-- Devuelve "productos": [] ÚNICAMENTE cuando el documento no tiene ningún renglón de mercancía
-  (solo un total, o un servicio sin producto: renta, honorarios, flete, comisión, etc.).
-- Si la descripción está redactada como unidad (ej: "KILOGRAMOS DE TORTILLAS", "CAJAS DE HUEVO"),
-  extrae el producto real ("Tortilla", "Huevo"). Para tortilla distingue "Tortilla de maíz" o
-  "Tortilla de harina"; si no se especifica, usa "Tortilla de maíz".
-- precio_unitario es el precio por unidad (kg, lt, pz) — NO el importe total
-- Es MUY IMPORTANTE que incluyas TODOS los productos del documento, sin omitir ninguno,
-  incluso si son muchos (facturas grandes pueden tener 20-30+ productos distintos).
-''',
-            max_tokens=8000
-        )
-        return jsonify(data)
-    except (json.JSONDecodeError, KeyError):
-        return jsonify({"error": "No pude extraer productos individuales.", "productos": []}), 422
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-# ── /identificar-productos  (capa 2: qué producto es cada descripción del CFDI) ─
-@app.route("/identificar-productos", methods=["POST"])
-@require_auth
-def identificar_productos():
-    """
-    Identifica descripciones de renglones de CFDI que el catálogo todavía no sabe emparejar.
-
-    La entrada es TEXTO (las descripciones), no la imagen de la factura: los números exactos ya
-    vinieron del XML, así que mandar la imagen sería pagar el costo dominante de tokens para
-    obtener un dato que ya se tiene. Solo se pregunta por descripciones NUEVAS — una vez
-    identificada, se guarda como alias del producto y no se vuelve a preguntar nunca.
-    """
-    try:
-        d = request.get_json() or {}
-        desc = [str(x).strip() for x in (d.get("descripciones") or []) if str(x).strip()]
-        if not desc:
-            return jsonify({"productos": []})
-        desc = desc[:120]                # tope por llamada; el frontend manda por tandas
-        conocidos = [str(x).strip() for x in (d.get("catalogo") or []) if str(x).strip()][:400]
-        client = get_client()
-        lista   = "\n".join("- " + x for x in desc)
-        cat_txt = "\n".join("- " + x for x in conocidos) if conocidos else "(el catálogo está vacío)"
-        data = call_claude_texto(client, f'''Ordenas el catálogo de insumos de un comedor industrial en México.
-
-Abajo hay descripciones tal como vienen en los renglones de facturas (CFDI). Vienen abreviadas,
-en mayúsculas y con claves internas del proveedor: "MM PASTA TOM", "BC 3K SPAGU", "1PZ2.5KG HOP".
-Para CADA descripción di qué producto es en realidad.
-
-PRODUCTOS QUE YA EXISTEN EN EL CATÁLOGO:
-{cat_txt}
-
-DESCRIPCIONES A IDENTIFICAR:
-{lista}
-
-Devuelve ÚNICAMENTE JSON válido, sin texto adicional:
-{{
-  "productos": [
-    {{
-      "descripcion": "la descripción TAL CUAL te la di, sin cambiarle nada",
-      "producto": "nombre limpio del ingrediente (ej: Pasta de tomate)",
-      "existente": "nombre EXACTO de la lista del catálogo si es el mismo producto, o null",
-      "unidad": "kg",
-      "es_insumo": true,
-      "confianza": "alta"
-    }}
-  ]
-}}
-REGLAS:
-- "descripcion" va IDÉNTICA a como te la di: es la llave con la que se guarda el resultado.
-- "existente" SOLO si es el mismo producto, no uno parecido. "MM QUESO AME" sí es "Queso
-  americano"; "Queso Oaxaca" y "Queso americano" son distintos. Ante la duda pon null: crear un
-  producto de más se arregla en un clic, mezclar dos productos corrompe el costeo de las recetas.
-- "unidad" debe ser una de: kg, lt, pz, cja, paq.
-- "es_insumo": false para lo que NO es alimento ni consumible de cocina (uniformes, renta,
-  fletes, papelería, servicios). Eso no va al catálogo de ingredientes.
-- "confianza": "alta", "media" o "baja". Pon "baja" si la abreviatura no alcanza para saberlo.
-  Es válido no saber — lo revisa una persona antes de guardarse. NO inventes.
-- Incluye TODAS las descripciones que te di y ninguna de más.''', max_tokens=8000)
-        return jsonify(data)
-    except (json.JSONDecodeError, KeyError):
-        return jsonify({"error": "No pude identificar los productos.", "productos": []}), 422
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-@app.route("/precios-ingredientes", methods=["GET"])
-@require_auth
-def precios_ingredientes():
-    """
-    Extrae precios de proveedores desde los gastos capturados.
-    La App de Menú consume este endpoint para actualizar sus costos.
-    """
-    try:
-        # Load state
-        precios = {}
-        if STATE_FILE.exists():
-            state = json.loads(STATE_FILE.read_text())
-            # Walk all weeks and gastos
-            for week in state.get("weeks", []):
-                for g in week.get("gastos", []):
-                    proveedor = (g.get("proveedor") or "").strip()
-                    importe   = float(g.get("importe") or 0)
-                    fecha     = g.get("fecha") or ""
-                    categoria = g.get("categoria") or "Gastos Generales"
-                    notas     = (g.get("notas") or "").strip()
-                    if not proveedor or importe <= 0:
-                        continue
-                    # Use proveedor as key; keep the most recent entry
-                    if proveedor not in precios or fecha > precios[proveedor]["fecha"]:
-                        precios[proveedor] = {
-                            "proveedor": proveedor,
-                            "precio":    importe,
-                            "categoria": categoria,
-                            "fecha":     fecha,
-                            "notas":     notas
-                        }
-
-        result = sorted(precios.values(), key=lambda x: x["proveedor"])
-        return jsonify({
-            "ok":     True,
-            "count":  len(result),
-            "precios": result,
-            "exportado": __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M")
-        })
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-# ── /precios-ingredientes  CORS preflight ─────────────────────────────────────
-@app.route("/precios-ingredientes", methods=["OPTIONS"])
-def precios_ingredientes_options():
-    return "", 200
 
 # ── /status ────────────────────────────────────────────────────────────────────
 @app.route("/status")

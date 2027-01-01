@@ -1,7 +1,7 @@
 /* Identidad CICSA suministrada por el usuario. Componentes del espacio de trabajo. */
 :root {
   --vd:#0F3D2E; --vm:#237B36; --vclaro:#3FAE4C; --naranja:#F57C00;
-  --amarillo:#FFC23E; --arena:#E6DBC2; --azul:#164A5F; --do:#82600B;
+  --amarillo:#FFC23E; --azul:#164A5F; --do:#82600B;
   --bg:#F5F6F3; --claro:#EDF4EE; --txt:#172F26; --txt2:#52635A;
   --border:#D8E1DA; --radius:14px; --shadow:none;
   --font-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -126,7 +126,6 @@ td { font-size:13px; }
 .spanish-file small { font-size:12px; overflow-wrap:anywhere; }
 #imgPreview { max-height:300px; object-fit:contain; width:100%; }
 #extractedCard { scroll-margin-top:24px; }
-#extractedCard .grid3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .capture-sync { font-size:13px; padding:10px 14px; border-radius:8px; background:#EDF4EE; color:#0F3D2E; margin-top:18px; }
 .capture-sync[data-pending=true] { background:#FFF0C7; color:#674800; }
 .rs-alert { border-left-width:1px; box-shadow:none; border-radius:8px; }
@@ -154,7 +153,6 @@ td { font-size:13px; }
   .card { padding:20px; }
   .capture-steps { gap:10px; font-size:12px; }
   .capture-steps span { width:22px; height:22px; }
-  #extractedCard .grid3 { grid-template-columns:1fr; }
   .capture-bento .btn-row { flex-wrap:wrap; }
 }
 @media (prefers-reduced-motion:no-preference) {

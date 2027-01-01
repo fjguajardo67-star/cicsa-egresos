@@ -31,7 +31,7 @@ test('ampliar el importe no altera la celda compartida ni sus cambios de valor',
   assert(amount.includes('type="number" step="0.01"'));
   assert(amount.includes('width:90px'));
   assert(amount.includes("'importe',parseFloat(this.value)||0"));
-  assert(html.includes('workspace.css?v=20260926-palette2'));
+  assert(html.includes('workspace.css?v=20270101-limpieza1'));
 });
 
 test('los filtros de Auditoría no empujan la tarjeta a lo ancho',()=>{

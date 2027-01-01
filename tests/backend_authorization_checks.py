@@ -92,8 +92,7 @@ class BackendAuthorizationTests(unittest.TestCase):
 
     def test_admin_routes_denied_to_staff_before_operation(self):
         with patch("gmail_cicsa.revoke_and_reauthorize") as renew, patch.object(server, "fetch_invoice_attachments") as fetch:
-            for path in ("/gmail-renovar", "/gmail-debug", "/gmail-reset-seen"):
-                self.assertEqual(self.client.post(path, json={}, headers=self.headers).status_code, 403)
+            self.assertEqual(self.client.post("/gmail-renovar", json={}, headers=self.headers).status_code, 403)
             renew.assert_not_called()
             fetch.assert_not_called()
 
@@ -104,11 +103,29 @@ class BackendAuthorizationTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             renew.assert_called_once()
 
-    def test_local_financial_files_require_admin_before_read_or_write(self):
-        with patch.object(server, "IS_RAILWAY", False), patch.object(server, "hacer_backup") as backup:
-            self.assertEqual(self.client.get("/load-state", headers=self.headers).status_code, 403)
-            self.assertEqual(self.client.post("/save-state", json={}, headers=self.headers).status_code, 403)
-            backup.assert_not_called()
+    def test_every_post_route_requires_session(self):
+        for rule in server.app.url_map.iter_rules():
+            if "POST" in rule.methods:
+                with self.subTest(route=rule.rule):
+                    self.assertEqual(self.client.post(rule.rule, json={}).status_code, 401)
+
+    def test_routes_are_exactly_the_ones_the_app_uses(self):
+        rutas = {r.rule for r in server.app.url_map.iter_rules() if r.endpoint != "static"}
+        self.assertEqual(rutas, {"/", "/<path:filename>", "/leer-gasto-full", "/analizar-division", "/sat-leer-cfdi",
+                                 "/gmail-renovar", "/gmail-fetch", "/gmail-status", "/status"})
+
+    def test_importing_does_not_replace_gunicorn_shutdown(self):
+        import signal
+        self.assertNotEqual(getattr(signal.getsignal(signal.SIGTERM), "__module__", ""), "servidor_cicsa")
+
+    def test_gmail_fetch_reports_missing_mail(self):
+        def buscar(days_back, after_ts, page_token, reporte):
+            self.assertEqual(page_token, "P2")
+            reporte.update(next_page_token="P3", failed_messages=2)
+            return []
+        with patch.object(server, "fetch_invoice_attachments", buscar):
+            d = self.client.post("/gmail-fetch", json={"page_token": "P2"}, headers=self.headers).json
+        self.assertEqual((d["count"], d["next_page_token"], d["failed_messages"]), (0, "P3", 2))
 
     def test_owner_bootstrap_requires_explicit_not_found(self):
         self.claims["sub"] = policy.OWNER_UID

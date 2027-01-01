@@ -6,22 +6,15 @@ Credenciales cargadas desde variables de entorno (sin escribir archivos).
 
 import base64, json, os, re
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
-BASE_DIR  = Path(__file__).parent
-INBOX_DIR = BASE_DIR / "facturas_inbox"
-SEEN_FILE = BASE_DIR / "gmail_seen.json"
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
 
-SUBJECT_KEYWORDS = [
-    "factura", "invoice", "comprobante", "cfdi", "recibo",
-    "ticket", "nota", "cargo", "cobro", "pago"
-]
 SENDER_WHITELIST = []
 
 ALLOWED_MIME = {
@@ -107,33 +100,7 @@ def revoke_and_reauthorize():
     return build("gmail", "v1", credentials=creds)
 
 
-# ── Registro de "vistos" — LEGADO, ya no se usa al leer el buzón ──────────
-# Se conserva solo porque /gmail-reset-seen todavía borra el archivo en instalaciones viejas.
-# fetch_invoice_attachments ya NO filtra con esto: era un archivo del servidor compartido por
-# todo el equipo, así que el primero en revisar Gmail dejaba sin facturas a los demás.
-
-def load_seen() -> set:
-    if SEEN_FILE.exists():
-        try:
-            return set(json.loads(SEEN_FILE.read_text()))
-        except Exception:
-            return set()
-    return set()
-
-
-def save_seen(seen: set):
-    try:
-        SEEN_FILE.write_text(json.dumps(list(seen)))
-    except Exception:
-        pass  # read-only filesystem en producción — no crítico
-
-
 # ── Helpers ───────────────────────────────────────────────────────────────
-
-def is_invoice_subject(subject: str) -> bool:
-    s = (subject or "").lower()
-    return any(kw in s for kw in SUBJECT_KEYWORDS)
-
 
 def is_whitelisted_sender(sender: str) -> bool:
     if not SENDER_WHITELIST:
@@ -356,7 +323,7 @@ def consulta_desde(days_back=30, after_ts=None, ahora=None) -> int:
     return ahora - max(dias, 1) * _UN_DIA
 
 
-def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, after_ts=None) -> list:
+def fetch_invoice_attachments(days_back: int = 30, after_ts=None, page_token=None, reporte=None) -> list:
     """Devuelve TODOS los adjuntos del rango. Quién ya capturó qué lo decide el cliente.
 
     Antes esto filtraba con gmail_seen.json, un archivo del SERVIDOR compartido por todos, y
@@ -370,10 +337,12 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
     contra los gastos ya capturados (por msg_id y por huella del archivo) y contra el registro
     de revisados del equipo, y marca "ya capturada" / "ya descartada" sin quitársela a nadie.
 
-    include_seen se sigue aceptando por compatibilidad con clientes viejos, pero ya no cambia
-    nada: siempre se devuelve el rango completo.
+    `reporte` (dict, opcional) sale con lo que la lista sola no puede decir: `next_page_token`
+    si Gmail tiene más correos que los de esta página, y `failed_messages`, cuántos correos no
+    se pudieron abrir. Callarlo haría ver como revisado un buzón que no se revisó entero.
     """
-    INBOX_DIR.mkdir(exist_ok=True)
+    reporte = {} if reporte is None else reporte
+    reporte.update(next_page_token=None, failed_messages=0)
     results = []
 
     try:
@@ -391,9 +360,12 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
     # En un buzón de facturación casi todo es factura, y el usuario revisa cada adjunto de todos
     # modos. maxResults en el máximo de Gmail (500) para no cortar los más recientes.
     try:
-        messages = service.users().messages().list(
-            userId="me", q=f"has:attachment after:{after_date}", maxResults=500
-        ).execute().get("messages", [])
+        pagina = {"pageToken": str(page_token)} if page_token else {}
+        listado = service.users().messages().list(
+            userId="me", q=f"has:attachment after:{after_date}", maxResults=500, **pagina
+        ).execute()
+        messages = listado.get("messages", [])
+        reporte["next_page_token"] = listado.get("nextPageToken")
     except Exception as e:
         return [{"error": f"Error consultando Gmail: {e}"}]
 
@@ -453,12 +425,6 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
                     continue
 
                 safe_name = safe_filename(nombre, msg_id, idx)
-                out_path  = INBOX_DIR / safe_name
-                try:
-                    out_path.write_bytes(data)
-                except Exception:
-                    pass  # filesystem read-only — se usa data_b64 igualmente
-
                 b64 = base64.b64encode(data).decode()
                 ext = Path(safe_name).suffix.lower()
                 mime_out = ("application/pdf" if ext == ".pdf"
@@ -467,7 +433,6 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
 
                 results.append({
                     "filename":  safe_name,
-                    "path":      str(out_path),
                     "sender":    sender,
                     "subject":   subject,
                     "date":      date,
@@ -480,42 +445,7 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
                 })
 
         except Exception as e:
-            print(f"  ⚠ Error procesando mensaje {msg_id}: {e}")
-            continue
+            reporte["failed_messages"] += 1
+            print(f"  ⚠ Error procesando mensaje {msg_id}: {type(e).__name__}")
 
-    return [r for r in results if "error" not in r] or results
-
-
-def gmail_diagnostics(days_back: int = 90) -> dict:
-    """Diagnóstico: qué cuenta está conectada, cuántos correos matchea el query, y con qué
-    fecha. Sirve para saber por qué un fetch devuelve 0 (cuenta equivocada / asunto sin
-    palabra clave / ventana de fecha). No descarga adjuntos."""
-    try:
-        service = get_gmail_service()
-    except Exception as e:
-        return {"error": f"auth: {e}"}
-    try:
-        account = service.users().getProfile(userId="me").execute().get("emailAddress")
-    except Exception as e:
-        account = f"(profile err: {e})"
-
-    after_date = (datetime.now() - timedelta(days=days_back)).strftime("%Y/%m/%d")
-    kw_query   = " OR ".join(f"subject:{kw}" for kw in SUBJECT_KEYWORDS)
-    q_full     = f"has:attachment ({kw_query}) after:{after_date}"
-
-    def _count(q):
-        try:
-            return len(service.users().messages().list(userId="me", q=q, maxResults=100).execute().get("messages", []))
-        except Exception as e:
-            return f"err: {e}"
-
-    return {
-        "account":              account,
-        "server_now":           datetime.now().isoformat(),
-        "after_date":           after_date,
-        "query_completo":       q_full,
-        "match_query_completo": _count(q_full),
-        "match_solo_adjuntos":  _count(f"has:attachment after:{after_date}"),
-        "match_solo_factura":   _count(f"subject:factura after:{after_date}"),
-        "match_sin_fecha":      _count("has:attachment (" + kw_query + ")"),
-    }
+    return results
