@@ -1,7 +1,7 @@
 # Dónde se guardan las facturas en Egresos
 
 Qué pasa con cada factura que entra a CICSA Control de Egresos (XML, PDF o foto) y en
-qué lugar queda cada dato. Revisado contra el código el 28 de diciembre de 2026 (v65).
+qué lugar queda cada dato. Revisado contra el código el 1 de enero de 2027 (v68).
 
 Todo vive en el proyecto de Firebase **`cicsa-egresos`**:
 
@@ -96,20 +96,24 @@ subir su XML.
 
 1. El servidor (`gmail_cicsa.py`) baja los adjuntos de los correos del periodo y los manda al
    navegador. Si el correo trae el XML, lee sus datos (`leer_cfdi_xml`) y se los pega al PDF
-   del mismo correo, para tener la fecha y el folio exactos.
+   del mismo correo, para tener la fecha y el folio exactos, y **manda también el XML completo**
+   (`xml_b64`).
 2. En Railway el servidor **no conserva** los adjuntos: su disco es de solo lectura. La
    carpeta `facturas_inbox/` solo se llena cuando el servidor corre en una computadora local.
 3. Al capturar, todo sigue igual que en el punto 3:
    - el gasto queda en `operacion/cicsa`;
    - el PDF o la imagen va a `facturas/` en Storage;
    - el gasto guarda el UUID del XML en `cfdiUuid`;
+   - **si el correo traía el XML, el CFDI completo se guarda en `cfdis`** (desde v68), igual que
+     si se hubiera subido en SAT: sus renglones entran solos a Productos y aparece en el
+     buscador de XML. Si esa escritura falla, el gasto se guarda igual;
    - el correo queda registrado en **`gmail_revisados`**, para que no le vuelva a aparecer a
      nadie del equipo.
 
-**Ojo: correo que trae solo el XML, sin PDF.** El gasto se captura con los datos del XML,
-pero el XML **no se puede guardar como respaldo**: Storage solo acepta PDF e imágenes, así
-que la subida se rechaza y el gasto queda marcado sin respaldo (`_respaldoError`). Los datos
-de ese CFDI quedan en `cfdis` solo si también se sube su XML en la pantalla SAT.
+**Correo que trae solo el XML, sin PDF.** Storage solo acepta PDF e imágenes, así que el XML
+no se sube como archivo. Desde v68 ya no se intenta: el gasto queda con `_respaldoXml` y su
+respaldo es el CFDI guardado en `cfdis`. «Ver factura» lo dice. Antes la subida se rechazaba y
+el gasto quedaba marcado sin respaldo (`_respaldoError`).
 
 ## 5. Cómo se ligan el gasto, el CFDI y el archivo
 
@@ -121,6 +125,7 @@ Cada gasto en `operacion/cicsa` lleva:
 | `cfdiUuid` | UUID del CFDI, cuando vino de un XML o de Gmail con XML |
 | `_respaldoUrl` | Liga al PDF o la imagen en `facturas/` |
 | `_respaldoError` | Por qué no se pudo subir el archivo, si falló |
+| `_respaldoXml` | El correo solo traía XML: el respaldo es el CFDI en `cfdis` |
 | `_gmailMsgId` | El correo de donde salió |
 | `fechaAntesDelXml`, `fechaDelXml` | Rastro de cuando la fecha del XML corrigió la del gasto (se puede deshacer) |
 | `semanaPresup`, `semanaPresupPor` | Semana en que cuenta en Presupuesto, si se movió; la fecha fiscal no cambia |

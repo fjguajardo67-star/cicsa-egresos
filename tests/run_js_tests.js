@@ -146,7 +146,7 @@ const FUNCS = [
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
   "semanaCalendario", "_lunesDe", "_diasEntre", "fechaPresupuestal", "semanasGuardadasPresup", "asignarSemanaPresupuesto", "facturasJuntas",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
-  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail",
+  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail", "xmlDelCorreo", "guardarCfdiDelCorreo",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
   "rfcPropio", "guardarRfcPropio",
   "_gmailHuella", "filterGmailDuplicates",
@@ -7373,6 +7373,50 @@ t("facturas juntas: mismo proveedor y misma fecha, dos o más, dentro del period
   assert.equal(r.length, 1, "la corrida de nómina no es «facturas juntas»; las de otra semana tampoco");
   assert.deepEqual(r[0].gastos.map(x => x.id), ["1","2","3"], "ordenadas por folio");
   assert.equal(r[0].total, 600); assert.equal(r[0].repartidas, 1);
+});
+const _XML_CORREO = '<?xml version="1.0" encoding="UTF-8"?><cfdi:Comprobante TipoDeComprobante="I" Total="9876.00" SubTotal="10758.08" Fecha="2026-12-17T10:21:46">'+
+  '<cfdi:Emisor Rfc="NWM9709244W4" Nombre="NUEVA WAL MART DE MEXICO"/><cfdi:Receptor Rfc="CIC190426SD4" Nombre="COMEDORES INDUSTRIALES DE CUAUHTÉMOC"/>'+
+  '<cfdi:Conceptos><cfdi:Concepto Descripcion="HAMB ARRACH" Cantidad="16" ValorUnitario="285.42" Importe="4566.72" NoIdentificacion="000750627678159"/></cfdi:Conceptos>'+
+  '<cfdi:Complemento><tfd:TimbreFiscalDigital UUID="F6E0FFCB-AA22-4BB8-81D8-FECAFDCBED63"/></cfdi:Complemento></cfdi:Comprobante>';
+const _b64Utf8 = txt => Buffer.from(txt, "utf8").toString("base64");
+t("Gmail: el XML completo del correo se recupera, con acentos, aunque el adjunto sea el PDF", () => {
+  const xml = S.xmlDelCorreo({ mime_type:"application/pdf", data_b64:"JVBERi0=", xml_b64:_b64Utf8(_XML_CORREO) });
+  assert.equal(xml, _XML_CORREO, "UTF-8 intacto: CUAUHTÉMOC no se vuelve basura");
+  assert.equal(S.xmlDelCorreo({ mime_type:"application/xml", data_b64:_b64Utf8(_XML_CORREO) }), _XML_CORREO, "correo que solo trae el XML");
+  assert.equal(S.xmlDelCorreo({ mime_type:"application/pdf", data_b64:"JVBERi0=" }), "", "sin XML no hay nada que guardar");
+  assert.equal(S.xmlDelCorreo({ mime_type:"application/xml", data_b64:_b64Utf8("<html>no soy un CFDI</html>") }), "");
+  assert.equal(S.xmlDelCorreo({ xml_b64:"%%%no-base64" }), "");
+  assert.equal(S.xmlDelCorreo(null), "");
+});
+tAsyncQ("Gmail: al guardar, el CFDI del correo entra a SAT completo (con sus conceptos) por el mismo almacén", async () => {
+  const guardados = [];
+  const antes = sandbox.guardarCfdisEnStore;
+  sandbox.guardarCfdisEnStore = async (l) => { guardados.push(...l); return { nuevos:l.length, existentes:0 }; };
+  try {
+    const c = await S.guardarCfdiDelCorreo(_XML_CORREO);
+    assert.equal(guardados.length, 1);
+    assert.equal(guardados[0].uuid, "F6E0FFCB-AA22-4BB8-81D8-FECAFDCBED63");
+    assert.equal(guardados[0].rfcReceptor, "CIC190426SD4");
+    assert.equal(guardados[0].conceptos[0].desc, "HAMB ARRACH", "los renglones van: de ahí sale Productos");
+    assert.equal(guardados[0].conceptos[0].sku, "000750627678159");
+    assert.equal(c.uuid, guardados[0].uuid);
+    assert.equal(await S.guardarCfdiDelCorreo(""), null, "sin XML no se llama al almacén");
+    assert.equal(guardados.length, 1);
+    sandbox.guardarCfdisEnStore = async () => { throw new Error("sin red"); };
+    assert.equal(await S.guardarCfdiDelCorreo(_XML_CORREO), null, "si la nube falla, el gasto no se detiene");
+  } finally {
+    sandbox.guardarCfdisEnStore = antes;
+  }
+});
+t("Gmail: los dos caminos de guardado mandan el XML a SAT, y un XML solo ya no se sube a Storage", () => {
+  assert.ok(/if\(_xmlGmail\) guardarCfdiDelCorreo\(_xmlGmail\);\s*registrarGmailRevisado\(_gmailPendienteCaptura, "capturado"\)/.test(script), "gasto normal");
+  assert.ok(/if\(_xmlGmail\)guardarCfdiDelCorreo\(_xmlGmail\);registrarGmailRevisado\(_gmailPendienteCaptura,"capturado"\)/.test(script), "factura dividida");
+  assert.ok(/_xmlGmail = xmlDelCorreo\(item\);/.test(_cuerpoDe("gmailProcessItem")), "se toma al abrir el correo, antes de soltar el adjunto");
+  assert.ok(/_xmlGmail=""/.test(_cuerpoDe("limpiarCaptura")), "y no pasa a la siguiente captura");
+  const sub = _cuerpoDe("subirRespaldoAStorage");
+  assert.ok(/if\(\/xml\/i\.test\(String\(mimeType\|\|""\)\)\)\{[\s\S]*?gg\._respaldoXml = true;[\s\S]*?return \{ ok:true, xml:true \};/.test(sub), "Storage solo acepta PDF e imágenes");
+  assert.ok(/if\(g\._respaldoXml\) return true;/.test(_cuerpoDe("tieneDocumento")));
+  assert.ok(/delete item\.xml_b64;/.test(_cuerpoDe("_liberarAdjunto")));
 });
 t("buscador: guardar en la nube conserva lo pagado del complemento (y no lo pierde al resubir)", () => {
   const cuerpo = _cuerpoDe("guardarCfdisEnStore");

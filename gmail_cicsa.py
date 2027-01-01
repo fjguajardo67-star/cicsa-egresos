@@ -378,11 +378,17 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
             #    Se le pega a TODOS los adjuntos del mismo correo: el PDF y el XML son la misma
             #    factura, así que el PDF hereda la fecha buena en vez de depender de la IA.
             cfdi_meta = None
+            xml_cfdi  = None
             for nom, data in adjuntos:
                 if nom.lower().endswith(".xml") or b"Comprobante" in data[:4000]:
                     cfdi_meta = leer_cfdi_xml(data)
                     if cfdi_meta:
+                        xml_cfdi = data
                         break
+            # El XML completo viaja junto al PDF: con él el navegador guarda el CFDI entero en
+            # SAT (con sus conceptos) al capturar, y sus productos entran solos. Antes solo se
+            # mandaban fecha, folio y total, y el resto del XML se perdía.
+            xml_b64 = base64.b64encode(xml_cfdi).decode() if xml_cfdi else None
 
             # 3) Emitir. Si hay PDF o imagen, se manda eso (es lo que la persona sabe leer) y el
             #    XML solo aporta sus datos. El XML se manda como adjunto propio únicamente cuando
@@ -420,6 +426,7 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
                     "data_b64":  b64,
                     "msg_id":    msg_id,
                     "cfdi":      cfdi_meta,     # None si el correo no traía XML
+                    "xml_b64":   xml_b64,       # el XML del CFDI, completo; None si no traía
                 })
 
         except Exception as e:

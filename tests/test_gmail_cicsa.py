@@ -8,6 +8,8 @@ Correr:  python3 tests/test_gmail_cicsa.py
 """
 import sys
 import types
+import base64
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -164,6 +166,54 @@ class TestIncludeSeen(unittest.TestCase):
         self.assertEqual(len(sin), 1, "el registro de vistos del servidor ya no filtra")
         self.assertEqual(con[0]["msg_id"], sin[0]["msg_id"], "M1")
 
+
+
+class TestXmlCompletoJuntoAlPdf(unittest.TestCase):
+    """Con el XML completo, el navegador guarda el CFDI en SAT al capturar y sus productos entran."""
+    XML = (b'<?xml version="1.0" encoding="UTF-8"?><cfdi:Comprobante TipoDeComprobante="I" Total="100.00" '
+           b'SubTotal="100.00" Fecha="2026-12-17T10:21:46"><cfdi:Emisor Rfc="NWM9709244W4" Nombre="NUEVA WAL MART DE MEXICO"/>'
+           b'<cfdi:Receptor Rfc="CIC190426SD4"/><cfdi:Conceptos><cfdi:Concepto Descripcion="HAMB ARRACH" ValorUnitario="285.42"/>'
+           b'</cfdi:Conceptos><cfdi:Complemento><tfd:TimbreFiscalDigital UUID="F6E0FFCB-AA22-4BB8-81D8-FECAFDCBED63"/>'
+           b'</cfdi:Complemento></cfdi:Comprobante>' + b' ' * 2000)
+
+    def _correr(self, partes):
+        msg = {"payload": {"headers": [{"name": "Subject", "value": "Factura"}, {"name": "From", "value": "p@x.com"}],
+                           "parts": partes}}
+        class Msgs:
+            def __init__(s): s._get = False
+            def list(s, **k): return s
+            def get(s, **k): s._get = True; return s
+            def execute(s): return msg if s._get else {"messages": [{"id": "M1"}]}
+        class Users:
+            def messages(s): return Msgs()
+        class Svc:
+            def users(s): return Users()
+        datos = {"A-PDF": b"%PDF" + b"x" * 20000, "A-XML": self.XML}
+        orig = {n: getattr(gc, n) for n in ("get_gmail_service", "get_attachment_data", "is_whitelisted_sender", "is_inline_part", "INBOX_DIR")}
+        tmp = tempfile.TemporaryDirectory()
+        try:
+            gc.get_gmail_service = lambda: Svc()
+            gc.get_attachment_data = lambda service, msg_id, part: datos[part["body"]["attachmentId"]]
+            gc.is_whitelisted_sender = lambda s: True
+            gc.is_inline_part = lambda part, name: False
+            gc.INBOX_DIR = Path(tmp.name)
+            return gc.fetch_invoice_attachments(days_back=3)
+        finally:
+            for n, v in orig.items(): setattr(gc, n, v)
+            tmp.cleanup()
+
+    def test_el_pdf_viaja_con_el_xml_completo(self):
+        r = self._correr([{"mimeType": "application/pdf", "filename": "f.pdf", "body": {"attachmentId": "A-PDF"}},
+                          {"mimeType": "text/xml", "filename": "f.xml", "body": {"attachmentId": "A-XML"}}])
+        self.assertEqual(len(r), 1, "se manda el PDF, que es lo que se lee")
+        self.assertEqual(r[0]["mime_type"], "application/pdf")
+        self.assertEqual(base64.b64decode(r[0]["xml_b64"]), self.XML, "el XML va completo, no solo su fecha y folio")
+        self.assertEqual(r[0]["cfdi"]["uuid"], "F6E0FFCB-AA22-4BB8-81D8-FECAFDCBED63")
+
+    def test_sin_xml_no_hay_xml_b64(self):
+        r = self._correr([{"mimeType": "application/pdf", "filename": "f.pdf", "body": {"attachmentId": "A-PDF"}}])
+        self.assertEqual(len(r), 1)
+        self.assertIsNone(r[0]["xml_b64"])
 
 
 class TestDesdeCuandoBuscar(unittest.TestCase):
