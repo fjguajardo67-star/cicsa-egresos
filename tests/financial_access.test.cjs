@@ -113,8 +113,7 @@ test('save antes de verificar permisos rechaza la captura',()=>{
   const {context:c,m}=sandbox();assert.throws(()=>c.save(),/verificación/);assert.equal(m.size,0);
 });
 test('rutas locales no se usan como fuente alternativa y SRI del módulo financiero coincide',()=>{
-  assert(!extract('async function initState()', '\n// Renombra categorías').includes('/load-state'));
-  assert(!extract('function save()', '\nsetInterval').includes('/save-state'));
+  assert(!/\/(load|save)-state/.test(html));
   const hash=require('node:crypto').createHash('sha384').update(fs.readFileSync(require('node:path').join(__dirname,'../assets/financial-access.js'))).digest('base64');
   assert(html.includes('sha384-'+hash));
 });

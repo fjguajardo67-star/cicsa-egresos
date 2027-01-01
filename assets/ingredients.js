@@ -4,7 +4,7 @@
   'use strict';
   const C=window.CicsaIngredients;
   const store=window.CicsaIngredientStore({base:FB_BASE,key:FB_KEY,fetcher:(...args)=>fetch(...args),headers:fbAuthHeader,core:C,session:()=>auth.currentUser?.uid||''});
-  const old={list:cargarCatalogo,update:fbUpdateDoc,create:fbCreateDoc,editor:abrirEditorProducto,cfdis:guardarCfdisEnStore};
+  const old={editor:abrirEditorProducto,cfdis:guardarCfdisEnStore};
   // La vista arranca en «Productos», no en «Por revisar»: sin la compuerta de validado esa
   // pestaña solo junta lo que no tiene compras o tiene una homologación sugerida, y casi
   // siempre está vacía. Abrir la pantalla en una lista vacía la hace parecer rota.
@@ -674,42 +674,9 @@
     }catch(err){status(err.message,true);if(manual){manual.error=err.message;$('ingManualError').textContent=err.message;}}
     finally{busy=false;button.disabled=false;}
   }
-  // Las rutas heredadas de escritura también generan el pendiente atómicamente.
-  fbUpdateDoc=async function(col,id,data){
-    if(col!==CATALOGO_COL)return old.update(col,id,data);
-    await load();const before=cached.get(id)||{};let updated={...before,...data,id};
-    if(Number(updated.precio_actual)>0&&(before.precio_actual!==updated.precio_actual||before.fecha_precio!==updated.fecha_precio)){
-      updated.compras_forx=C.observations({...before,id});
-      const observationId=await hash([updated.proveedor_nombre,updated.factura_origen,updated.fecha_precio,updated.precio_actual].join('|'));
-      updated=C.recordPurchase(updated,{id:'captura:'+observationId,precio:Number(updated.precio_actual),fecha:C.date(updated.fecha_precio)||'',folio:updated.factura_origen||'',proveedor:updated.proveedor_nombre||'',origen:updated.precio_origen||'factura',fuente:updated.precio_fuente||'',evidencia:'lectura'});
-    }
-    await saveRows([updated]);return true;
-  };
-  fbCreateDoc=async function(col,data){
-    if(col!==CATALOGO_COL)return old.create(col,data);
-    await load();const id='p_'+crypto.randomUUID();await saveRows([{id,...data}]);
-    // Los tres llamadores heredados agregan el documento a su propia lista al regresar.
-    _catalogoProductos=_catalogoProductos.filter(p=>p.id!==id);return id;
-  };
-  cargarCatalogo=load;
-  renderCatalogoProductos=render;
-  setCatProdFiltro=function(filter){view=filter==='ignorado'?'omitidos':filter==='todos'||filter==='validado'?'ingredientes':'revision';render();};
-  // Las dos puertas viejas hacia FORX quedan tapiadas aquí a propósito: el modal de index.html
-  // sí sabe escribir datos/precios, y dejar su función original al descubierto reabriría la
-  // publicación por la puerta de atrás.
-  abrirSyncMenuModal=function(){view='ingredientes';render().catch(err=>status(err.message,true));};
-  confirmarSyncMenu=()=>{status('Egresos ya no publica precios a FORX.');};
-  window.abrirRevisionIngredientesCfdi=async function(){
-    try{await ingestXml(_cfdisStore||[]);view='revision';showPage('catalogo-productos',$('navCatalogoProductos'));await render(true);}
-    catch(err){setStatus('satStatus',err.message,'err');}
-  };
-  cambiarEstadoRapido=async function(id,state){
-    const p=_catalogoProductos.find(x=>x.id===id);if(!p)return;
-    try{await saveRows([{...p,estado:state}]);await render();
-    }catch(err){status(err.message,true);}
-  };
-  // Aquí se pintaba «Precio que verá Menú»: el precio por kilo o por porción, con la merma
-  // descontada. Se retiró junto con sus campos y con el oninput que la llamaba.
+  // Lo que index.html llama de este módulo.
+  window.cargarCatalogo=load;
+  window.renderCatalogoProductos=render;
   abrirEditorProducto=function(id){
     old.editor(id);const p=_catalogoProductos.find(x=>x.id===id);
     $('pcFechaPrecio').value=p?.fecha_precio?.slice(0,10)||'';
@@ -717,10 +684,6 @@
     modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Verificar producto para FORX');
     $('pcDetalles').style.display='none';
     $('pcDetallesBtn').textContent='▸ Más detalles (proveedor, marca, categoría…)';
-    $('pcBtnEliminar').style.display='none';
-    // Aquí se dibujaba el selector «Destino del producto» (automático / usar en FORX /
-    // Solo Egresos). No hay destino que elegir: todo lo comprado se registra.
-    $('pcForxControls')?.remove();
     if(!p)$('pcGenerico').value='';
     if(p?.ingrediente_id)$('pcGenerico').value=C.ingredientName(p);
     setTimeout(()=>$('pcNombre').focus(),0);

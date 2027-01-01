@@ -28,17 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import gmail_cicsa as gc  # noqa: E402
 
 
-class TestSubjectFilter(unittest.TestCase):
-    def test_asuntos_de_factura(self):
-        self.assertTrue(gc.is_invoice_subject("Factura Electrónica NWM..."))
-        self.assertTrue(gc.is_invoice_subject("Su RECIBO de pago"))
-        self.assertTrue(gc.is_invoice_subject("comprobante CFDI adjunto"))
-
-    def test_asuntos_irrelevantes(self):
-        self.assertFalse(gc.is_invoice_subject("Reunión del viernes"))
-        self.assertFalse(gc.is_invoice_subject(""))
-        self.assertFalse(gc.is_invoice_subject(None))
-
+class TestRemitentes(unittest.TestCase):
     def test_whitelist_vacia_acepta_todo(self):
         self.assertEqual(gc.SENDER_WHITELIST, [])
         self.assertTrue(gc.is_whitelisted_sender("cualquiera@dominio.com"))
@@ -86,86 +76,49 @@ class TestExtractParts(unittest.TestCase):
         self.assertEqual([p["mimeType"] for p in flat], ["text/plain", "application/pdf", "image/png"])
 
 
-class TestIncludeSeen(unittest.TestCase):
-    """include_seen ya no cambia el resultado: el registro de vistos vive en Firestore."""
+class TestNadaSePierdeEnSilencio(unittest.TestCase):
+    """Un correo que no abre o una página que falta se reportan: si no, el buzón parece revisado."""
 
-    _PATCHED = ["get_gmail_service", "load_seen", "save_seen", "get_attachment_data",
-                "is_whitelisted_sender", "is_inline_part"]
-
-    # fetch_invoice_attachments guarda cada adjunto en disco, así que sin esto la prueba
-    # dejaba archivos sueltos en facturas_inbox/ dentro del repo cada vez que se corría.
-    # Están en .gitignore —nunca se habrían subido— pero una prueba que ensucia el árbol
-    # de trabajo es una prueba que la gente deja de correr, y ésta llevaba meses en rojo
-    # justamente porque nadie la corría.
-    def setUp(self):
-        import tempfile
-        self._orig = {n: getattr(gc, n, None) for n in self._PATCHED}
-        self._tmp = tempfile.TemporaryDirectory()
-        self._inbox_real = gc.INBOX_DIR
-        gc.INBOX_DIR = Path(self._tmp.name)
-
-    def tearDown(self):
-        for n, fn in self._orig.items():
-            setattr(gc, n, fn)
-        gc.INBOX_DIR = self._inbox_real
-        self._tmp.cleanup()
-
-    def _fake_service(self):
-        part = {"mimeType": "application/pdf", "filename": "factura.pdf",
-                "body": {"attachmentId": "A1"}}
-        msg = {"payload": {"headers": [{"name": "Subject", "value": "Factura X"},
-                                       {"name": "From", "value": "prov@dominio.com"}],
-                           "parts": [part]}}
+    def _correr(self, paginas, truena=(), **kw):
+        pedidos = []
         class Msgs:
-            def list(self, **k): return self
-            def get(self, **k): return self
-            def execute(self):  return {"messages": [{"id": "M1"}]} if not hasattr(self, "_g") else msg
-        class Users:
-            def messages(self):
-                m = Msgs()
-                return m
-        class Svc:
-            def users(self): return Users()
-        # list() y get() comparten clase; distinguimos por el flag que pone get()
-        real_msgs = Msgs()
-        def users():
-            u = Users()
-            def messages():
-                mm = Msgs()
-                _orig_get = mm.get
-                def get(**k):
-                    mm._g = True
-                    return mm
-                mm.get = get
-                return mm
-            u.messages = messages
-            return u
-        svc = Svc()
-        svc.users = users
-        return svc
+            def list(s, **k):
+                pedidos.append(k); s.r = paginas[k.get("pageToken")]; return s
+            def get(s, id, **k):
+                if id in truena: raise RuntimeError("no abre")
+                s.r = {"payload": {"headers": [{"name": "From", "value": "p@x.com"}],
+                                   "parts": [{"mimeType": "application/pdf", "filename": "factura.pdf",
+                                              "body": {"attachmentId": "A"}}]}}; return s
+            def execute(s): return s.r
+        svc = types.SimpleNamespace(users=lambda: types.SimpleNamespace(messages=Msgs))
+        orig = {n: getattr(gc, n) for n in ("get_gmail_service", "get_attachment_data")}
+        gc.get_gmail_service = lambda: svc
+        gc.get_attachment_data = lambda *a: b"x" * 10000
+        try:
+            rep = {}
+            return gc.fetch_invoice_attachments(days_back=3, reporte=rep, **kw), rep, pedidos
+        finally:
+            for n, f in orig.items(): setattr(gc, n, f)
 
-    def _run(self, include_seen):
-        gc.get_gmail_service   = lambda: self._fake_service()
-        gc.load_seen           = lambda: {"M1"}
-        gc.save_seen           = lambda s: None
-        gc.get_attachment_data = lambda service, msg_id, part: b"x" * 10000
-        gc.is_whitelisted_sender = lambda s: True
-        gc.is_inline_part        = lambda part, name: False
-        return gc.fetch_invoice_attachments(days_back=30, include_seen=include_seen)
+    PAGINAS = {None: {"messages": [{"id": "M1"}, {"id": "M2"}], "nextPageToken": "P2"},
+               "P2": {"messages": [{"id": "M3"}]}}
 
-    # El filtrado por gmail_seen.json se retiro a proposito: ese archivo vivia en el
-    # disco de Railway, se borraba en cada redespliegue y no lo compartia el equipo.
-    # Ahora quien recuerda lo ya atendido es la coleccion gmail_revisados de Firestore.
-    # include_seen se sigue aceptando por compatibilidad con clientes viejos, pero YA NO
-    # cambia el resultado — y esta prueba existe para que eso siga siendo cierto.
-    # (Antes afirmaba lo contrario y llevaba meses en rojo sin que nadie la corriera.)
-    def test_include_seen_ya_no_cambia_el_resultado(self):
-        con = self._run(True)
-        sin = self._run(False)
-        self.assertEqual(len(con), 1)
-        self.assertEqual(len(sin), 1, "el registro de vistos del servidor ya no filtra")
-        self.assertEqual(con[0]["msg_id"], sin[0]["msg_id"], "M1")
+    def test_avisa_que_hay_otra_pagina_y_la_trae(self):
+        items, rep, pedidos = self._correr(self.PAGINAS)
+        self.assertEqual([i["msg_id"] for i in items], ["M1", "M2"])
+        self.assertEqual(rep, {"next_page_token": "P2", "failed_messages": 0})
+        self.assertNotIn("pageToken", pedidos[0])
+        items, rep, _ = self._correr(self.PAGINAS, page_token="P2")
+        self.assertEqual(([i["msg_id"] for i in items], rep["next_page_token"]), (["M3"], None))
 
+    def test_un_correo_que_no_abre_se_cuenta_y_no_tumba_a_los_demas(self):
+        items, rep, _ = self._correr(self.PAGINAS, truena=("M1",))
+        self.assertEqual(([i["msg_id"] for i in items], rep["failed_messages"]), (["M2"], 1))
+
+    def test_no_escribe_facturas_en_el_disco_ni_manda_rutas_del_servidor(self):
+        items, _, _ = self._correr(self.PAGINAS)
+        self.assertNotIn("path", items[0])
+        self.assertFalse(hasattr(gc, "INBOX_DIR"))
 
 
 class TestXmlCompletoJuntoAlPdf(unittest.TestCase):
@@ -189,18 +142,15 @@ class TestXmlCompletoJuntoAlPdf(unittest.TestCase):
         class Svc:
             def users(s): return Users()
         datos = {"A-PDF": b"%PDF" + b"x" * 20000, "A-XML": self.XML}
-        orig = {n: getattr(gc, n) for n in ("get_gmail_service", "get_attachment_data", "is_whitelisted_sender", "is_inline_part", "INBOX_DIR")}
-        tmp = tempfile.TemporaryDirectory()
+        orig = {n: getattr(gc, n) for n in ("get_gmail_service", "get_attachment_data", "is_whitelisted_sender", "is_inline_part")}
         try:
             gc.get_gmail_service = lambda: Svc()
             gc.get_attachment_data = lambda service, msg_id, part: datos[part["body"]["attachmentId"]]
             gc.is_whitelisted_sender = lambda s: True
             gc.is_inline_part = lambda part, name: False
-            gc.INBOX_DIR = Path(tmp.name)
             return gc.fetch_invoice_attachments(days_back=3)
         finally:
             for n, v in orig.items(): setattr(gc, n, v)
-            tmp.cleanup()
 
     def test_el_pdf_viaja_con_el_xml_completo(self):
         r = self._correr([{"mimeType": "application/pdf", "filename": "f.pdf", "body": {"attachmentId": "A-PDF"}},

@@ -232,9 +232,8 @@ test('guardar un producto no exige conversión ni nombre de FORX',()=>{
 });
 test('el formulario del producto ya no pregunta por recetas, porciones ni merma',()=>{
   const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  // El corte termina en faltantesModal, el siguiente modal del documento: pasarse de ahí
-  // arrastra marcado de otras ventanas y la prueba acaba revisando un formulario que no es.
-  const ini=html.indexOf('id="productoModal"'),fin=html.indexOf('id="faltantesModal"');
+  // El corte termina en la página que sigue: pasarse de ahí arrastra marcado de otras ventanas.
+  const ini=html.indexOf('id="productoModal"'),fin=html.indexOf('id="page-pagos"');
   assert(ini>0&&fin>ini,'cambiaron de orden los modales; hay que rehacer el corte');
   const modal=html.slice(ini,fin);
   for(const campo of ['pcCosteo','pcContCantidad','pcPiezasPorPresentacion','pcPorcionValor','pcMermaPct','pcCalcPreview'])
@@ -284,15 +283,13 @@ test('la pantalla no dice que es de FORX, porque ya no lo es',()=>{
   assert.match(markup,/Productos comprados/);
   assert.equal(/Solo Egresos/.test(markup),false,'la pestaña de 391 excluidos se retiró');
 });
-test('el modal viejo de sincronizar a Menú no tiene por dónde abrirse',()=>{
-  // index.html todavía sabe escribir datos/precios desde ese modal. Se le quitó el botón que lo
-  // abría y la función que lo abría quedó tapiada; si alguna de las dos cosas se deshace, la
-  // publicación vuelve por la puerta de atrás.
-  const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  assert.equal(/onclick="abrirSyncMenuModal\(\)"/.test(html),false,'volvió el botón que abre el modal');
-  const src=fs.readFileSync(require('node:path').join(__dirname,'../assets/ingredients.js'),'utf8');
-  assert.match(src,/abrirSyncMenuModal=function/,'la función de index.html sigue tapiada desde aquí');
-  assert.match(src,/confirmarSyncMenu=\(\)=>\{status\(/,'confirmar ya no publica');
+test('Egresos no tiene ningún camino para escribir datos/precios',()=>{
+  // FORX dejó de leer de aquí. El código que publicaba se retiró; si vuelve, vuelve también el
+  // riesgo de que un precio de Egresos pise el costeo de otra aplicación.
+  const p=require('node:path');
+  const todo=fs.readFileSync(p.join(__dirname,'../index.html'),'utf8')+fs.readdirSync(p.join(__dirname,'../assets')).filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync(p.join(__dirname,'../assets',f),'utf8')).join('');
+  assert.equal(/fb(Set|UpdateDoc|CreateDoc)\(\s*["'`]datos/.test(todo),false);
+  assert.equal(/escribirPrecios|confirmarSyncMenu|abrirSyncMenuModal/.test(todo),false);
 });
 
 test('la consulta agrupa por el proveedor oficial y explica por qué un proveedor sale vacío',()=>{
@@ -353,7 +350,7 @@ test('exportar: en el Excel el RFC, SKU, folio y UUID son celdas de texto',()=>{
 test('scripts compilan y el HTML carga el flujo nuevo sin modificar reglas de acceso',()=>{
   for(const file of ['ingredients-core.js','ingredients-store.js','ingredients.js'])new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'../assets',file),'utf8'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  assert(html.includes('ingredients.js?v=20261231-traerxml1'));assert(html.includes('window.CicsaCatalog.saveEditor'));assert(html.includes('fecha:primerGasto?.fecha||""'));
+  assert(html.includes('ingredients.js?v=20270101-limpieza1'));assert(html.includes('window.CicsaCatalog.saveEditor'));
   for(const file of ['ingredients.css','ingredients-core.js','ingredients-store.js','ingredients.js']){
     const content=fs.readFileSync(require('node:path').join(__dirname,'../assets',file));
     const hash='sha384-'+require('node:crypto').createHash('sha384').update(content).digest('base64');
@@ -371,7 +368,7 @@ function integration(m){
     fbListCollection:async()=>[],esc:x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
     rfcPropio:()=> 'EMPRESA123',unidadDesdeClaveSAT:x=>x,document:{getElementById:element,addEventListener(){}},crypto:require('node:crypto').webcrypto,
     TextEncoder,structuredClone,setTimeout:()=>1,clearTimeout(){},addEventListener(){},console};
-  for(const name of ['cargarCatalogo','fbUpdateDoc','fbCreateDoc','abrirEditorProducto','guardarCfdisEnStore','renderCatalogoProductos','setCatProdFiltro','abrirSyncMenuModal','confirmarSyncMenu','cambiarEstadoRapido','actualizarCalculoPorcion','closeProductoModal'])context[name]=()=>{};
+  for(const name of ['abrirEditorProducto','guardarCfdisEnStore','closeProductoModal'])context[name]=()=>{};
   context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../assets/ingredients.js'),'utf8'),context);
   const click=async(action,id,extra={})=>{const b={dataset:{action,id,...extra},disabled:false};await element('page-catalogo-productos').listeners.click({target:{closest:()=>b}});return b;};
   const input=value=>element('page-catalogo-productos').listeners.input({target:{id:'ingManualSearch',value}});

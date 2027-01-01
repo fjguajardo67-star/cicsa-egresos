@@ -187,11 +187,6 @@ body.snav-min .week-badge { padding:7px 4px; font-size:10px; }
         border-top-color:transparent; border-radius:50%;
         animation:spin .7s linear infinite; margin-right:7px; vertical-align:middle; }
 @keyframes spin { to { transform:rotate(360deg); } }
-.extracted-box {
-  background: var(--claro); border-radius:10px; padding:16px;
-  border:1.5px solid var(--border); margin-top:14px;
-}
-.extracted-row { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
 /* Scroll horizontal SIEMPRE visible: en macOS/Safari la barra se oculta y las tablas anchas
    (Productos, Pagos) parecían cortadas a la derecha sin pista de que se puede deslizar. */
 .tbl-wrap { overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--vm) transparent; }
@@ -243,19 +238,13 @@ tr:hover td { background:var(--claro); }
 .bcard-nums { display:flex; justify-content:space-between; font-size:12px; }
 .bcard-gastado { font-weight:700; color:var(--vd); font-family:'JetBrains Mono',monospace; }
 .bcard-presup  { color:var(--txt2); font-family:'JetBrains Mono',monospace; }
-.bcard-input-wrap { margin-top:8px; }
 .bcard-input { width:calc(100% - 50px); max-width:calc(100% - 50px); min-width:0; padding:5px 8px; border:1.5px solid var(--border); border-radius:6px; font-size:13px; font-family:"JetBrains Mono",monospace; }
-
-
 
 
 .bcard-input:focus { outline:none; border-color:var(--vm); }
 /* Sin flechitas de spinner — subían el valor por accidente (ej. dejaban un "2" pegado). */
 .bcard-input::-webkit-outer-spin-button, .bcard-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .bcard-input { -moz-appearance:textfield; appearance:textfield; }
-.bcard-save { padding:5px 10px; background:var(--vd); color:white; border:none;
-              border-radius:6px; font-size:11px; font-weight:600; cursor:pointer;
-              white-space:nowrap; }
 .summary-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
 .scard {
   background:white; border-radius:10px; padding:18px;
@@ -267,7 +256,6 @@ tr:hover td { background:var(--claro); }
 .scard-sub { font-size:11px; color:var(--txt2); margin-top:4px; }
 .scard.alert { border-color:#FECACA; background:var(--red-bg); }
 .scard.alert .scard-val { color:var(--red); }
-.chart-wrap { margin-top:10px; }
 .chart-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
 .chart-label { width:160px; font-size:12px; color:var(--txt2); text-align:right;
                white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
@@ -296,10 +284,8 @@ tr:hover td { background:var(--claro); }
 .week-item.active { background:var(--vd); color:white; border-color:var(--vd); }
 .week-item.active span { color:var(--do); }
 .hint { font-size:12px; color:#888; margin-top:6px; }
-.section-sep { height:1px; background:var(--border); margin:20px 0; }
 .empty-state { text-align:center; padding:40px 20px; color:var(--txt2); }
 .empty-state .ei { font-size:48px; margin-bottom:12px; }
-.tag-otro { background:#FFF3E0; color:#E65100; }
 .api-bar { display:flex; align-items:center; gap:10px; padding:9px 16px;
            border-radius:8px; font-size:13px; margin-bottom:16px; }
 .api-bar.ok  { background:var(--claro); color:var(--vd); border:1px solid var(--border); }
@@ -316,8 +302,6 @@ tr:hover td { background:var(--claro); }
 .split-row { display:grid; grid-template-columns:1fr 180px 40px; gap:10px;
   align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
 .split-row:last-child { border-bottom:none; }
-.split-cat { font-size:13px; font-weight:600; color:var(--vd); }
-.split-desc { font-size:12px; color:var(--txt2); margin-top:2px; }
 .split-amount { font-family:'JetBrains Mono',monospace; font-weight:700;
   color:var(--vm); font-size:14px; text-align:right; }
 .split-amount input { width:100%; padding:6px 10px; border:1.5px solid var(--border);
@@ -336,8 +320,6 @@ tr:hover td { background:var(--claro); }
   margin-top:8px; transition:.15s; font-family:'DM Sans',sans-serif; }
 .split-add-btn:hover { border-color:var(--vm); color:var(--vm); background:var(--claro); }
 .pago-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
-.pago-efectivo    { background:#E8F5E9; color:#2E7D32; }
-.pago-transferencia { background:#E3F2FD; color:#1565C0; }
 .pago-credito-ok  { background:#F3E5F5; color:#6A1B9A; }
 .pago-credito-pend { background:#FFF3E0; color:#E65100; }
 .pago-credito-venc { background:#FFEBEE; color:#C62828; }
@@ -359,7 +341,6 @@ tr:hover td { background:var(--claro); }
 .filter-btn:hover:not(.active) { border-color:var(--vm); color:var(--vm); }
 .vence-hoy   { background:#FFEBEE !important; }
 .vence-semana { background:#FFF8E1 !important; }
-.upload-comp { display:none; margin-top:8px; }
 .comp-thumb { width:40px; height:40px; border-radius:6px; border:1.5px solid var(--border);
   object-fit:cover; cursor:pointer; }
 .dup-warning {
@@ -381,12 +362,6 @@ tr:hover td { background:var(--claro); }
 .thumb-wrap:hover .thumb-hover-overlay { background:rgba(45,94,30,.3) !important; }
 .thumb-wrap:hover .thumb-hover-overlay span { opacity:1 !important; }
 
-.menu-sync-status {
-  margin-top:14px; padding:10px 14px; border-radius:8px; font-size:13px; display:none;
-}
-.menu-sync-status.ok  { background:var(--claro); color:var(--vd); border-left:4px solid var(--vm); }
-.menu-sync-status.err { background:var(--red-bg); color:var(--red); border-left:4px solid var(--red); }
-.menu-sync-status.loading { background:#EEF2FF; color:#3730A3; border-left:4px solid #6366F1; }
 
 /* ── Login Screen ─────────────────────────────────────────────────── */
 #loginScreen {
@@ -630,14 +605,14 @@ body.snav-min .side-theme span { display:none; }
 :root[data-theme="dark"] #page-resumen #rsAvisoSemana .go { color:var(--dk-gold) !important; }
 :root[data-theme="dark"] #buildBadge { background:var(--dk-surface2); border-color:var(--dk-border); color:var(--dk-ink2); }
 </style>
-<link rel="stylesheet" href="assets/workspace.css?v=20260926-palette2">
+<link rel="stylesheet" href="assets/workspace.css?v=20270101-limpieza1">
 <link rel="stylesheet" href="assets/budget-dark.css?v=20261210-juntas1">
 <link rel="stylesheet" href="assets/expense-classification.css?v=20260926-congelados1">
 <script src="assets/expense-classification.js?v=20270101-xml1" integrity="sha384-0nmyAP5KK0rvEkuxDT+3GSm3yK2EQdTJB36aw5FH3IksCOtZscLpfjK9gqsrJdCm" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ingredients.css?v=20261127-ux1" integrity="sha384-Y/odxn6zy36nyOww/JgS834A9JZEYkrF2qhvJC1FVFTz9VJf2zwEh+uFMkxk//K6" crossorigin="anonymous">
+<link rel="stylesheet" href="assets/ingredients.css?v=20270101-limpieza1" integrity="sha384-S/lkgT6wM9Z/BFU41aTbAeP8AeyOLVkKM07nyAFcbnWUh7H2mbaPYid2y4K0dLw/" crossorigin="anonymous">
 <script src="assets/ingredients-core.js?v=20261202-exportar1" integrity="sha384-7XsmhmQXJh1o99Shpr+lOTm4jeuPJZsiZmXMGkT9WkuQTSBlRNKMPg2cmYin98Fx" crossorigin="anonymous"></script>
 <script src="assets/ingredients-store.js?v=20261014-historial3" integrity="sha384-GOsOADZDUnrxXP8/Kx0Za73SvCsOzy5i7BWUJoWK6eGgAFZh5iPcVC+XstyFv+gM" crossorigin="anonymous"></script>
-<script src="assets/ingredients.js?v=20261231-traerxml1" integrity="sha384-lq++TSHlVI2fZpWSg7PyLaARt1hbRevER8Fvcnmv9xILmG70x2nbyANErrNhfrSN" crossorigin="anonymous" defer></script>
+<script src="assets/ingredients.js?v=20270101-limpieza1" integrity="sha384-hdaNuKptRuwOU8DfC7HIdmJUl+3AYBd5hXdB+kjBR6pYFszkndYd2cVx/KlHxVHb" crossorigin="anonymous" defer></script>
 <script src="assets/workspace.js?v=20260926-palette2" integrity="sha384-utxWq7sfWaHcdhDZ1l40ybYR/aaKZVKvELLmcM0g9VEMnazYIosqYmkVmUwVVVSB" defer></script>
 </head>
 <body>
@@ -802,7 +777,6 @@ body.snav-min .side-theme span { display:none; }
     <button onclick="enviarChat()" title="Enviar">➤</button>
   </div>
 </div>
-
 
 
 <!-- BARRITA MÓVIL (hamburguesa) -->
@@ -1249,14 +1223,13 @@ body.snav-min .side-theme span { display:none; }
         </select>
       </div>
       <div class="field">
-        <label>Filtrar remitentes (opcional, separados por coma)</label>
-        <input id="gmailSenders" type="text" placeholder="ej: pollo@bal.com, sams@walmart.com — vacío = todos">
+        <label for="gmailSenders">Mostrar solo estos remitentes (opcional, separados por coma)</label>
+        <input id="gmailSenders" type="text" oninput="renderGmailInbox()" placeholder="ej: pollo@bal.com, sams@walmart.com — vacío = todos">
       </div>
     </div>
     <div class="btn-row">
       <button class="btn btn-green" id="btnGmailFetch" onclick="fetchGmail()">📥 Revisar Gmail ahora</button>
       <button class="btn btn-light" id="btnGmailRenovar" onclick="renovarGmail()">🔄 Renovar autorización Gmail</button>
-      <button class="btn btn-light" onclick="resetGmailSeen()" title="Vuelve a listar el rango completo, incluidas las ya capturadas, para re-procesarlas con IA (Leer igual). No borra nada.">📥 Volver a listar todas</button>
     </div>
     <div class="status" id="gmailStatus"></div>
   </div>
@@ -1535,17 +1508,8 @@ body.snav-min .side-theme span { display:none; }
       <div style="max-width:340px;margin-top:8px"><div class="field"><label>RFC de tu empresa</label><input type="text" id="satRfcPropio" placeholder="Ej. CIC190426SD4" oninput="onRfcPropioChange()" style="text-transform:uppercase"><div style="font-size:11px;color:var(--txt2);margin-top:4px">Excluye las facturas que <strong>tú emites</strong> (son ingresos, no gastos).</div></div></div>
     </details>
     <details class="mas-herr" style="margin-top:6px">
-      <summary>🧰 Más herramientas: precios desde los CFDI y nómina timbrada</summary>
+      <summary>🧰 Más herramientas: nómina timbrada</summary>
       <div style="margin-top:4px">
-      <div style="border-top:1.5px solid var(--border);margin-top:12px;padding-top:12px">
-        <div style="font-size:13px;font-weight:700;color:var(--vd);margin-bottom:4px">💲 Precios desde los CFDI · Sin IA</div>
-        <div style="font-size:12px;color:var(--txt2);margin-bottom:10px">Cada renglón del CFDI trae su <strong>valor unitario exacto</strong> — es dato fiscal, no una lectura que se pueda equivocar. Aquí se compara contra el catálogo: lo que ya se sabe identificar se actualiza con un clic, y lo que no, queda como lista de trabajo.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="btn btn-green" style="padding:8px 12px" onclick="analizarPreciosCfdi()">💲 Revisar precios de los CFDI guardados</button>
-          <button class="btn btn-gold" id="btnAplicarPreciosCfdi" style="padding:8px 12px;display:none" onclick="aplicarPreciosCfdiAlCatalogo()">✅ Actualizar catálogo</button>
-        </div>
-        <div id="cfdiPreciosBody" style="margin-top:10px"></div>
-      </div>
       <div style="border-top:1.5px solid var(--border);margin-top:12px;padding-top:12px">
         <div style="font-size:13px;font-weight:700;color:var(--vd);margin-bottom:4px">👷 Nómina timbrada · Sin IA</div>
         <div style="font-size:12px;color:var(--txt2);margin-bottom:10px">
@@ -1622,52 +1586,8 @@ body.snav-min .side-theme span { display:none; }
 </div>
 
 <!-- ═══════════════ PAGE: CATÁLOGO DE PRODUCTOS (Fase 1) ═══════════════ -->
-<div class="container page" id="page-catalogo-productos">
-  <div class="card">
-    <div class="card-title">📦 Catálogo de Productos Comerciales</div>
-    <p style="font-size:13px;color:var(--txt2);margin-bottom:18px">
-      Banco histórico de productos vistos en facturas. Los nuevos llegan como <strong>pendiente</strong> — clasifícalos
-      (presentación, contenido, unidad base) antes de que se puedan usar para costeo. Los ✅ Validados se pueden
-      sincronizar en bloque a CICSA Menú con el botón de abajo.
-    </p>
-    <div class="btn-row" style="margin-bottom:14px">
-      <button class="btn btn-light" onclick="renderCatalogoProductos(true)">🔄 Actualizar</button>
-      <button class="btn btn-green" onclick="abrirEditorProducto(null)">➕ Agregar manualmente</button>
-      <button class="btn btn-light" onclick="abrirRevisionAlias()" title="Encuentra aliases que parecen de otro producto (fusiones erróneas del match difuso viejo) y los quita con un clic">🧹 Revisar alias</button>
-    </div>
-    <div class="status" id="catProdStatus"></div>
-    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
-      <input type="text" id="catProdBuscar" placeholder="Buscar por nombre o alias…" oninput="renderCatalogoProductos()"
-        style="flex:1;min-width:220px;padding:9px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit">
-      <select id="catProdProveedor" onchange="renderCatalogoProductos()" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit">
-        <option value="">Todos los proveedores</option>
-      </select>
-    </div>
-    <div class="btn-row" style="margin-bottom:16px">
-      <button class="filter-btn active" data-estado="todos" onclick="setCatProdFiltro('todos',this)">Todos</button>
-      <button class="filter-btn" data-estado="pendiente" onclick="setCatProdFiltro('pendiente',this)">⏳ Pendiente</button>
-      <button class="filter-btn" data-estado="validado" onclick="setCatProdFiltro('validado',this)">✅ Validado</button>
-      <button class="filter-btn" data-estado="ignorado" onclick="setCatProdFiltro('ignorado',this)">🚫 Ignorado</button>
-      <button class="btn btn-light" style="margin-left:auto;padding:6px 14px;font-size:12.5px" onclick="abrirFaltantes()">🔗 Faltantes de Menú</button>
-    </div>
-    <div id="catProdRevaluar" style="display:none;padding:10px 14px;background:#FFF8E1;border-radius:8px;font-size:12px;color:var(--txt);margin-bottom:14px;border-left:4px solid var(--do);line-height:1.5"></div>
-    <div id="catProdDupBanner" style="display:none;padding:10px 14px;background:#FFF3E0;border-radius:8px;font-size:12px;color:#E65100;margin-bottom:14px;border-left:4px solid #E65100;cursor:pointer" onclick="setCatProdFiltro('duplicados')" title="Ver solo los posibles duplicados"></div>
-    <div class="tbl-wrap">
-      <table>
-        <colgroup>
-          <col style="width:23%"><col style="width:13%"><col style="width:11%"><col style="width:11%">
-          <col style="width:8%"><col style="width:10%"><col style="width:12%"><col style="width:12%">
-        </colgroup>
-        <thead><tr>
-          <th>Producto</th><th>Proveedor</th><th>Presentación</th><th style="text-align:right">Precio / unidad</th>
-          <th>Unidad base</th><th>Estado</th><th>Última factura</th><th>Acciones</th>
-        </tr></thead>
-        <tbody id="catProdBody"></tbody>
-      </table>
-    </div>
-    <div class="empty-state" id="catProdEmpty" style="display:none"><div class="ei">📦</div><p>No hay productos con este filtro.</p></div>
-  </div>
-</div>
+<!-- Lo pinta assets/ingredients.js al abrir la pestaña. -->
+<div class="container page" id="page-catalogo-productos"></div>
 
 <!-- MODAL: REVISAR ALIAS SOSPECHOSOS -->
 <div class="modal-overlay" id="editPartidasModal">
@@ -1696,16 +1616,6 @@ body.snav-min .side-theme span { display:none; }
   </div>
 </div>
 
-<div class="modal-overlay" id="aliasReviewModal">
-  <div class="modal" style="max-width:680px">
-    <h3>🧹 Revisar alias sospechosos</h3>
-    <p style="font-size:13px;color:var(--txt2);margin:4px 0 16px">Estos aliases parecen ser de <strong>otro producto</strong> (fusiones erróneas del emparejado difuso viejo). Quitar un alias hace que, la próxima vez que leas esa factura, ese producto se registre por sí solo. <strong>Revisa cada uno</strong> — quita solo los que de verdad no correspondan.</p>
-    <div id="aliasReviewList"></div>
-    <div class="btn-row" style="margin-top:16px">
-      <button class="btn btn-light" onclick="cerrarRevisionAlias()">Cerrar</button>
-    </div>
-  </div>
-</div>
 
 <!-- MODAL: EDITAR PRODUCTO COMERCIAL -->
 <div class="modal-overlay" id="productoModal">
@@ -1838,50 +1748,13 @@ body.snav-min .side-theme span { display:none; }
     <div class="btn-row">
       <button class="btn btn-green" onclick="guardarProducto()">💾 Guardar</button>
       <button class="btn btn-light" onclick="guardarProducto('ignorado')">🚫 Omitir este producto</button>
-      <button class="btn btn-red" id="pcBtnEliminar" style="display:none" onclick="eliminarProducto(document.getElementById('pcId').value)">🗑️ Eliminar</button>
       <button class="btn btn-light" onclick="closeProductoModal()">Cancelar</button>
     </div>
   </div>
 </div>
 
 <!-- MODAL: SINCRONIZAR VALIDADOS A MENÚ (Fase 2 del Catálogo) -->
-<div class="modal-overlay" id="faltantesModal">
-  <div class="modal" style="max-width:900px">
-    <h3>🔗 Faltantes de Menú</h3>
-    <p style="font-size:12.5px;color:var(--txt2);margin:-6px 0 14px;line-height:1.55">
-      Sube el CSV que exporta Menú con los ingredientes que se quedaron sin precio. Muchos ya
-      tienen precio en el catálogo <strong>con otro nombre</strong> —«Aceite» existe como «Aceite
-      vegetal»— y eso se arregla agregando el sinónimo, sin capturar ningún precio nuevo.
-    </p>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-      <input type="file" id="faltantesFile" accept=".csv,text/csv" onchange="cargarFaltantesCsv(this)"
-        style="font-size:13px;font-family:inherit">
-      <span id="faltantesArchivo" style="font-size:12px;color:var(--txt2)"></span>
-    </div>
-    <div id="faltantesResumen" style="display:none;margin-bottom:14px"></div>
-    <div id="faltantesBody" style="max-height:50vh;overflow-y:auto"></div>
-    <div class="status" id="faltantesStatus" style="margin-top:10px"></div>
-    <div class="btn-row" style="margin-top:16px">
-      <button class="btn btn-light" onclick="closeFaltantesModal()">Cerrar</button>
-    </div>
-  </div>
-</div>
 
-<div class="modal-overlay" id="syncMenuModal">
-  <div class="modal" style="max-width:720px">
-    <h3>🍽️ Sincronizar validados a Menú</h3>
-    <p style="font-size:12px;color:var(--txt2);margin:-6px 0 14px">
-      Cada producto se envía como precio por <strong>kg (o litro)</strong>, ya descontando su % de merma — CICSA Menú
-      no aplica ningún ajuste propio, así que este es el precio final que va a usar para costear recetas.
-    </p>
-    <div id="syncMenuBody" style="max-height:50vh;overflow-y:auto"></div>
-    <div class="status" id="syncMenuStatus" style="margin-top:10px"></div>
-    <div class="btn-row" style="margin-top:16px">
-      <button class="btn btn-gold" id="syncMenuBtnConfirmar" onclick="confirmarSyncMenu()">🍽️ Sincronizar seleccionados</button>
-      <button class="btn btn-light" onclick="closeSyncMenuModal()">Cerrar</button>
-    </div>
-  </div>
-</div>
 
 <!-- ═══════════════ PAGE: PAGOS ═══════════════ -->
 <div class="container page" id="page-pagos">
@@ -2144,7 +2017,6 @@ body.snav-min .side-theme span { display:none; }
 </div>
 
 
-
 <script src="assets/financial-access.js?v=20261201-periodicidad1" integrity="sha384-RKXNWElrrg3qzUnIsrGJMQVaeJnCamr/KjzygjvTPZLxqAw4xNswGJz9I0ubPJNo"></script>
 <script>
 (function(){var a=document.querySelector(".login-logo img"),b=document.querySelector("[data-logo-copy]");if(a&&b&&!b.getAttribute("src"))b.src=a.src;})();
@@ -2157,7 +2029,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2027-01-01-egresos-v69";
+const APP_BUILD = "2027-01-01-egresos-v70";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -2203,61 +2075,6 @@ const STORAGE_BUCKET = 'cicsa-egresos.firebasestorage.app';
 
 // Firebase de CICSA Menú (proyecto distinto a cicsa-egresos)
 
-// ── Migración de precios (hallazgo de seguridad P1, Opción A) ────────────────
-// `datos/precios` se mueve al proyecto de Egresos (cicsa-egresos), donde las reglas ya
-// exigen login, y Menú lo lee de aquí. Durante la transición se escribe en AMBOS lugares
-// (doble escritura) para que Menú no lea precios viejos mientras cambia su lectura; el
-// write al proyecto de Menú se retira cuando Menú confirme su read-switch.
-// Fuente de verdad = cicsa-egresos. Se lee de aquí, con auth (funciona antes y después de
-// que las reglas abran lectura pública de este documento).
-async function fetchMenuPrecios(){
-  const r = await fetch(FB_BASE + '/datos/precios?key=' + FB_KEY, { headers: await fbAuthHeader() });
-  if(r.status===404) return {};
-  if(!r.ok) throw new Error("No se pudieron leer los precios de FORX. No se publicó ningún cambio.");
-  const d = await r.json();
-  if(!d.fields?.json?.stringValue) throw new Error("El documento de precios no tiene un formato válido.");
-  return JSON.parse(d.fields.json.stringValue);
-}
-
-// Compat: entradas viejas se guardaron con el campo "unidad"; Menú lee "unidad_base". Al
-// reescribir el documento se normaliza TODO a unidad_base — así una sola sincronización
-// corrige el histórico completo y nada queda en el campo viejo (que costearía mal en Menú).
-function normalizarPreciosUnidadBase(map){
-  const out = {};
-  for(const [k,v] of Object.entries(map||{})){
-    if(v && typeof v === "object"){
-      const ub = v.unidad_base || v.unidad || "kg";
-      const { unidad, unidad_base, ...resto } = v;
-      out[k] = { ...resto, unidad_base: ub };
-    } else out[k] = v;
-  }
-  return out;
-}
-
-// Escribe el mapa de precios en datos/precios de ESTE proyecto, que es de donde los lee la
-// app de Menú — verificado en su código: fbGetPreciosEgresos() apunta a cicsa-egresos, no al
-// suyo. Por eso la regla de datos/{doc} conserva `allow read: if true`: Menú los consulta sin
-// sesión, y cerrarla como el resto rompería su costeo.
-//
-// Aquí había una segunda escritura al proyecto sistema-menu-cicsa, sin credencial ninguna. El
-// comentario decía que las reglas de ese proyecto "siguen abiertas": era falso. Exigen sesión
-// y una lista de correos, así que esa escritura venía siendo rechazada — y nadie lo notaba,
-// porque su resultado se descartaba con Promise.allSettled y sólo se miraba el primero.
-// No rompía nada: Menú dejó de leer de ahí hace tiempo. Era un resto de la transición.
-// (Tampoco tenía arreglo fácil: los tokens de Firebase van amarrados a un proyecto, así que
-// una sesión de Egresos no autentica contra el de Menú ni poniéndole la cabecera.)
-async function escribirPrecios(preciosActuales){
-  preciosActuales = normalizarPreciosUnidadBase(preciosActuales);
-  const body = JSON.stringify({ fields: {
-    json: { stringValue: JSON.stringify(preciosActuales) },
-    ts:   { stringValue: new Date().toISOString() }
-  }});
-  const r = await fetch(FB_BASE + '/datos/precios?key=' + FB_KEY, {
-    method: 'PATCH', headers: { 'Content-Type': 'application/json', ...(await fbAuthHeader()) }, body
-  });
-  if(!r || !r.ok) throw new Error("La publicación fue rechazada. Los cambios siguen pendientes.");
-  return true;
-}
 
 // Pedir el token es la llamada MÁS frágil de una lectura, no la menos: sale a la red de Google
 // justo cuando el token está por vencer. Aun así era la única sin reintento — fbListCollection
@@ -2280,12 +2097,6 @@ async function fbAuthHeader() {
 }
 
 // ── Colecciones reales de Firestore (Catálogo de Productos — Fase 1) ──────
-// A diferencia de estado/cicsa (un solo documento con todo el state serializado),
-// estas SÍ son colecciones normales: un documento por producto/proveedor, cada uno
-// guardado como {json: stringValue, ts: stringValue} — mismo patrón simple que el
-// resto de la app, pero evitando el problema de "un blob gigante que se reescribe
-// completo en cada guardado" para datos que se van a editar de uno en uno.
-const CATALOGO_COL = 'productos_comerciales';
 const PROVEEDORES_COL = 'proveedores';
 
 async function fbListCollection(col){
@@ -2340,22 +2151,6 @@ function _fbErrorLista(col, leidos, status, detalle){
   return `No se pudo leer "${col}" (${detalle}). No se muestra nada para no dar por buena una lista vacía.`;
 }
 
-async function fbCreateDoc(col, data){
-  try {
-    const headers = { 'Content-Type':'application/json', ...(await fbAuthHeader()) };
-    const r = await fetch(`${FB_BASE}/${col}?key=${FB_KEY}`, {
-      method:'POST', headers,
-      body: JSON.stringify({ fields: { json:{stringValue:JSON.stringify(data)}, ts:{stringValue:new Date().toISOString()} } })
-    });
-    if(!r.ok){
-      const pista = pistaFallo(r.status);
-      _anotarFallo(`crear en ${col}`, `el servidor respondió ${r.status}${pista?" — "+pista:""}`);
-      return null;
-    }
-    const d = await r.json();
-    return d.name ? d.name.split('/').pop() : null;
-  } catch(e){ _anotarFallo(`crear en ${col}`, e && e.message || "error de red"); return null; }
-}
 
 // Devuelven true/false. Antes no miraban r.ok y devolvían undefined pasara lo que pasara, así
 // que un 403 era indistinguible de un guardado correcto.
@@ -3123,19 +2918,6 @@ function marcarBorrado(id){
   state.tombstones.push({ id:String(id), ts:Date.now() });
 }
 
-// Firma de lo que se MUESTRA en pantalla. Sirve para saber si la fusión con la nube trajo algo
-// nuevo y hay que repintar, sin repintar cada minuto porque sí. Pura y probada.
-// ¿Hay algo que subir? Sólo si la nube no tiene ya exactamente esto. Sin remoto (primera vez,
-// o el fbGet falló) SIEMPRE se sube: ante la duda, escribir — perder una captura es peor que
-// una escritura de más.
-function hayQueSubir(remotoJson, localJson){
-  if(remotoJson == null) return true;
-  return remotoJson !== localJson;
-}
-function _firmaEstado(st){
-  try{ return JSON.stringify([st && st.weeks, st && st.budget, st && st.cajaSaldoInicial]); }
-  catch(_){ return ""; }
-}
 function _paginaActiva(){
   const el = document.querySelector(".page.active");
   return el ? String(el.id||"").replace(/^page-/, "") : "";
@@ -3416,18 +3198,21 @@ function mesesDelRango(ini, fin){
   return out;
 }
 
-// Une los movimientos del documento con los de un archivo, SIN duplicar.
-// Gana el documento: es la copia viva, y si un gasto se corrigió después de archivarlo, el bueno
-// es el de ahí. Lo que viene del archivo queda marcado para poder decirlo en pantalla.
-// Un movimiento sin id no se puede deduplicar, pero tampoco se pierde: deduplicar no puede
-// desaparecer nada.
-function unirConArchivo(movsDoc, movsArchivo){
-  const doc = (movsDoc||[]).filter(Boolean);
-  const vistos = new Set(doc.map(x=>x.id).filter(id=>id!=null).map(String));
-  const extra = (movsArchivo||[]).filter(Boolean)
-    .filter(x=> x.id == null || !vistos.has(String(x.id)))
-    .map(x=>({ ...x, _archivado:true }));
-  return doc.concat(extra);
+
+// Los meses del rango que ya se liberaron: sus gastos, cortes y retiros NO están en el documento,
+// así que ninguna consulta los suma. En el Balance es lo peor que puede callarse: lo facturado sí
+// sigue completo (sale de los CFDI) y la utilidad se vería inflada. null si no falta nada.
+function mesesSinMovimientos(ini, fin){
+  const rango = new Set(mesesDelRango(ini, fin));
+  const regs = ((typeof state === "object" && state && state.mesesLiberados) || []).filter(r=>r && rango.has(String(r.mes)));
+  if(!regs.length) return null;
+  const meses = [...new Set(regs.map(r=>String(r.mes)))].sort();
+  return { meses, n: regs.reduce((s,r)=>s+(Number(r.n)||0),0),
+           texto:`${meses.map(nombreMes).join(", ")}: ${regs.reduce((s,r)=>s+(Number(r.n)||0),0)} movimiento(s) ya se archivaron y NO están en estas cifras` };
+}
+function avisoMesesLiberados(ini, fin){
+  const f = mesesSinMovimientos(ini, fin);
+  return f ? `<div style="flex:1 1 100%;background:var(--red-bg);border:1.5px solid var(--red);border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:var(--txt)">📦 <strong>${esc(f.texto)}.</strong> Se consultan en <a href="#" onclick="abrirArchivoModal();return false" style="color:var(--vd);font-weight:600">Espacio y archivo</a>.</div>` : "";
 }
 
 // ¿Este archivo se puede leer? Interpretar a ciegas un formato desconocido es justo como entró
@@ -3439,15 +3224,6 @@ function archivoValido(a){
   return { ok:true, motivo:"" };
 }
 
-// Qué meses del rango están archivados y cuáles de esos ya se trajeron de la nube.
-function coberturaArchivo(ini, fin, mesesEnStorage, cargados){
-  const meses = mesesDelRango(ini, fin);
-  const enStorage = new Set(mesesEnStorage||[]);
-  const ya = cargados || {};
-  const archivados = meses.filter(m=>enStorage.has(m));
-  const cargadosOk = archivados.filter(m=>!!ya[m]);
-  return { meses, archivados, cargados:cargadosOk, porCargar: archivados.filter(m=>!ya[m]) };
-}
 
 function _urlArchivo(mes){
   const path = `${ARCHIVO_PREFIJO}/${mes}.json`;
@@ -3692,8 +3468,7 @@ async function previaLiberacion(mes){
   return { mes, resumen, estado, revision, enDoc: enDoc.length };
 }
 
-// EL BORRADO. Hoy ningún botón llega aquí: esta entrega es para revisar la pantalla de confirmación
-// antes de que exista el camino. Cuando exista, éste es el único.
+// EL BORRADO. El único camino hasta aquí es confirmarLiberar, que obliga a teclear el mes.
 // Entre quitar y guardar NO puede haber un await: es lo que hace que el borrado y su registro
 // lleguen al documento en la misma escritura y no pueda quedar uno sin el otro.
 async function liberarMes(mes){
@@ -4494,7 +4269,13 @@ function pintarSelectorPeriodoSP(containerId, onChange, opts){
     </div>`:""}
     ${corte?`<div style="flex:1 1 100%;background:#FFF8E1;border:1.5px solid var(--do);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--txt)">
       🚫 Ocultando lo anterior al <strong>${fmtDate(corte)}</strong>${(()=>{const c=contarAntesDelCorte(corte);return c.n?` — ${c.n} movimiento(s) por ${fmt(c.monto)} fuera de las consultas`:"";})()}. No se borró nada.
-    </div>`:""}`;
+    </div>`:""}
+    ${opts && opts.sinCorte ? "" : `<div id="${containerId}_arch" style="flex:1 1 100%"></div>`}`;
+  _pintarAvisoArchivo(containerId);
+}
+function _pintarAvisoArchivo(containerId){
+  const el=document.getElementById(containerId+"_arch"), r=periodoSPRango();
+  if(el) el.innerHTML=avisoMesesLiberados(r.ini, r.fin);
 }
 function onCambioPeriodoSP(containerId, onChange){
   const modo=document.getElementById(containerId+"_modo")?.value||"semana";
@@ -4512,6 +4293,7 @@ function onCambioPeriodoSP(containerId, onChange){
     const weekId=document.getElementById(containerId+"_week")?.value||state.activeWeek;
     setPeriodoSP({modo:"semana", weekId});
   }
+  _pintarAvisoArchivo(containerId);
   if(typeof window[onChange]==="function") window[onChange]();
 }
 // Nombre legible de un rango arbitrario ini..fin (YYYY-MM-DD) — ej. "13 al 19 jul 2026".
@@ -4701,8 +4483,19 @@ try{ if(localStorage.getItem("cicsa_sidebar_min")==="1"){ document.body.classLis
 // ═══════════════════════════════════════════════════════════════════════════
 // FORMAT HELPERS
 // ═══════════════════════════════════════════════════════════════════════════
-function fmt(n){ return "$"+Number(n).toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2}); }
-function fmtDate(s){ if(!s)return""; const d=new Date(s+"T12:00:00"); return d.toLocaleDateString("es-MX",{day:"2-digit",month:"short",year:"numeric"}); }
+// El formateador se crea UNA vez. Con toLocaleString se armaba uno nuevo por celda, y era lo que
+// más tardaba al abrir un año completo en Gastos, Presupuesto o Auditoría.
+function fmt(n){
+  const f = fmt.f || (fmt.f = new Intl.NumberFormat("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2}));
+  return "$"+f.format(Number(n));
+}
+function fmtDate(s){
+  if(!s) return "";
+  const d = new Date(s+"T12:00:00");
+  if(isNaN(d)) return "Invalid Date";
+  const f = fmtDate.f || (fmtDate.f = new Intl.DateTimeFormat("es-MX",{day:"2-digit",month:"short",year:"numeric"}));
+  return f.format(d);
+}
 // Escapa texto para meterlo en innerHTML. Obligatorio para todo texto de origen EXTERNO
 // (asuntos/remitentes/nombres de archivo de correos): un correo malicioso no debe poder
 // inyectar HTML/JS en la página.
@@ -4758,9 +4551,6 @@ async function checkServer(){
 let capturedFile=null, capturedDataURL=null, capturedB64=null;
 // Cada documento tiene su contexto: una lectura anterior nunca debe modificar el siguiente.
 let _capturaRevision=0;
-// Productos que /leer-gasto-full ya devolvió junto con el encabezado. Se guardan aquí para que
-// al guardar el gasto NO se vuelva a mandar la imagen a Claude solo por los productos.
-let _productosPreleidos=null;
 // La IA no siempre saca la fecha del documento. Cuando no la saca se pone la de HOY, que se ve
 // perfectamente normal en el formulario — y el gasto acaba en la semana equivocada sin que nadie
 // lo note. Esta bandera recuerda que la fecha NO salió del documento, para poder avisarlo.
@@ -4848,7 +4638,7 @@ dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("drag");if
 // Reescala una foto a un lado largo máximo y la re-codifica JPEG. Una foto de celular sale de
 // 3–8 MB; una factura se lee perfecto a ~1100px. Bajarla aquí recorta los tokens de Claude (la
 // imagen es el costo dominante), el peso en Firebase Storage y la memoria en RAM — de un solo
-// golpe, porque TODO lo de aguas abajo (leer-gasto, leer-productos, división, respaldo) usa esta
+// golpe, porque TODO lo de aguas abajo (lectura, división, respaldo) usa esta
 // versión ya reducida. Los PDF NO pasan por aquí: se mandan nativos a Claude.
 const IMG_MAX_LADO = 1100, IMG_JPEG_Q = 0.7;
 function _leerArchivoDataURL(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=rej; r.readAsDataURL(file); }); }
@@ -4887,7 +4677,6 @@ async function handleFile(file){
   limpiarCaptura();
   const revision=_capturaRevision;
   capturedFile=file;
-  _productosPreleidos=null;
   aplicarFormaPagoDeCfdi(null);
   _cfdiGmail=null;          // archivo suelto: no hay CFDI del correo que mande sobre la fecha
   _xmlGmail="";
@@ -4988,16 +4777,12 @@ async function leerDocumento(){
       capturedB64=b64;
     }
     const mimeToSend=capturedFile?.type||"image/jpeg";
-    _productosPreleidos=null;
-    // Una sola llamada: encabezado (para el formulario) + productos (para el catálogo). Si el
-    // servidor viejo aún no tiene /leer-gasto-full, cae al /leer-gasto de siempre.
-    let resp=await fetch(SERVER+"/leer-gasto-full",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image_base64:capturedB64,mime_type:mimeToSend,categorias:categoriasCaptura()})});
+    // Una sola llamada: encabezado (para el formulario) + productos (para clasificar y dividir).
+    const resp=await fetch(SERVER+"/leer-gasto-full",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image_base64:capturedB64,mime_type:mimeToSend,categorias:categoriasCaptura()})});
     if(revision!==_capturaRevision) return;
-    if(resp.status===404) resp=await fetch(SERVER+"/leer-gasto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image_base64:capturedB64,mime_type:mimeToSend,categorias:categoriasCaptura()})});
     const data=await resp.json();
     if(revision!==_capturaRevision) return;
     if(!resp.ok) throw new Error(data.error||"Error desconocido");
-    if(Array.isArray(data.productos)) _productosPreleidos=data.productos;   // se usan al guardar
     _esComplementoIA = !!data.es_complemento_pago;
     // Si el correo traía el CFDI en XML, sus datos GANAN sobre los de la IA: son los timbrados.
     const _cap = datosDeCaptura(_cfdiGmail, data);
@@ -5051,56 +4836,7 @@ function checkFormaPagoManual(){
 // ═══════════════════════════════════════════════════════════════════════════
 // SAVE EXPENSE
 // ═══════════════════════════════════════════════════════════════════════════
-// Deduplica productos de /leer-productos por nombre cuando coincide el precio unitario
-// (una factura con dos entregas del mismo producto al mismo precio debe quedar como 1 fila).
-function dedupeProductos(productos){
-  const vistos = new Map();
-  (productos||[]).forEach(p=>{
-    const nombre = (p.nombre||"").trim();
-    if(!nombre) return;
-    const precio = parseFloat(p.precio_unitario)||0;
-    const key = nombre.toLowerCase()+"|"+precio.toFixed(2)+"|"+(p.unidad||"");
-    // cantidad e importe los devuelve /leer-productos y aquí se tiraban: el objeto salía con
-    // seis campos. Por eso TODA compra leída de una factura por IA quedaba sin con qué calcular
-    // su gasto, y reprocesar los CFDI no la arreglaba, porque una factura leída no es un CFDI.
-    // Al fundir dos entregas del mismo producto al mismo precio se SUMAN: la fila representa
-    // las dos. El precio unitario no se suma, es el mismo —por eso caen en la misma fila—.
-    const cantidad = parseFloat(p.cantidad)||0, importe = parseFloat(p.importe)||0;
-    const previo = vistos.get(key);
-    if(previo){ previo.cantidad += cantidad; previo.importe += importe; return; }
-    vistos.set(key, { nombre, precio, unidad: p.unidad||"", categoria:p.categoria||"", cantidad, importe,
-      ...(p.tipo_alimento?{tipo_alimento:p.tipo_alimento}:{}),...(p.codigo_proveedor?{codigo_proveedor:p.codigo_proveedor}:{}) });
-  });
-  return [...vistos.values()];
-}
 
-// gastoId -> Promise<Array|null> mientras /leer-productos sigue en curso para ese gasto.
-// Se consulta para esperar a que la IA responda en vez de caer al fallback agrupado por una
-// simple condición de carrera.
-const _productosEnProceso = new Map();
-
-// Desglosa los productos INDIVIDUALES de la factura vía IA (con su precio unitario, no el
-// importe de la partida agrupada) mientras la imagen todavía está en memoria, y guarda solo
-// el texto resultante en el/los gasto(s) (nunca la imagen) para que "Sincronizar a Menú" los
-// use después sin volver a necesitar el respaldo. gastoIds puede ser un id o un array de ids
-// (una factura dividida por categoría genera varios gastos que comparten la misma imagen).
-async function pedirProductosConReintento(b64, mimeType){
-  for(let intento=1; intento<=2; intento++){
-    try{
-      const r = await fetch(SERVER+"/leer-productos", {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({image_base64:b64, mime_type:mimeType, categorias:catsActuales()})
-      });
-      const data = await r.json().catch(()=>({}));
-      if(!r.ok) throw new Error(data.error || `El servidor respondió ${r.status}`);
-      return data;
-    }catch(e){
-      if(intento===2) throw e;
-      console.warn("leer-productos falló, reintentando…", e);
-      await new Promise(res=>setTimeout(res,1500));
-    }
-  }
-}
 
 // ── Catálogo de Productos — Fase 1: matching + cola de pendientes ─────────
 // Cache en memoria de la colección; se recarga bajo demanda (abrir la vista, o antes
@@ -5110,182 +4846,6 @@ let _catalogoProductos = [];
 let _catalogoProveedores = [];
 let _catalogoCargado = false;
 
-async function cargarCatalogo(forzar){
-  if(_catalogoCargado && !forzar) return;
-  const [productos, proveedores] = await Promise.all([
-    fbListCollection(CATALOGO_COL),
-    fbListCollection(PROVEEDORES_COL)
-  ]);
-  _catalogoProductos = productos.filter(p=>!p._internal && p.id!=="_forx_sync");
-  _catalogoProveedores = proveedores;
-  _catalogoCargado = true;
-}
-
-async function asegurarProveedor(nombre){
-  if(!nombre) return;
-  const existe = _catalogoProveedores.some(p=>normalizarParaComparar(p.nombre)===normalizarParaComparar(nombre));
-  if(existe) return;
-  const id = await fbCreateDoc(PROVEEDORES_COL, { nombre });
-  if(id) _catalogoProveedores.push({ id, nombre });
-}
-
-// Compara cada producto desglosado de una factura contra el catálogo. Si hay match
-// (por alias o nombre normalizado), actualiza precio/fecha/factura del producto existente.
-// Si no hay match, crea uno nuevo con estado "pendiente" — nunca se usa para costeo ni
-// se sincroniza a Menú hasta que alguien lo valide manualmente en la vista de Catálogo.
-async function sincronizarConCatalogo(productos, proveedorNombre, facturaId, contexto={}){
-  if(window.CicsaCatalog) return window.CicsaCatalog.ingest(productos, proveedorNombre, facturaId, contexto);
-  if(!productos || !productos.length) return { nuevos:0, actualizados:0 };
-  let nuevos = 0, actualizados = 0;
-  const ignorados = [];   // hacen match pero estan en la papelera: se actualizan y siguen ocultos
-  const detalle = [];     // a dónde fue cada renglón: nuevo, actualizó «X», o absorbido por alias
-  try {
-    await cargarCatalogo();
-    if(proveedorNombre) await asegurarProveedor(proveedorNombre);
-    const fecha = contexto.fecha || "";
-    for(const p of productos){
-      const nombre = (p.nombre||"").trim();
-      if(!nombre) continue;
-      // SOLO coincidencia EXACTA (nombre normalizado o alias). Antes había además un match
-      // DIFUSO (posibleMismoIngrediente) que fusionaba productos distintos por compartir una
-      // palabra — ej. "Queso americano" se tragaba dentro de "Queso crema procesado" y nunca
-      // aparecía como producto propio. Los parecidos NO se fusionan solos: se crean como
-      // producto nuevo y la vista de Catálogo los marca "⚠ ¿es lo mismo?" para que TÚ decidas
-      // fusionarlos a mano si de verdad lo son.
-      // Se registra CÓMO hizo match cada renglón (nombre exacto o alias): es la única forma
-      // de ver desde fuera cuando un alias absorbe un ingrediente ("Zanahoria" cayendo dentro
-      // de la mezcla congelada) en lugar de crear su producto.
-      let match = null, viaAlias = false;
-      for(const c of _catalogoProductos){
-        if(normalizarParaComparar(c.nombre_normalizado||c.nombre_comercial)===normalizarParaComparar(nombre)){ match=c; viaAlias=false; break; }
-        if((c.alias_factura||[]).some(a=>normalizarParaComparar(a)===normalizarParaComparar(nombre))){ match=c; viaAlias=true; break; }
-      }
-      if(match){
-        match.precio_actual = p.precio;
-        match.fecha_precio = fecha;
-        if(facturaId) match.factura_origen = facturaId;
-        // El proveedor debe corresponder AL PRECIO que se guarda: precio_actual, fecha_precio,
-        // factura_origen y proveedor salen todos de la MISMA factura. Antes el nombre solo se
-        // llenaba si estaba vacío, así que un producto visto primero con otro proveedor
-        // conservaba ese nombre aunque el precio viniera de la factura nueva: el registro
-        // quedaba mezclado (nombre de un proveedor, precio de otro) y al filtrar el catálogo
-        // por el proveedor de la factura el producto no aparecía, aunque sí se había
-        // actualizado. Los nombres anteriores no se pierden: siguen en alias_factura.
-        if(proveedorNombre) match.proveedor_nombre = proveedorNombre;
-        const yaEsAlias = (match.alias_factura||[]).some(a=>normalizarParaComparar(a)===normalizarParaComparar(nombre));
-        if(!yaEsAlias) match.alias_factura = [...(match.alias_factura||[]), nombre];
-        const { id, ...datos } = match;
-        await fbUpdateDoc(CATALOGO_COL, id, datos);
-        // El borrado suave es a proposito (no se recrea solo), pero hay que DECIRLO: si no,
-        // la factura parece no haber clasificado nada.
-        if(match.estado === "ignorado") ignorados.push(match.nombre_comercial || nombre);
-        detalle.push({ nombre, destino: match.nombre_comercial||nombre, viaAlias });
-        actualizados++;
-      } else {
-        // Producto nuevo sin match: NUNCA asumimos unidad_base ni contenido — se queda
-        // "pendiente" hasta que alguien lo valide a mano con los datos reales de presentación.
-        const nuevo = {
-          proveedor_id: null,
-          proveedor_nombre: proveedorNombre || "",
-          nombre_comercial: nombre,
-          alias_factura: [nombre],
-          sinonimos_menu: [],
-          nombre_normalizado: nombre,
-          marca: "",
-          familia: "",
-          categoria: "",
-          presentacion: "",
-          unidad_factura: p.unidad || "",
-          contenido_cantidad: null,
-          contenido_unidad: null,
-          piezas_por_presentacion: null,
-          peso_pieza_valor: null,
-          peso_pieza_unidad: null,
-          unidad_base: null,
-          porcion_valor: null,
-          porcion_unidad: null,
-          merma_pct: null,
-          estado: "pendiente",
-          precio_actual: p.precio,
-          fecha_precio: fecha,
-          factura_origen: facturaId || "",
-          notas: ""
-        };
-        const id = await fbCreateDoc(CATALOGO_COL, nuevo);
-        if(id){ _catalogoProductos.push({ id, ...nuevo }); nuevos++; detalle.push({ nombre, destino:null, viaAlias:false }); }
-      }
-    }
-  } catch(e){ console.warn("sincronizarConCatalogo error:", e); throw e; }
-  return { nuevos, actualizados, ignorados, detalle };
-}
-
-function extraerProductosEnSegundoPlano(gastoIds, b64, mimeType){
-  // Si la lectura (/leer-gasto-full) ya trajo los productos, se usan directo — NO se manda la
-  // imagen a Claude una segunda vez. Solo si no hay pre-leídos se cae a /leer-productos.
-  const preleidos = (Array.isArray(_productosPreleidos) && _productosPreleidos.length) ? _productosPreleidos : null;
-  _productosPreleidos = null;
-  if(!b64 && !preleidos){
-    try{ setStatus("statusLectura", "⚠ El gasto se guardó, pero no hay imagen de la factura en memoria para desglosar los productos (vuelve a leerla con IA para poblar el catálogo).", "err"); }catch(_){}
-    return;
-  }
-  const ids = Array.isArray(gastoIds) ? gastoIds : [gastoIds];
-  const marcarError = (msg)=>{
-    ids.forEach(id=>{
-      const gg = encontrarGastoPorId(id);
-      if(gg) gg._productosError = msg;
-    });
-    save();
-    // Antes esto era 100% silencioso: el gasto se guardaba pero los productos NO llegaban al
-    // catálogo y el usuario no tenía forma de saber por qué. Ahora se avisa en pantalla.
-    try{ setStatus("statusLectura", `⚠ El gasto se guardó, pero NO se pudieron desglosar los productos para el catálogo: ${esc(msg)}`, "err"); }catch(_){}
-  };
-  const fuente = preleidos ? Promise.resolve({ productos: preleidos }) : pedirProductosConReintento(b64, mimeType);
-  const promesa = fuente
-    .then(async data=>{
-      if(!data.productos || data.productos.length===0){
-        marcarError("La IA no encontró productos individuales en esta factura.");
-        return null;
-      }
-      const productos = dedupeProductos(data.productos);
-      ids.forEach(id=>{
-        const gg = encontrarGastoPorId(id);
-        if(gg){ gg._productos = productos; delete gg._productosError; }
-      });
-      save();
-      const primerGasto = encontrarGastoPorId(ids[0]);
-      try{
-        const r = await sincronizarConCatalogo(productos, primerGasto?.proveedor, primerGasto?.factura, {fecha:primerGasto?.fecha||"", gastoId:primerGasto?.id, uuid:primerGasto?.cfdiUuid});
-        const n = r?.nuevos||0, a = r?.actualizados||0, ign = r?.ignorados||[];
-        const avisoIgn = ign.length
-          ? `<br><span>${ign.length} producto(s) permanecen en Solo Egresos: ${esc(ign.slice(0,4).join(", "))}${ign.length>4?"…":""}. Las excepciones se autorizan individualmente.</span>`
-          : "";
-        const det = r?.detalle||[];
-        const absorbidos = det.filter(d=>d.viaAlias && d.destino && normalizarParaComparar(d.nombre)!==normalizarParaComparar(d.destino));
-        const avisoAlias = absorbidos.length
-          ? `<br><span style="color:#B8860B">⚠ ${absorbidos.length} renglón(es) se guardaron DENTRO de otro producto por un alias: ${absorbidos.slice(0,3).map(d=>`«${esc(d.nombre)}» → «${esc(d.destino)}»`).join(" · ")}${absorbidos.length>3?"…":""}. Si deben ser productos propios, sepáralos en 🧹 Revisar alias.</span>`
-          : "";
-        const detalleHtml = det.length
-          ? `<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;color:var(--txt2)">Ver a dónde fue cada uno de los ${det.length} renglones</summary><div style="font-size:12px;margin-top:4px;line-height:1.6">${det.map(d=>{
-              if(!d.destino) return `➕ ${esc(d.nombre)} — nuevo (pendiente de clasificar)`;
-              if(normalizarParaComparar(d.nombre)===normalizarParaComparar(d.destino)) return `✔ ${esc(d.nombre)} — precio actualizado`;
-              return `⚠ ${esc(d.nombre)} → guardado dentro de «${esc(d.destino)}»${d.viaAlias?" (alias)":""}`;
-            }).join("<br>")}</div></details>`
-          : "";
-        setStatus("statusLectura", `✅ Catálogo actualizado — ${n} producto(s) nuevo(s), ${a} actualizado(s) (revisa la pestaña Productos).${avisoIgn}${avisoAlias}${detalleHtml}`, "ok");
-      }catch(e){
-        console.warn("sincronizarConCatalogo error:", e);
-        marcarError("no se pudo escribir al catálogo (" + (e.message||"error") + ")");
-      }
-      return productos;
-    })
-    .catch(e=>{
-      console.warn("leer-productos (segundo plano) error:", e);
-      marcarError(e.message || "Error desconocido al desglosar productos.");
-      return null;
-    })
-    .finally(()=>{ ids.forEach(id=>_productosEnProceso.delete(id)); });
-  ids.forEach(id=>_productosEnProceso.set(id, promesa));
-}
 
 // ¿El gasto que se acaba de guardar va a VERSE donde está parado el usuario?
 // El gasto se guarda en la bolsa de la semana activa, pero Gastos, Auditoría y Presupuesto
@@ -5500,7 +5060,7 @@ function limpiarCaptura(){
   _capturaRevision++;
   capturedFile=null; capturedDataURL=null; capturedB64=null; splitData=null;
   _cfdiOrigen=null; _cfdiGmail=null; _xmlGmail=""; _esComplementoIA=false;
-  _productosPreleidos=null; _fechaAsumida=false; _gmailPendienteCaptura=null;
+  _fechaAsumida=false; _gmailPendienteCaptura=null;
   ["fProv","fFecha","fFactura","fImporte","fNotas","fOtro","fVencimiento","fileIn"].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value="";
   });
@@ -5627,17 +5187,6 @@ function normalizarParaComparar(s){
   return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 }
 
-// ¿"a" y "b" probablemente son el mismo ingrediente escrito distinto? (no cuenta si ya son
-// idénticos — ese caso ya se actualiza solo por nombre exacto, no necesita aviso).
-function posibleMismoIngrediente(a, b){
-  const na = normalizarParaComparar(a), nb = normalizarParaComparar(b);
-  if(!na || !nb || na === nb) return false;
-  if(na.includes(nb) || nb.includes(na)) return true;
-  const wa = na.split(/\s+/), wb = new Set(nb.split(/\s+/));
-  const comunes = wa.filter(w=>wb.has(w)).length;
-  const minPalabras = Math.min(wa.length, wb.size);
-  return minPalabras>0 && (comunes/minPalabras) >= 0.6;
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SPLIT MODAL
@@ -5878,13 +5427,6 @@ function splitGuardar(){
   });
   state.reglasClasificacionProductos=reglas;
   incorporarCongelados(partidasValidas.map(p=>p.categoria));
-  if(Array.isArray(_productosPreleidos)){
-    const decisiones=new Map(clasificacion.map(p=>[CicsaExpenseClassification.identity(proveedor,p),p]));
-    _productosPreleidos=_productosPreleidos.map(p=>{
-      const r=decisiones.get(CicsaExpenseClassification.identity(proveedor,p));
-      return r?{...p,categoria:r.categoria,tipo_alimento:r.tipo_alimento}:p;
-    });
-  }
   try{if(_gmailPendienteCaptura&&capturedFile?._gmailMsgId===_gmailPendienteCaptura.msg_id){if(_xmlGmail)guardarCfdiDelCorreo(_xmlGmail);registrarGmailRevisado(_gmailPendienteCaptura,"capturado");}}catch(_){}
   _gmailPendienteCaptura=null;
   subirRespaldoAStorage(id, capturedB64, capturedFile?.type||"image/jpeg", factura);
@@ -5899,21 +5441,6 @@ function splitGuardarUno(){
   document.getElementById("btnDividir").style.display="none";
 }
 
-function resetCaptura(){
-  capturedFile=null; capturedDataURL=null; capturedB64=null; splitData=null;
-  document.getElementById("imgPreview").style.display="none";
-  document.getElementById("btnLeer").disabled=true;
-  document.getElementById("btnDividir").style.display="none";
-  document.getElementById("statusLectura").style.display="none";
-  document.getElementById("extractedCard").style.display="none";
-  ["fProv","fFecha","fFactura","fImporte","fNotas","fOtro"].forEach(id=>document.getElementById(id).value="");
-  document.getElementById("fCategoria").selectedIndex=0;
-  document.getElementById("fFecha").value=todayStr();
-  if(document.getElementById("fFormaPago")) document.getElementById("fFormaPago").selectedIndex=0;
-  aplicarFormaPagoDeCfdi(null);
-  if(document.getElementById("fVencimientoWrap")) document.getElementById("fVencimientoWrap").style.display="none";
-  if(document.getElementById("fCreditoInfo")) document.getElementById("fCreditoInfo").style.display="none";
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // THUMBNAIL MODAL
@@ -6673,7 +6200,7 @@ function renderBalance(){
   const avisoCuadre = Math.abs(_descuadre) >= 0.01
     ? `<div style="background:#FFF8E1;border:1.5px solid var(--do);border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:12px">⚠️ El desglose por categoría suma <strong>${fmt(totCats)}</strong>, que no cuadra con las salidas (<strong>${fmt(b.salidas)}</strong>): faltan ${fmt(Math.abs(_descuadre))}. Revisa las facturas divididas cuyo desglose no cubre el importe total.</div>`
     : "";
-  cont.innerHTML = dobleConteo + avisoCfdi + aviso + avisoCuadre + `
+  cont.innerHTML = (()=>{ const r=_rangoBalance(); return avisoMesesLiberados(r.ini, r.fin); })() + dobleConteo + avisoCfdi + aviso + avisoCuadre + `
     <div class="summary-grid" style="margin-bottom:16px">
       <div class="scard"><div class="scard-label">⬆️ Entradas</div><div class="scard-val" style="color:var(--vd)">${fmt(b.entradas)}</div><div class="scard-sub">facturado + efectivo${b.terminal>0?" + terminal":""}</div></div>
       <div class="scard"><div class="scard-label">⬇️ Salidas</div><div class="scard-val" style="color:var(--red)">${fmt(b.salidas)}</div><div class="scard-sub">${b.nGastos} gasto(s)</div></div>
@@ -6796,6 +6323,13 @@ function exportarBalancePDF(){
     doc.setFont("helvetica","normal");
     doc.text("Vuelve a generarlo cuando la lectura funcione.",MAR+3,Y+9.5);
     Y+=17;
+  }
+  const _arch=(()=>{ const r=_rangoBalance(); return mesesSinMovimientos(r.ini, r.fin); })();
+  if(_arch){
+    const lineas=doc.splitTextToSize(_arch.texto+": el resultado de este reporte NO es el del periodo completo.", W-6);
+    doc.setFillColor(255,235,238); doc.rect(MAR,Y,W,5+lineas.length*4,"F");
+    doc.setTextColor(...RED); doc.setFontSize(8.5); doc.setFont("helvetica","bold"); doc.text(lineas,MAR+3,Y+5);
+    Y+=10+lineas.length*4;
   }
   const sano=b.resultado>=0;
   const reng=(etq,val,neg,bold)=>{
@@ -6932,7 +6466,8 @@ function exportarBalanceExcel(){
   const { b, label, ini, fin } = _datosBalance();
   const det=ingresosDetalle(_cfdisStore||[], ini, fin, (typeof rfcPropio==="function")?rfcPropio():"");
   const cats=Object.entries(totalesPorCatPeriodo()).sort((a,b2)=>b2[1]-a[1]);
-  const aoa=[["CICSA — Balance operativo"],[`Periodo: ${label}`],[],
+  const _arch=mesesSinMovimientos(ini, fin);
+  const aoa=[["CICSA — Balance operativo"],[`Periodo: ${label}`],[_arch?"⚠ "+_arch.texto:""],
     ["Concepto","Monto"],
     ["Facturado a cliente (subtotal, sin IVA)", b.facturado],
     ["Notas de crédito emitidas", -b.notasCredito],
@@ -9254,414 +8789,6 @@ function registrarCorridaNomina(fecha){
   alert(`✅ Nómina del ${fmtDate(fecha)} registrada por ${fmt(corrida.bruto)} en “${cat}”.`);
 }
 
-// ── Capa 1: de renglones de CFDI a precios por producto ─────────────────────
-// Del mes se queda el renglón MAS RECIENTE de cada descripción: la misma descripción se repite
-// mucho ("LECHUGA ROMA" 13 veces en un mes) y lo que interesa es el último precio pagado.
-// Solo cuentan los CFDI de tipo I (factura de gasto) recibidos por nosotros: un complemento de
-// pago no trae precios, y una factura que YO emití es una venta, no una compra.
-function preciosDesdeCfdis(cfdis, rfcPropio){
-  const lista = (cfdis||[]).filter(c=>String(c.tipo||"").toUpperCase().slice(0,1)==="I");
-  // Si no nos dicen cuál es nuestro RFC se deduce: el receptor que más se repite.
-  let rfc = rfcPropio || "";
-  if(!rfc){
-    const cuenta = {};
-    lista.forEach(c=>{ const r=c.rfcReceptor||""; if(r) cuenta[r]=(cuenta[r]||0)+1; });
-    rfc = Object.keys(cuenta).sort((a,b)=>cuenta[b]-cuenta[a])[0] || "";
-  }
-  const porDesc = new Map();
-  lista.forEach(c=>{
-    if(rfc && c.rfcReceptor && c.rfcReceptor !== rfc) return;
-    (c.conceptos||[]).forEach(k=>{
-      const desc = String(k.desc||"").trim();
-      const precio = parseFloat(k.precio)||0;
-      if(!desc || precio<=0) return;
-      const clave = normalizarParaComparar(desc);
-      const prev = porDesc.get(clave);
-      if(prev && (prev.fecha||"") >= (c.fecha||"")) return;
-      porDesc.set(clave, {
-        desc, precio, cantidad: parseFloat(k.cantidad)||0,
-        unidad: unidadDesdeClaveSAT(k.unidad), claveSat: k.clave||"",
-        proveedor: c.proveedor||"", fecha: c.fecha||"", folio: c.uuid||c.folio||"",
-      });
-    });
-  });
-  return [...porDesc.values()].sort((a,b)=> a.desc < b.desc ? -1 : (a.desc > b.desc ? 1 : 0));
-}
-
-// Parte los precios del CFDI en los que el catálogo YA sabe identificar (match EXACTO por nombre
-// o alias — el mismo criterio que usa la lectura de facturas) y los que nadie ha identificado.
-// NO se adivina por parecido: probando el emparejado difuso contra un mes real, "Ajo" cazaba con
-// "UNIFORMES DE TRABAJO", "Sal" con "SALSA CATSUP" y "Mantequilla" con "MANTECA". Lo dudoso se
-// pregunta, no se aplica: un precio equivocado costea mal y nadie se entera.
-function resolverPreciosCatalogo(precios, catalogo){
-  const idx = new Map();
-  (catalogo||[]).forEach(p=>{
-    [p.nombre_normalizado||p.nombre_comercial, ...(p.alias_factura||[])].forEach(n=>{
-      const k = normalizarParaComparar(n);
-      if(k && !idx.has(k)) idx.set(k, p);
-    });
-  });
-  const identificados = [], porIdentificar = [];
-  (precios||[]).forEach(pr=>{
-    const p = idx.get(normalizarParaComparar(pr.desc));
-    if(p) identificados.push({ ...pr, producto: p });
-    else porIdentificar.push(pr);
-  });
-  return { identificados, porIdentificar };
-}
-
-let _cfdiPreciosIdent = [];
-async function analizarPreciosCfdi(){
-  const out = document.getElementById("cfdiPreciosBody");
-  const btn = document.getElementById("btnAplicarPreciosCfdi");
-  if(!out) return;
-  out.innerHTML = `<div style="font-size:12px;color:var(--txt2)">Leyendo los CFDI guardados…</div>`;
-  if(btn) btn.style.display = "none";
-  try{
-    await cargarCfdisStore();
-    await cargarCatalogo();
-  }catch(e){
-    out.innerHTML = `<div style="font-size:12px;color:var(--red)">No se pudieron leer los CFDI: ${esc(e.message||"error")}</div>`;
-    return;
-  }
-  const precios = preciosDesdeCfdis(_cfdisStore);
-  if(!precios.length){
-    // El caso más probable no es "no hay CFDI", sino "son de antes de que se guardaran renglones".
-    out.innerHTML = `<div style="font-size:12.5px;color:var(--txt2)">No hay renglones con precio en los CFDI guardados.<br>
-      Los XML subidos <strong>antes de esta versión</strong> se guardaron sin sus renglones (solo el encabezado).
-      Vuelve a subir los XML del mes y aquí van a aparecer los precios.</div>`;
-    return;
-  }
-  const { identificados, porIdentificar } = resolverPreciosCatalogo(precios, _catalogoProductos);
-  // Todo viene marcado (son coincidencias exactas contra el catálogo), pero se puede destildar
-  // lo que no se quiera subir: antes la lista era de solo lectura y el botón aplicaba los 85
-  // aunque en pantalla solo cupieran 40.
-  identificados.forEach(p=>{ p._sel = true; });
-  _cfdiPreciosIdent = identificados;
-  _cfdiPreciosPorIdent = porIdentificar;
-  _cfdiAcciones = [];
-  // Los identificados se listan COMPLETOS (con scroll) y con casilla: son los que se van a
-  // escribir al catálogo, así que hay que poder verlos todos y quitar los que no.
-  const filasIdent = arr => arr.map((p,i)=>`<div style="display:grid;grid-template-columns:26px 1fr 110px 80px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
-      <input type="checkbox" ${p._sel!==false?"checked":""} style="width:15px;height:15px;cursor:pointer;accent-color:var(--vd)"
-        onchange="_cfdiPreciosIdent[${i}]._sel=this.checked;_pintarBotonPrecios()">
-      <div>${esc(p.desc)}<div style="font-size:10.5px;color:var(--vd)">→ ${esc(p.producto.nombre_comercial||"")} · ${esc(p.proveedor)} · ${esc(p.fecha)}</div></div>
-      <div class="amount-cell" style="font-family:'JetBrains Mono',monospace">${fmt(p.precio)}</div>
-      <div style="color:var(--txt2)">${esc(p.unidad||"—")}</div>
-    </div>`).join("");
-  // Los de "por identificar" son informativos (todavía no se escribe nada de ellos), así que se
-  // recortan para no hacer la pantalla eterna.
-  const filasPend = arr => arr.slice(0, 40).map(p=>`<div style="display:grid;grid-template-columns:1fr 110px 90px;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
-      <div>${esc(p.desc)}<div style="font-size:10.5px;color:var(--txt2)">${esc(p.proveedor)} · ${esc(p.fecha)}</div></div>
-      <div class="amount-cell" style="font-family:'JetBrains Mono',monospace">${fmt(p.precio)}</div>
-      <div style="color:var(--txt2)">${esc(p.unidad||"—")}</div>
-    </div>`).join("");
-  out.innerHTML = `
-    <div style="font-size:12.5px;margin-bottom:8px">
-      <strong>${precios.length}</strong> producto(s) distinto(s) con precio exacto en los CFDI ·
-      <span style="color:var(--vd)"><strong>${identificados.length}</strong> ya identificado(s)</span> ·
-      <span style="color:var(--naranja)"><strong>${porIdentificar.length}</strong> por identificar</span>
-    </div>
-    ${identificados.length?`<details open><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--vd)">✅ Se pueden actualizar ya (${identificados.length})</summary>
-      <div style="font-size:11.5px;color:var(--txt2);margin:6px 0">Destilda lo que <strong>no</strong> quieras subir. Solo se actualiza el precio de estos productos — ninguno se crea.
-        <a href="#" onclick="marcarTodosPrecios(true);return false" style="color:var(--vd);margin-left:6px">todos</a> ·
-        <a href="#" onclick="marcarTodosPrecios(false);return false" style="color:var(--vd)">ninguno</a></div>
-      <div id="cfdiPreciosLista" style="max-height:300px;overflow:auto">${filasIdent(identificados)}</div></details>`:""}
-    ${porIdentificar.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--naranja)">❓ Por identificar (${porIdentificar.length})</summary>
-      <div style="font-size:11.5px;color:var(--txt2);margin:6px 0">Nadie ha dicho todavía qué producto es cada una. Se aprende una vez y no se vuelve a preguntar: puedes identificarlas con IA aquí abajo (manda solo el <strong>texto</strong>, no la imagen de la factura) o a mano, agregando la descripción como alias en <strong>Productos</strong>.</div>
-      <div id="cfdiIdentBody"></div>
-      <div>${filasPend(porIdentificar)}</div>${porIdentificar.length>40?`<div style="font-size:11px;color:var(--txt2);margin-top:4px">…y ${porIdentificar.length-40} más (se procesan todas al identificar con IA)</div>`:""}</details>`:""}`;
-  if(btn) btn.style.display = identificados.length ? "inline-flex" : "none";
-  _pintarBotonPrecios();
-}
-
-// El botón dice CUÁNTOS se van a escribir, para que nunca aplique más de lo que se ve marcado.
-function _pintarBotonPrecios(){
-  const btn = document.getElementById("btnAplicarPreciosCfdi");
-  if(!btn) return;
-  const n = (_cfdiPreciosIdent||[]).filter(p=>p._sel!==false).length;
-  btn.textContent = `✅ Actualizar catálogo (${n})`;
-  btn.disabled = n === 0;
-}
-function marcarTodosPrecios(v){
-  (_cfdiPreciosIdent||[]).forEach(p=>{ p._sel = v; });
-  const cont = document.getElementById("cfdiPreciosLista");
-  if(cont) cont.querySelectorAll("input[type=checkbox]").forEach(c=>{ c.checked = v; });
-  _pintarBotonPrecios();
-}
-
-// ── Capa 2: qué hacer con lo que la IA propone ──────────────────────────────
-// La IA solo PROPONE; esto traduce cada propuesta a una acción concreta y el humano confirma
-// antes de que se escriba nada. Es pura a propósito: la decisión de si algo se convierte en
-// alias de un producto existente o en producto nuevo se puede probar sin red y sin DOM.
-// Una propuesta que no corresponde a ningún renglón real se tira: si la IA inventa una
-// descripción que no estaba en el CFDI, no debe acabar en el catálogo.
-// Todos los nombres con los que se puede reconocer un producto del catálogo: su nombre
-// comercial, el de receta, el normalizado y sus alias de factura. Es el índice que evita
-// duplicados — si el nombre ya está aquí, el producto YA EXISTE.
-function _indiceNombresCatalogo(catalogo){
-  const idx = new Map();
-  (catalogo||[]).forEach(p=>{
-    [p.nombre_comercial, p.ingrediente_generico, p.nombre_normalizado, ...(p.alias_factura||[])].forEach(n=>{
-      const k = normalizarParaComparar(n);
-      if(k && !idx.has(k)) idx.set(k, p);
-    });
-  });
-  return idx;
-}
-
-// Decide a dónde va una fila según el nombre que tenga EN ESTE MOMENTO — la IA lo propuso, pero
-// la persona pudo corregirlo antes de guardar. Si ese nombre ya existe en el catálogo NO se crea
-// un duplicado: la descripción se agrega como alias del producto que ya está y se le actualiza el
-// precio. Esto es lo que impide que "Cebolla" entre por segunda vez solo porque una factura la
-// escribió distinto, y es también lo que hace que corregir el nombre a mano surta efecto.
-function decidirDestinoIdent(accion, idxNombres){
-  if(!accion || accion.tipo === "ignorar") return accion;
-  const idx = idxNombres || new Map();
-  const existente = idx.get(normalizarParaComparar(accion.nombre))
-                 || idx.get(normalizarParaComparar(accion.desc));
-  if(existente){
-    return { ...accion, tipo:"alias", producto: existente,
-             nombre: existente.nombre_comercial || existente.nombre_normalizado || accion.nombre };
-  }
-  const { producto, ...resto } = accion;
-  return { ...resto, tipo:"nuevo" };
-}
-
-function planIdentificacion(propuestas, precios, catalogo){
-  const porDesc = new Map();
-  (precios||[]).forEach(p=>{ const k = normalizarParaComparar(p && p.desc); if(k) porDesc.set(k, p); });
-  const porNombre = _indiceNombresCatalogo(catalogo);
-  const acciones = [], vistos = new Set();
-  (propuestas||[]).forEach(pr=>{
-    const desc = String((pr && pr.descripcion) || "").trim();
-    const k = normalizarParaComparar(desc);
-    if(!k || vistos.has(k)) return;          // la IA repitió una descripción
-    const precio = porDesc.get(k);
-    if(!precio) return;                      // no corresponde a ningún renglón del CFDI
-    vistos.add(k);
-    const confianza = String((pr && pr.confianza) || "media").toLowerCase();
-    const nombreIA = String((pr && pr.producto) || desc).trim();
-    if(pr && pr.es_insumo === false){
-      // Uniformes, fletes, papelería: no son ingrediente y no deben ensuciar el catálogo.
-      acciones.push({ tipo:"ignorar", desc, precio, confianza, nombre: nombreIA });
-      return;
-    }
-    const ex = (pr && pr.existente) ? porNombre.get(normalizarParaComparar(pr.existente)) : null;
-    const base = ex
-      ? { tipo:"alias", desc, precio, confianza, producto: ex,
-          nombre: ex.nombre_comercial || ex.nombre_normalizado || String(pr.existente) }
-      : { tipo:"nuevo", desc, precio, confianza, nombre: nombreIA,
-          unidad: String((pr && pr.unidad) || precio.unidad || "") };
-    // Aunque la IA no haya reconocido el producto, si el nombre que propuso YA existe en el
-    // catálogo esto lo convierte en alias en vez de crear un duplicado.
-    acciones.push(decidirDestinoIdent(base, porNombre));
-  });
-  return acciones;
-}
-
-// Solo se propone marcado lo que la IA dio por seguro. Lo de confianza media o baja entra
-// destildado: es válido que la IA no sepa, y en ese caso decide la persona.
-function _identSugerida(a){ return a.tipo!=="ignorar" && a.confianza==="alta"; }
-
-let _cfdiPreciosPorIdent = [];
-let _cfdiAcciones = [];
-async function identificarConIA(){
-  const out = document.getElementById("cfdiIdentBody");
-  const pend = _cfdiPreciosPorIdent || [];
-  if(!out || !pend.length) return;
-  out.innerHTML = `<div style="font-size:12px;color:var(--txt2)"><span class="spin"></span> Identificando ${pend.length} descripción(es)…</div>`;
-  // Se manda el catálogo para que la IA pueda decir "esto ya existe" en vez de duplicar.
-  const nombres = (_catalogoProductos||[])
-    .map(p=>p.ingrediente_generico || p.nombre_comercial).filter(Boolean);
-  const propuestas = [];
-  try{
-    for(let i=0;i<pend.length;i+=60){
-      const tanda = pend.slice(i, i+60);
-      const r = await fetch(SERVER+"/identificar-productos", {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ descripciones: tanda.map(p=>p.desc), catalogo: nombres })
-      });
-      const data = await r.json().catch(()=>({}));
-      if(!r.ok) throw new Error(data.error || `El servidor respondió ${r.status}`);
-      (data.productos||[]).forEach(x=>propuestas.push(x));
-    }
-  }catch(e){
-    out.innerHTML = `<div style="font-size:12px;color:var(--red)">No se pudo identificar: ${esc(e.message||"error")}</div>`;
-    return;
-  }
-  _cfdiAcciones = planIdentificacion(propuestas, pend, _catalogoProductos);
-  _cfdiAcciones.forEach(a=>{ a._sel = _identSugerida(a); });
-  renderIdentificacion();
-}
-
-function renderIdentificacion(){
-  const out = document.getElementById("cfdiIdentBody");
-  if(!out) return;
-  const acc = _cfdiAcciones || [];
-  if(!acc.length){ out.innerHTML = `<div style="font-size:12px;color:var(--txt2)">La IA no pudo identificar ninguna.</div>`; return; }
-  const badge = c => c==="alta" ? `<span style="color:var(--vd)">alta</span>`
-                   : c==="baja" ? `<span style="color:var(--red)">baja</span>`
-                                : `<span style="color:var(--naranja)">media</span>`;
-  const filas = acc.map((a,i)=>{
-    if(a.tipo==="ignorar"){
-      return `<div style="display:grid;grid-template-columns:28px 1fr 100px;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;opacity:.6">
-        <input type="checkbox" disabled style="width:15px;height:15px">
-        <div><div>${esc(a.desc)}</div><div style="font-size:11px;color:var(--txt2);margin-top:1px">no es insumo de cocina — se omite</div></div>
-        <div class="amount-cell" style="font-family:'JetBrains Mono',monospace">${fmt(a.precio.precio)}</div>
-      </div>`;
-    }
-    const estado = a.tipo==="alias"
-      ? `<span style="color:var(--vd)">ya existe — solo se actualiza su precio</span>`
-      : `<span style="color:var(--naranja)">producto nuevo</span>`;
-    return `<div style="display:grid;grid-template-columns:28px 1fr 100px;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">
-      <input type="checkbox" ${a._sel?"checked":""} style="width:15px;height:15px;cursor:pointer;accent-color:var(--vd)"
-        onchange="_cfdiAcciones[${i}]._sel=this.checked">
-      <div>
-        <div>${esc(a.desc)}</div>
-        <div style="display:flex;gap:5px;align-items:center;margin-top:3px">
-          <span style="color:var(--txt2)">→</span>
-          <input type="text" value="${esc(a.nombre)}" onchange="cambiarNombreIdent(${i}, this.value)"
-            title="Corrige el nombre si hace falta. Si escribes uno que ya existe en el catálogo, se guarda ahí en vez de crear otro."
-            style="border:1.5px solid var(--border);border-radius:6px;padding:4px 7px;font-size:12px;flex:1;min-width:0;font-family:'DM Sans',sans-serif">
-        </div>
-        <div style="font-size:11px;margin-top:2px">${estado} · confianza ${badge(a.confianza)}</div>
-      </div>
-      <div class="amount-cell" style="font-family:'JetBrains Mono',monospace">${fmt(a.precio.precio)}</div>
-    </div>`;
-  }).join("");
-  const n = acc.filter(a=>a._sel).length;
-  const nNuevos = acc.filter(a=>a._sel && a.tipo==="nuevo").length;
-  const nAlias  = acc.filter(a=>a._sel && a.tipo==="alias").length;
-  out.innerHTML = `<div style="font-size:12px;color:var(--txt2);margin:6px 0">La IA <strong>propone</strong>; tú confirmas. Viene marcado solo lo de confianza alta — revisa lo demás antes de guardarlo.<br><strong>Puedes corregir el nombre</strong>: si escribes uno que ya existe en el catálogo, la descripción se guarda como alias de ese producto y <strong>no se crea un duplicado</strong>.</div>
-    <div style="max-height:260px;overflow:auto">${filas}</div>
-    <button class="btn btn-gold" style="padding:7px 12px;font-size:12px;margin-top:8px" onclick="aplicarIdentificacion()">✅ Guardar los ${n} seleccionado(s)</button>
-    <span style="font-size:11.5px;color:var(--txt2);margin-left:8px">${nAlias} a productos que ya existen · ${nNuevos} nuevo(s)</span>`;
-}
-
-// Al corregir el nombre a mano se vuelve a decidir el destino: escribir uno que ya existe
-// convierte la fila en alias del producto existente, sin crear otro.
-function cambiarNombreIdent(i, valor){
-  const a = (_cfdiAcciones||[])[i];
-  if(!a) return;
-  a.nombre = String(valor==null?"":valor).trim() || a.desc;
-  _cfdiAcciones[i] = decidirDestinoIdent(a, _indiceNombresCatalogo(_catalogoProductos));
-  renderIdentificacion();
-}
-
-// Escribe lo confirmado: alias sobre un producto que ya existe, o producto nuevo en "pendiente"
-// (nunca "validado" — la unidad y la presentación las pone una persona antes de costear).
-async function aplicarIdentificacion(){
-  const sel = (_cfdiAcciones||[]).filter(a=>a._sel && a.tipo!=="ignorar");
-  if(!sel.length) return;
-  let alias = 0, nuevos = 0, errores = 0, reemplazos = 0;
-  // Dos renglones distintos pueden apuntar al MISMO producto nuevo (dos claves de Walmart que son
-  // la misma cebolla). El primero lo crea y el segundo se cuelga de ese, en vez de crear un
-  // gemelo que después habría que fusionar a mano.
-  const creados = new Map();
-  for(const a of sel){
-    try{
-      if(a.tipo==="nuevo"){
-        const k = normalizarParaComparar(a.nombre);
-        const ya = creados.get(k);
-        if(ya){
-          const yaAlias = (ya.alias_factura||[]).some(x=>normalizarParaComparar(x)===normalizarParaComparar(a.desc));
-          if(!yaAlias) ya.alias_factura = [...(ya.alias_factura||[]), a.desc];
-          const { id, ...datos } = ya;
-          await fbUpdateDoc(CATALOGO_COL, id, datos);
-          alias++;
-          continue;
-        }
-      }
-      if(a.tipo==="alias"){
-        const p = a.producto;
-        if(!p || !p.id) continue;
-        const ya = (p.alias_factura||[]).some(x=>normalizarParaComparar(x)===normalizarParaComparar(a.desc));
-        if(!ya) p.alias_factura = [...(p.alias_factura||[]), a.desc];
-        // Antes esto era "solo si la factura es más reciente", y con precios provisionales eso
-        // falla: uno capturado hoy le ganaría a una factura de la semana pasada. aplicarPrecioDeFactura
-        // pone el origen por encima de la fecha.
-        const act = aplicarPrecioDeFactura(p, a.precio);
-        if(act){
-          const { _reemplazoProvisional, ...limpio } = act;
-          Object.assign(p, limpio);
-          if(_reemplazoProvisional) reemplazos++;
-        }
-        const { id, ...datos } = p;
-        await fbUpdateDoc(CATALOGO_COL, id, datos);
-        alias++;
-      } else {
-        const nuevo = {
-          proveedor_id: null, proveedor_nombre: a.precio.proveedor || "",
-          nombre_comercial: a.nombre, alias_factura: [a.desc, a.nombre], sinonimos_menu: [],
-          nombre_normalizado: a.nombre, marca: "", familia: "", categoria: "", presentacion: "",
-          unidad_factura: a.unidad || "", contenido_cantidad: null, contenido_unidad: null,
-          piezas_por_presentacion: null, peso_pieza_valor: null, peso_pieza_unidad: null,
-          unidad_base: null, porcion_valor: null, porcion_unidad: null, merma_pct: null,
-          estado: "pendiente", precio_actual: a.precio.precio, fecha_precio: a.precio.fecha || "",
-          factura_origen: a.precio.folio || "", notas: "Identificado desde el CFDI",
-          precio_origen: "factura", precio_fuente: "", precio_fecha_consulta: "",
-          precio_vigencia_hasta: "", precio_historial: []
-        };
-        const id = await fbCreateDoc(CATALOGO_COL, nuevo);
-        if(id){
-          const doc = { id, ...nuevo };
-          _catalogoProductos.push(doc);
-          creados.set(normalizarParaComparar(a.nombre), doc);
-          nuevos++;
-        }
-      }
-    }catch(e){ console.warn("aplicarIdentificacion:", e); errores++; }
-  }
-  const out = document.getElementById("cfdiIdentBody");
-  if(out) out.innerHTML = `<div class="status ok" style="display:block">✅ ${alias} alias agregado(s) · ${nuevos} producto(s) nuevo(s) en pendientes` +
-    (errores?` · <span style="color:var(--red)">${errores} con error</span>`:"") +
-    `<br><span style="font-size:11.5px;color:var(--txt2)">Ya no se te volverán a preguntar: quedaron aprendidas como alias.</span></div>`;
-  try{ renderCatalogoProductos(true); }catch(_){}
-  analizarPreciosCfdi();
-}
-
-// Escribe al catálogo SOLO lo identificado por match exacto. Un XML viejo no debe pisar un precio
-// más nuevo: si el producto ya trae una fecha de precio posterior, ese renglón se salta.
-async function aplicarPreciosCfdiAlCatalogo(){
-  if(window.CicsaCatalog){
-    try { await window.CicsaCatalog.ingestXml(_cfdisStore||[]); await window.CicsaCatalog.render(true); }
-    catch(e){ setStatus("satStatus",e.message,"err"); }
-    return;
-  }
-  const items = (_cfdiPreciosIdent || []).filter(it=>it._sel !== false);
-  if(!items.length) return;
-  const btn = document.getElementById("btnAplicarPreciosCfdi");
-  const out = document.getElementById("cfdiPreciosBody");
-  if(btn){ btn.disabled = true; btn.textContent = "Actualizando…"; }
-  let aplicados = 0, saltados = 0, errores = 0;
-  const tareas = [];
-  for(const it of items){
-    const p = it.producto;
-    if(!p || !p.id) continue;
-    if((p.fecha_precio||"") > (it.fecha||"")){ saltados++; continue; }
-    p.precio_actual = it.precio;
-    p.fecha_precio  = it.fecha;
-    if(it.folio)     p.factura_origen  = it.folio;
-    if(it.proveedor) p.proveedor_nombre = it.proveedor;
-    const { id, ...datos } = p;
-    tareas.push({ id, datos });
-  }
-  for(let i=0;i<tareas.length;i+=25){
-    const r = await Promise.allSettled(tareas.slice(i,i+25).map(t=>fbUpdateDoc(CATALOGO_COL, t.id, t.datos)));
-    r.forEach(x=>{ if(x.status==="fulfilled") aplicados++; else errores++; });
-  }
-  if(btn) btn.disabled = false;
-  _pintarBotonPrecios();
-  if(out){
-    out.insertAdjacentHTML("afterbegin",
-      `<div class="status ok" style="display:block;margin-bottom:8px">✅ ${aplicados} precio(s) actualizados desde los CFDI` +
-      (saltados?` · ${saltados} saltado(s) porque el catálogo ya tenía un precio más nuevo`:"") +
-      (errores?` · <span style="color:var(--red)">${errores} con error</span>`:"") + `</div>`);
-  }
-  try{ renderCatalogoProductos(true); }catch(_){}
-}
-
 // ── SAT: el ZIP de la descarga masiva ─────────────────────────────────────────────────────
 // El SAT entrega los XML en un ZIP. Antes había que descomprimirlo a mano, y soltar el ZIP daba
 // un error; con varios meses, eso era lo que hacía «a veces no deja subir». Se lee aquí, sin
@@ -10759,213 +9886,7 @@ function renderCatalogo(){
 // ═══════════════════════════════════════════════════════════════════════════
 // CATÁLOGO DE PRODUCTOS COMERCIALES — Fase 1
 // ═══════════════════════════════════════════════════════════════════════════
-let _catProdFiltro = "todos";
 
-function setCatProdFiltro(f, btn){
-  _catProdFiltro = f;
-  document.querySelectorAll('#page-catalogo-productos .filter-btn').forEach(b=>b.classList.remove("active"));
-  if(btn) btn.classList.add("active");
-  renderCatalogoProductos();
-}
-
-// El guardrail contra duplicados al capturar una factura (sincronizarConCatalogo) depende de
-// que el texto que lea la IA se parezca lo suficiente a un alias ya guardado — si la redacción
-// varía demasiado entre facturas, dos entradas separadas para el MISMO producto pueden colarse
-// sin que nadie se dé cuenta. Esto no las fusiona solo — solo las señala, para verificación
-// manual (igual que validar un producto es una decisión manual, no automática).
-function detectarDuplicadosCatalogo(){
-  const mapa = new Map(); // id -> [{id, nombre}]
-  const productos = _catalogoProductos;
-  for(let i=0; i<productos.length; i++){
-    for(let j=i+1; j<productos.length; j++){
-      const a = productos[i], b = productos[j];
-      const mismoGenerico = a.ingrediente_generico && b.ingrediente_generico
-        && normalizarParaComparar(a.ingrediente_generico)===normalizarParaComparar(b.ingrediente_generico);
-      const nombreParecido = posibleMismoIngrediente(a.nombre_comercial, b.nombre_comercial);
-      if(mismoGenerico || nombreParecido){
-        if(!mapa.has(a.id)) mapa.set(a.id, []);
-        if(!mapa.has(b.id)) mapa.set(b.id, []);
-        mapa.get(a.id).push({ id:b.id, nombre:b.nombre_comercial });
-        mapa.get(b.id).push({ id:a.id, nombre:a.nombre_comercial });
-      }
-    }
-  }
-  return mapa;
-}
-
-async function renderCatalogoProductos(forzar){
-  if(forzar || !_catalogoCargado){
-    setStatus("catProdStatus", "Cargando catálogo…", "loading");
-    await cargarCatalogo(forzar);
-    document.getElementById("catProdStatus").style.display = "none";
-  }
-
-  // Poblar el select de proveedores con lo que ya existe en el catálogo
-  const selProv = document.getElementById("catProdProveedor");
-  if(selProv){
-    const prevVal = selProv.value;
-    const nombres = [...new Set(_catalogoProveedores.map(p=>p.nombre).concat(_catalogoProductos.map(p=>p.proveedor_nombre).filter(Boolean)))].sort();
-    selProv.innerHTML = '<option value="">Todos los proveedores</option>' + nombres.map(n=>`<option value="${esc(n)}" ${n===prevVal?"selected":""}>${esc(n)}</option>`).join("");
-  }
-
-  const buscar = (document.getElementById("catProdBuscar")?.value||"").toLowerCase().trim();
-  const provFiltro = document.getElementById("catProdProveedor")?.value || "";
-
-  const duplicados = detectarDuplicadosCatalogo();
-  const dupBanner = document.getElementById("catProdDupBanner");
-  if(dupBanner){
-    if(duplicados.size>0){
-      dupBanner.style.display = "block";
-      dupBanner.innerHTML = `⚠ <strong>${duplicados.size} producto(s)</strong> se parecen a otro ya en el catálogo — clic para revisarlos.`;
-    } else {
-      dupBanner.style.display = "none";
-    }
-  }
-
-  let lista = _catalogoProductos.slice();
-  // Los ignorados (borrado suave) SOLO se ven en su propio filtro; ocultos de todo lo demás.
-  if(_catProdFiltro === "ignorado"){
-    lista = lista.filter(p=>p.estado==="ignorado");
-  } else {
-    lista = lista.filter(p=>p.estado!=="ignorado");
-    if(_catProdFiltro === "duplicados") lista = lista.filter(p=>duplicados.has(p.id));
-    else if(_catProdFiltro !== "todos") lista = lista.filter(p=>p.estado===_catProdFiltro);
-  }
-  if(provFiltro) lista = lista.filter(p=>p.proveedor_nombre===provFiltro);
-  if(buscar){
-    lista = lista.filter(p =>
-      (p.nombre_comercial||"").toLowerCase().includes(buscar) ||
-      (p.nombre_normalizado||"").toLowerCase().includes(buscar) ||
-      (p.ingrediente_generico||"").toLowerCase().includes(buscar) ||
-      (p.alias_factura||[]).some(a=>a.toLowerCase().includes(buscar))
-    );
-  }
-  lista.sort((a,b)=>(a.nombre_comercial||"").localeCompare(b.nombre_comercial||""));
-
-  try{ avisoPreciosARevaluar(); }catch(_){}
-  const tbody = document.getElementById("catProdBody");
-  const empty = document.getElementById("catProdEmpty");
-  if(!tbody) return;
-  tbody.innerHTML = "";
-  if(empty) empty.style.display = lista.length===0 ? "block" : "none";
-
-  const badgeEstado = { validado:'<span class="cat-badge" style="background:#E8F5E9;color:var(--vm)">✅ Validado</span>',
-    pendiente:'<span class="cat-badge" style="background:#FFF8E1;color:var(--do)">⏳ Pendiente</span>',
-    ignorado:'<span class="cat-badge" style="background:#F0F0F0;color:var(--txt2)">🚫 Ignorado</span>' };
-
-  lista.forEach(p=>{
-    const tr = document.createElement("tr");
-    const safeId = (p.id||"").replace(/'/g,"\\'");
-    // Precio POR UNIDAD BASE (lo que ve Menú), no el del paquete. El del paquete se muestra
-    // chico como referencia. Si no se puede calcular (producto sin validar / falta contenido
-    // o piezas), se cae al del paquete etiquetado como tal.
-    const _calc = precioPorUnidadBase(p);
-    const precioCell = _calc.ok
-      ? `${fmt(_calc.precio)}<div style="font-size:10px;color:var(--txt2);font-weight:400">por ${_calc.unidadBase} · paq ${fmt(parseFloat(p.precio_actual)||0)}</div>`
-      : (p.precio_actual!=null ? `${fmt(p.precio_actual)}<div style="font-size:10px;color:var(--txt2);font-weight:400">paquete (falta dato)</div>` : "—");
-    tr.innerHTML = `
-      <td><strong>${esc(p.nombre_comercial||"")}</strong>${p.ingrediente_generico?`<span class="cat-badge" style="margin-left:6px;background:#EDE7F6;color:#5E35B1" title="Clave de sincronización a Menú">🔑 ${esc(p.ingrediente_generico)}</span>`:""}<div style="font-size:11px;color:var(--txt2)">${(p.alias_factura||[]).map(esc).join(" · ")}</div>${duplicados.has(p.id)?`<div style="font-size:11px;color:var(--naranja)">⚠ ¿Es lo mismo que ${duplicados.get(p.id).map(d=>`<a href="#" onclick="event.preventDefault();abrirEditorProducto('${d.id.replace(/'/g,"\\'")}')" style="color:var(--naranja);text-decoration:underline">${d.nombre}</a>`).join(", ")}?</div>`:""}</td>
-      <td style="font-size:12px">${esc(p.proveedor_nombre||"—")}</td>
-      <td style="font-size:12px">${esc(p.presentacion||"—")}${p.contenido_cantidad&&p.contenido_unidad?` (${esc(p.contenido_cantidad)} ${esc(p.contenido_unidad)})`:""}</td>
-      <td class="amount-cell">${precioCell}</td>
-      <td style="font-size:12px">${p.unidad_base||"—"}</td>
-      <td>${badgeEstado[p.estado]||p.estado||""}</td>
-      <td style="font-size:11px;color:var(--txt2)">${p.fecha_precio||"—"}${p.factura_origen?` · ${p.factura_origen}`:""}</td>
-      <td style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap">
-        <button class="btn btn-light" style="padding:3px 6px;font-size:13px;min-width:0" onclick="abrirEditorProducto('${safeId}')" title="Editar">✏️</button>
-        ${p.estado==="ignorado"
-          ? `<button class="btn btn-light" style="padding:3px 8px;font-size:12px;min-width:0" onclick="restaurarProducto('${safeId}')" title="Restaurar al catálogo">↩️ Restaurar</button>`
-          : `${p.estado!=="validado"?`<button class="btn btn-light" style="padding:3px 6px;font-size:13px;min-width:0" onclick="cambiarEstadoRapido('${safeId}','validado')" title="Validar">✅</button>`:""}
-             <button class="btn btn-light" style="padding:3px 6px;font-size:13px;min-width:0" onclick="eliminarProducto('${safeId}')" title="Quitar del catálogo (se puede restaurar; no reaparece al recargar facturas)">🚫</button>`}
-      </td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-// ── Revisión de alias sospechosos ────────────────────────────────────────────
-// Un alias es "sospechoso" si NO es lo suficientemente parecido al nombre del propio producto
-// (posibleMismoIngrediente da false) — señal de que se pegó por una fusión difusa errónea
-// (ej. "Queso americano" quedó como alias de "Queso crema procesado"). No borra nada solo:
-// lista los casos para que el usuario los quite uno por uno con un clic.
-function aliasSospechosos(){
-  const out = [];
-  _catalogoProductos.forEach(p=>{
-    const nombre = p.nombre_comercial || p.nombre_normalizado || "";
-    const nombreNorm = normalizarParaComparar(nombre);
-    const palabrasNombre = new Set(nombreNorm.split(/\s+/).filter(Boolean));
-    const sosp = (p.alias_factura||[]).filter(a=>{
-      if(!a) return false;
-      const na = normalizarParaComparar(a);
-      if(na === nombreNorm) return false;                    // el propio nombre
-      // Alias de UNA sola palabra que aparece dentro de un nombre compuesto ("Zanahoria"
-      // bajo "Mezcla zanahoria y chícharo congelada", "Papa" bajo "Puré de papa instantáneo").
-      // Es el caso MÁS dañino: el match exacto lo encuentra y absorbe para siempre cada
-      // captura del ingrediente genérico — el producto propio nunca nace y el precio del
-      // genérico pisa al del producto específico. "Parecerse" aquí no lo salva: parecerse es
-      // exactamente el problema.
-      const pa = na.split(/\s+/).filter(Boolean);
-      if(pa.length === 1 && palabrasNombre.size > 1 && palabrasNombre.has(pa[0])) return true;
-      if(posibleMismoIngrediente(nombre, a)) return false;   // parecido y NO subconjunto → ok
-      // Sospechoso si comparte ≥1 palabra con el nombre: misma familia, palabra clave
-      // distinta (ej. "Queso americano" bajo "Queso crema"). Un sinónimo sin palabras en común
-      // (ej. "Alitas" bajo "Alas Naturales") NO se marca — casi seguro es un alias legítimo.
-      return pa.some(w=>palabrasNombre.has(w));
-    });
-    if(sosp.length) out.push({ id:p.id, nombre, sospechosos:sosp });
-  });
-  return out;
-}
-function abrirRevisionAlias(){
-  renderRevisionAlias();
-  document.getElementById("aliasReviewModal").classList.add("open");
-}
-function cerrarRevisionAlias(){ document.getElementById("aliasReviewModal").classList.remove("open"); }
-function renderRevisionAlias(){
-  const cont = document.getElementById("aliasReviewList");
-  const casos = aliasSospechosos();
-  if(!casos.length){ cont.innerHTML = `<div style="padding:16px;text-align:center;color:var(--vm)">✅ No hay alias sospechosos. Todo limpio.</div>`; return; }
-  cont.innerHTML = casos.map(c=>{
-    const p = _catalogoProductos.find(x=>x.id===c.id);
-    const aliases = (p?.alias_factura||[]);
-    const nombreNorm = normalizarParaComparar(c.nombre);
-    const chips = aliases.map(a=>{
-      const esSosp = c.sospechosos.includes(a);
-      const bg = esSosp?"#FFF3E0":"#F2F2EE", bd = esSosp?"var(--naranja)":"var(--border)", col = esSosp?"#BF360C":"var(--txt2)";
-      return `<button onclick="quitarAliasProducto('${c.id.replace(/'/g,"\\'")}', ${JSON.stringify(a).replace(/"/g,'&quot;')})" style="padding:5px 10px;background:${bg};border:1px solid ${bd};color:${col};border-radius:20px;font-size:12px;cursor:pointer" title="Quitar este alias">✕ ${esc(a)}${esSosp?" ⚠":""}</button>`;
-    }).join("");
-    return `<div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px">
-      <div style="font-weight:600;color:var(--vd);font-size:14px;margin-bottom:2px">${esc(c.nombre)}</div>
-      <div style="font-size:11px;color:var(--txt2);margin-bottom:8px">⚠ = parece de otro producto. Revisa TODOS los aliases y quita los que no correspondan a este producto.</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${chips}</div>
-    </div>`;
-  }).join("");
-}
-async function quitarAliasProducto(id, alias){
-  const p = _catalogoProductos.find(x=>x.id===id);
-  if(!p) return;
-  p.alias_factura = (p.alias_factura||[]).filter(a=>a!==alias);
-  try{
-    const { id:_id, ...datos } = p;
-    await fbUpdateDoc(CATALOGO_COL, id, datos);
-  }catch(e){ alert("No se pudo guardar: "+(e.message||e)); return; }
-  // Si el alias era un ingrediente absorbido (no una simple variante de escritura), lo natural
-  // es que exista como producto PROPIO: se ofrece crearlo pendiente ahí mismo, para que la
-  // siguiente lectura de factura le ponga precio en lugar de volver a perderse.
-  const yaExiste = _catalogoProductos.some(c =>
-    normalizarParaComparar(c.nombre_normalizado||c.nombre_comercial)===normalizarParaComparar(alias) ||
-    (c.alias_factura||[]).some(x=>normalizarParaComparar(x)===normalizarParaComparar(alias)));
-  if(!yaExiste && confirm(`Alias quitado de "${p.nombre_comercial}".\n\n¿Crear "${alias}" como producto PROPIO del catálogo (pendiente)?\n\nAsí la próxima factura que lo traiga le pondrá su precio, en vez de perderse otra vez.`)){
-    const nuevo = { proveedor_id:null, proveedor_nombre:"", nombre_comercial:alias, alias_factura:[alias],
-      nombre_normalizado:alias, marca:"", familia:"", categoria:"", presentacion:"", unidad_factura:"",
-      contenido_cantidad:null, contenido_unidad:null, piezas_por_presentacion:null, peso_pieza_valor:null,
-      peso_pieza_unidad:null, unidad_base:null, porcion_valor:null, porcion_unidad:null, merma_pct:null,
-      estado:"pendiente", precio_actual:null, fecha_precio:"", factura_origen:"", notas:"" };
-    const nid = await fbCreateDoc(CATALOGO_COL, nuevo);
-    if(nid) _catalogoProductos.push({ id:nid, ...nuevo });
-  }
-  renderRevisionAlias();
-  renderCatalogoProductos();
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // REVISAR DUPLICADOS — facturas contadas dos veces
@@ -11557,741 +10478,6 @@ function separarNombresMenu(nombrePrincipal, sinonimos){
   return { principal, sinonimos: limpios, movidos: partes.length };
 }
 
-// Contenido total de UNA unidad de factura, en gramos (o ml — se tratan igual). Se usa para
-// kg/lt y para "porción" (que necesita el contenido total para calcular cuántas porciones
-// salen). NO se usa para "pz" — ver precioPorUnidadBase().
-function contenidoTotalGramos(p){
-  if(p.contenido_cantidad!=null && p.contenido_cantidad!=="" && p.contenido_unidad){
-    const cant = parseFloat(p.contenido_cantidad);
-    if(!isNaN(cant)){
-      if(p.contenido_unidad==="kg" || p.contenido_unidad==="lt") return cant*1000;
-    }
-  }
-  if(p.piezas_por_presentacion!=null && p.piezas_por_presentacion!=="" && p.peso_pieza_valor!=null && p.peso_pieza_valor!==""){
-    const piezas = parseFloat(p.piezas_por_presentacion), pesoPieza = parseFloat(p.peso_pieza_valor);
-    if(!isNaN(piezas) && !isNaN(pesoPieza)) return piezas*pesoPieza;
-  }
-  // Se compra y se usa en la misma unidad de peso/volumen (ej. jitomate: factura y base son
-  // ambos "kg") — no hace falta contenido, precio_actual ya es directamente por 1 kg/lt.
-  if(p.unidad_factura && p.unidad_base && p.unidad_factura===p.unidad_base && (p.unidad_base==="kg"||p.unidad_base==="lt")) return 1000;
-  return null;
-}
-
-// Precio de UN producto expresado en SU PROPIA unidad_base, con la merma ya descontada sobre
-// las unidades usables (nunca sobre el precio directo). {ok:true, precio, unidadBase} o
-// {ok:false, motivo} — nunca inventa un número si falta información.
-//   - kg / lt: precio_actual ÷ contenido total en kg/lt.
-//   - pz: precio_actual ÷ piezas por presentación. NO requiere peso por pieza — un producto
-//     que se cuenta por pieza (pan, huevo, tortilla) no necesita saber cuánto pesa cada una.
-//   - porción: precio_actual ÷ porciones usables (contenido ÷ tamaño de porción).
-function precioPorUnidadBase(p){
-  const precio = parseFloat(p.precio_actual);
-  if(!precio || precio<=0) return { ok:false, motivo:"sin precio de factura" };
-  const merma = parseFloat(p.merma_pct)||0;
-  if(merma>=100) return { ok:false, motivo:"merma inválida" };
-
-  if(p.unidad_base==="kg" || p.unidad_base==="lt"){
-    const contenidoG = contenidoTotalGramos(p);
-    if(contenidoG==null || contenidoG<=0) return { ok:false, motivo:"falta contenido para convertir a "+p.unidad_base };
-    const usable = contenidoG*(1-merma/100);
-    if(usable<=0) return { ok:false, motivo:"merma inválida" };
-    return { ok:true, precio: precio/(usable/1000), unidadBase: p.unidad_base };
-  }
-
-  if(p.unidad_base==="pz"){
-    let piezas = parseFloat(p.piezas_por_presentacion);
-    if((!piezas || piezas<=0) && p.unidad_factura===p.unidad_base) piezas = 1;
-    if(!piezas || piezas<=0) return { ok:false, motivo:"falta piezas por presentación" };
-    const usables = piezas*(1-merma/100);
-    if(usables<=0) return { ok:false, motivo:"merma inválida" };
-    return { ok:true, precio: precio/usables, unidadBase: "pz" };
-  }
-
-  if(p.unidad_base==="porcion"){
-    const porcionValor = parseFloat(p.porcion_valor);
-    if(!porcionValor || porcionValor<=0) return { ok:false, motivo:"falta tamaño de porción" };
-    const contenidoG = contenidoTotalGramos(p);
-    if(contenidoG==null || contenidoG<=0) return { ok:false, motivo:"falta contenido para calcular porciones" };
-    const usable = contenidoG*(1-merma/100);
-    const porciones = usable/porcionValor;
-    if(porciones<=0) return { ok:false, motivo:"cálculo de porciones inválido" };
-    return { ok:true, precio: precio/porciones, unidadBase: "porcion" };
-  }
-
-  return { ok:false, motivo:"unidad base no reconocida" };
-}
-
-const UNIDAD_BASE_LABEL = { kg:"kg", lt:"lt", pz:"pieza", porcion:"porción" };
-
-let _syncMenuRows = []; // [{producto, calc, incluir, nombreSync, parecido}]
-let _syncMenuNombresMenu = [];
-async function abrirSyncMenuModal(){
-  const validados = _catalogoProductos.filter(p=>p.estado==="validado");
-  document.getElementById("syncMenuStatus").style.display="none";
-  document.getElementById("syncMenuBody").innerHTML = `<p style="font-size:13px;color:var(--txt2)">Cargando precios actuales de Menú…</p>`;
-  document.getElementById("syncMenuModal").classList.add("open");
-
-  const preciosMenu = await fetchMenuPrecios();
-  _syncMenuNombresMenu = Object.keys(preciosMenu);
-
-  _syncMenuRows = validados.map(p=>{
-    const calc = precioPorUnidadBase(p);
-    const nombres = separarNombresMenu(p.ingrediente_generico||p.nombre_comercial||"", p.sinonimos_menu);
-    const nombreSync = nombres.principal;
-    const parecido = _syncMenuNombresMenu.find(n=>posibleMismoIngrediente(nombreSync, n));
-    return { producto:p, calc, parecido, incluir: calc.ok, nombreSync,
-      sinonimosSync:nombres.sinonimos, nombresSeparados:nombres.movidos };
-  });
-  marcarColisionesSyncMenu();
-  renderSyncMenuRows();
-}
-function cambiarNombreSync(idx, valor){
-  const row = _syncMenuRows[idx];
-  const nombres = separarNombresMenu(valor, row.sinonimosSync);
-  row.nombreSync = nombres.principal;
-  row.sinonimosSync = nombres.sinonimos;
-  row.nombresSeparados = (row.nombresSeparados||0) + nombres.movidos;
-  row.parecido = _syncMenuNombresMenu.find(n=>posibleMismoIngrediente(row.nombreSync, n));
-  marcarColisionesSyncMenu();
-  renderSyncMenuRows();
-}
-// Si dos productos del MISMO lote comparten una llave (ej. "Elote en lata" y "Elote congelado"
-// ambos etiquetados "Elote", o uno con el sinónimo del otro), es intencional — el más reciente
-// por fecha de factura gana — pero debe ser una decisión visible, no una sorpresa silenciosa.
-// Se comparan TODAS las llaves publicadas, no solo el nombre principal: un sinónimo sobrescribe
-// igual que el nombre, y antes esa colisión no se veía.
-function marcarColisionesSyncMenu(){
-  const grupos = {};
-  _syncMenuRows.forEach(r=>{
-    if(!r.calc.ok || !r.incluir || !r.nombreSync) return;
-    llavesMenuDeFila(r).forEach(k=>{
-      const key = normalizarParaComparar(k);
-      const g = (grupos[key] = grupos[key] || []);
-      if(g.indexOf(r)===-1) g.push(r);
-    });
-  });
-  _syncMenuRows.forEach(r=> r.colision = null);
-  Object.values(grupos).filter(g=>g.length>1).forEach(g=>{
-    g.sort((a,b)=>(a.producto.fecha_precio||"") < (b.producto.fecha_precio||"") ? 1 : -1);
-    g.forEach((r,i)=>{
-      if(r.colision) return;   // ya marcada por otra llave: un solo aviso por fila basta
-      r.colision = i===0 ? "gana (factura más reciente)" : "pierde — se sobrescribe con el de arriba";
-    });
-  });
-}
-
-function renderSyncMenuRows(){
-  const body = document.getElementById("syncMenuBody");
-  if(_syncMenuRows.length===0){
-    body.innerHTML = `<p style="font-size:13px;color:var(--txt2)">No hay productos ✅ Validados en el catálogo todavía.</p>`;
-    return;
-  }
-  const listos = _syncMenuRows.filter(r=>r.calc.ok);
-  const excluidos = _syncMenuRows.filter(r=>!r.calc.ok);
-  let html = `<div style="font-size:12px;color:var(--txt2);margin-bottom:10px">${listos.length} listo(s) para sincronizar${excluidos.length>0?` · ${excluidos.length} excluido(s) — ver abajo`:""}</div>`;
-  listos.forEach((r,i)=>{
-    const idx = _syncMenuRows.indexOf(r);
-    const unidadLabel = UNIDAD_BASE_LABEL[r.calc.unidadBase] || r.calc.unidadBase;
-    // Las llaves extra (mayúsculas/acentos + sinónimos) se listan para que se vea con qué otras
-    // formas de escribir el ingrediente va a conectar este precio.
-    const extras = llavesMenuDeFila(r).filter(k=>k!==String(r.nombreSync||"").trim());
-    html += `<div style="display:grid;grid-template-columns:32px 1fr 120px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
-      <input type="checkbox" ${r.incluir?"checked":""} style="width:16px;height:16px;cursor:pointer;accent-color:var(--vd)" onchange="_syncMenuRows[${idx}].incluir=this.checked;marcarColisionesSyncMenu();renderSyncMenuRows()">
-      <div>
-        <input type="text" value="${r.nombreSync.replace(/"/g,"&quot;")}" title="Palabra clave con la que se guarda en Menú — debe coincidir con cómo está escrito el ingrediente en tus recetas"
-          style="border:1.5px solid var(--border);border-radius:6px;padding:5px 8px;font-size:13px;width:100%;font-family:'DM Sans',sans-serif"
-          onchange="cambiarNombreSync(${idx}, this.value)">
-        <div style="font-size:10.5px;color:var(--txt2);margin-top:2px">Factura: ${r.producto.nombre_comercial}</div>
-        ${extras.length?`<div style="font-size:10.5px;color:var(--txt2);margin-top:2px">También conecta con: ${extras.map(k=>esc(k)).join(" · ")}</div>`:""}
-        ${r.nombresSeparados?`<div style="font-size:10.5px;color:var(--vd);margin-top:2px">✓ ${r.nombresSeparados} nombre(s) que estaban juntos se separaron automáticamente como variantes.</div>`:""}
-        ${r.parecido?`<div style="font-size:11px;color:var(--naranja)">⚠ ¿Es lo mismo que "<strong>${r.parecido}</strong>" ya en Menú?</div>`:""}
-        ${r.colision?`<div style="font-size:11px;color:${r.colision.startsWith("gana")?"var(--vm)":"var(--red)"}">⚠ Mismo nombre que otra fila en este lote — ${r.colision}</div>`:""}
-      </div>
-      <div class="amount-cell" style="font-family:'JetBrains Mono',monospace">${fmt(r.calc.precio)}/${unidadLabel}</div>
-    </div>`;
-  });
-  if(excluidos.length>0){
-    html += `<div style="margin-top:14px;font-size:12px;font-weight:600;color:var(--txt2)">🚫 Excluidos (no se pueden convertir a su unidad base):</div>`;
-    excluidos.forEach(r=>{
-      html += `<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;color:var(--txt2)">
-        <span>${r.producto.nombre_comercial}</span><span>${r.calc.motivo}</span>
-      </div>`;
-    });
-  }
-  body.innerHTML = html;
-}
-
-// Menú conecta el ingrediente de la receta con su precio comparando el texto EXACTO contra la
-// llave del mapa. Por eso "Ajo" y "ajo" son DOS llaves distintas: hay 53 recetas que escriben el
-// ajo de las dos formas, y las que usaban minúscula se quedaban sin precio aunque el producto ya
-// estuviera validado y sincronizado. En vez de reescribir cientos de recetas, cada producto se
-// publica bajo varias formas de LA MISMA palabra: como se tecleó, en minúsculas, con la inicial
-// en mayúscula, y las tres sin acentos ("Orégano seco" cubre también "oregano seco"). Son la
-// misma palabra escrita distinto, así que no pueden pegarle a otro ingrediente.
-// Los plurales y las variantes con calificativo ("tortillas de maíz", "Ajo picado") NO se
-// generan solos: salen de sinonimos_menu, que se captura a mano por producto. Generarlos
-// automáticamente costearía "Papas" (fritas) con el precio de "Papa".
-function variantesLlaveMenu(nombre){
-  const base = String(nombre==null ? "" : nombre).trim();
-  if(!base) return [];
-  const sinAcentos = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const minus   = base.toLowerCase();
-  const capital = minus.charAt(0).toUpperCase() + minus.slice(1);
-  const out = [];
-  [base, minus, capital].forEach(f=>{
-    [f, sinAcentos(f)].forEach(v=>{ if(v && out.indexOf(v)===-1) out.push(v); });
-  });
-  return out;
-}
-
-// Todas las llaves con las que una fila del sincronizador queda publicada en Menú: el nombre de
-// receta y sus sinónimos, cada uno en sus variantes de mayúsculas/acentos. Pura, para poder
-// probarla y para que la pantalla muestre exactamente lo que se va a escribir.
-function llavesMenuDeFila(row){
-  const out = [];
-  const agregar = n => variantesLlaveMenu(n).forEach(v=>{ if(out.indexOf(v)===-1) out.push(v); });
-  const nombres = separarNombresMenu(row && row.nombreSync,
-    row && Array.isArray(row.sinonimosSync)
-      ? row.sinonimosSync
-      : (row && row.producto && row.producto.sinonimos_menu) || []);
-  agregar(nombres.principal);
-  nombres.sinonimos.forEach(agregar);
-  return out;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// DE DÓNDE SALE UN PRECIO, Y HASTA CUÁNDO VALE
-// ═══════════════════════════════════════════════════════════════════════════
-// Dos orígenes, y no valen lo mismo:
-//   factura → sale de un CFDI timbrado. Es el dato fiscal y no caduca: lo que se pagó en julio
-//             se pagó en julio, y seguirá siendo cierto para siempre.
-//   web     → alguien lo consultó y lo capturó a mano. Sirve para costear mientras no llegue la
-//             factura, pero envejece: un precio de hace medio año ya no describe nada.
-// De ahí que la vigencia solo aplique a los provisionales.
-const VIGENCIA_DIAS = 60;
-
-// Un precio provisional NO se deja de publicar al vencer: se marca para revaluar y se sigue
-// mandando. Desaparecer en silencio es justo lo que llevó a que Menú inventara $50/kg cuando no
-// encontraba precio; repetir el silencio invita a que vuelva a inventar. Un precio viejo y
-// señalado es más honesto que un hueco.
-//   estado: "na" (una factura, no caduca) · "vigente" · "por_vencer" (≤7 días) · "revaluar"
-function vigenciaPrecio(p, hoyISO){
-  const hoy = hoyISO || todayStr();
-  if(!p || p.precio_origen !== "web") return { aplica:false, estado:"na", hasta:"", dias:null };
-  const base = p.precio_fecha_consulta || p.fecha_precio || "";
-  const hasta = p.precio_vigencia_hasta || (base ? _sumarDiaISO(base, VIGENCIA_DIAS) : "");
-  // Sin fecha con qué contar no se puede afirmar que siga vigente. Se pide revaluar: es la
-  // respuesta prudente, y además hace visible al producto que se capturó sin fecha.
-  if(!hasta) return { aplica:true, estado:"revaluar", hasta:"", dias:null };
-  const dias = Math.round((new Date(hasta+"T12:00:00") - new Date(hoy+"T12:00:00")) / 86400000);
-  if(isNaN(dias)) return { aplica:true, estado:"revaluar", hasta, dias:null };
-  return { aplica:true, hasta, dias, estado: dias < 0 ? "revaluar" : (dias <= 7 ? "por_vencer" : "vigente") };
-}
-
-// ── La factura le gana al provisional SIEMPRE ──────────────────────────────
-// Ojo con la tentación de resolverlo con "gana el más reciente": un precio web capturado hoy es
-// más reciente que una factura de la semana pasada, y ganaría — dejando a Menú costeando con una
-// consulta de internet habiendo documento fiscal. El ORIGEN manda sobre la fecha; la fecha solo
-// desempata entre dos precios del mismo origen.
-// Pura y sin escritura: devuelve el producto ya actualizado, o null si no hay que tocar nada.
-function aplicarPrecioDeFactura(producto, precio){
-  if(!producto || !precio || !(parseFloat(precio.precio) > 0)) return null;
-  const eraProvisional = producto.precio_origen === "web";
-  // Entre dos facturas, la más reciente. Contra un provisional, la factura entra aunque sea vieja.
-  if(!eraProvisional && (producto.fecha_precio||"") > (precio.fecha||"")) return null;
-  const hist = [...(producto.precio_historial||[])];
-  if(producto.precio_actual != null && producto.precio_actual !== ""){
-    hist.push({
-      precio: producto.precio_actual, fecha: producto.fecha_precio || "",
-      origen: producto.precio_origen || "factura", fuente: producto.precio_fuente || "",
-      reemplazado: new Date().toISOString(),
-    });
-  }
-  return {
-    ...producto,
-    precio_actual: precio.precio,
-    fecha_precio: precio.fecha || "",
-    factura_origen: precio.folio || producto.factura_origen || "",
-    proveedor_nombre: precio.proveedor || producto.proveedor_nombre || "",
-    precio_origen: "factura",
-    // La procedencia del provisional se limpia: dejarla puesta haría ver a una factura como si
-    // siguiera sostenida por una página de internet, y la vigencia la caducaría sin razón.
-    precio_fuente: "", precio_fecha_consulta: "", precio_vigencia_hasta: "",
-    // Los últimos 5. Sin esto, cuando una factura pisa un provisional no queda rastro de qué había.
-    precio_historial: hist.slice(-5),
-    _reemplazoProvisional: eraProvisional,
-  };
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// FALTANTES DE MENÚ — casar un nombre de receta con un producto que YA tiene precio
-// ═══════════════════════════════════════════════════════════════════════════
-// Menú exporta la lista de ingredientes de receta que se quedaron sin precio. Al cruzarla contra
-// lo publicado apareció lo que nadie esperaba: 25 de 96 YA tenían precio, con otro nombre, y esos
-// 25 concentraban 205 de los 353 usos en recetas. "Aceite" existía como "Aceite vegetal";
-// "Pierna y muslo deshuesado" como "Pierna y muslo de pollo". No faltaba el precio: faltaba el
-// sinónimo. Se arregla escribiendo en sinonimos_menu, que es el campo que genera las llaves
-// publicadas (ver llavesMenuDeFila) — NO en alias_factura, que sirve para casar descripciones de
-// CFDI y no publica nada.
-
-// Lee el CSV que exporta Menú. Se aceptan las dos columnas que trae hoy y se ignora el resto,
-// para que agregarle columnas no rompa la importación.
-function parsearFaltantesCsv(texto){
-  const lineas = String(texto||"").split(/\r?\n/).filter(l=>l.trim());
-  if(!lineas.length) return [];
-  const celdas = l => {
-    // Comillas dobles al estilo CSV: "Ajo (42); ajo (11)" lleva comas dentro.
-    const out=[]; let cur="", dentro=false;
-    for(let i=0;i<l.length;i++){
-      const c=l[i];
-      if(c === '"'){ if(dentro && l[i+1]==='"'){ cur+='"'; i++; } else dentro=!dentro; }
-      else if(c === "," && !dentro){ out.push(cur); cur=""; }
-      else cur+=c;
-    }
-    out.push(cur);
-    return out.map(x=>x.trim());
-  };
-  const cab = celdas(lineas[0].replace(/^\uFEFF/, "")).map(x=>normalizarParaComparar(x));
-  const iNom = cab.findIndex(c=>c.includes("ingrediente"));
-  const iRec = cab.findIndex(c=>c.includes("receta"));
-  if(iNom < 0) return [];
-  const vistos = new Set(), out = [];
-  lineas.slice(1).forEach(l=>{
-    const c = celdas(l);
-    const nombre = (c[iNom]||"").trim();
-    if(!nombre) return;
-    const k = normalizarParaComparar(nombre);
-    if(!k || vistos.has(k)) return;
-    vistos.add(k);
-    out.push({ nombre, recetas: iRec>=0 ? (parseInt(c[iRec],10)||0) : 0 });
-  });
-  return out.sort((a,b)=>b.recetas-a.recetas);
-}
-
-// ¿`corto` aparece como PALABRA dentro de `largo`, o solo como pedazo de otra palabra?
-// Ésta es la guardia que separa un acierto de un desastre. posibleMismoIngrediente casa por
-// subcadena, y por subcadena "pollo" está dentro de "repollo" y "sal" dentro de "salsa bbq":
-// el cruce real propuso costear col a precio de pollo ($70.47/kg) y sal a precio de salsa
-// embotellada ($37.50/lt). Lo que distingue esos dos de "Aceite → Aceite vegetal" no es el
-// tamaño ni el parecido, es que ahí "aceite" SÍ es una palabra entera.
-function _esPalabraCompleta(corto, largo){
-  const c = normalizarParaComparar(corto), l = normalizarParaComparar(largo);
-  if(!c || !l) return false;
-  const palabras = l.split(/\s+/);
-  return c.split(/\s+/).every(p => palabras.indexOf(p) !== -1);
-}
-
-// Por qué este candidato puede estar mal. null = no se le ve nada raro (que no es lo mismo que
-// estar bien: "Espinazo de cerdo" contra "Pierna sin hueso de cerdo" pasa las dos guardias y es
-// otro corte a otro precio. Por eso esto SUGIERE y una persona decide).
-function riesgoAlias(faltante, producto, unidadEsperada){
-  const nom = (producto && (producto.ingrediente_generico || producto.nombre_comercial)) || "";
-  const a = normalizarParaComparar(faltante), b = normalizarParaComparar(nom);
-  if(!a || !b) return { tipo:"vacio", texto:"falta el nombre" };
-  const subcadena = a !== b && (a.includes(b) || b.includes(a));
-  if(subcadena && !_esPalabraCompleta(a.length<b.length?a:b, a.length<b.length?b:a)){
-    return { tipo:"pedazo", texto:`«${faltante}» y «${nom}» solo comparten letras, no una palabra` };
-  }
-  if(unidadEsperada && producto.unidad_base && unidadEsperada !== producto.unidad_base){
-    return { tipo:"unidad", texto:`la receta lo mide en ${unidadEsperada} y el producto en ${producto.unidad_base}` };
-  }
-  return null;
-}
-
-// Los productos que podrían ser este faltante, ordenados: primero los que no levantan sospecha.
-function candidatosAlias(faltante, catalogo, unidadEsperada){
-  const out = [];
-  (catalogo||[]).forEach(p=>{
-    if(!p || p.estado === "ignorado") return;
-    const nom = p.ingrediente_generico || p.nombre_comercial || "";
-    if(!nom) return;
-    const nombres = [nom, ...(p.sinonimos_menu||[])];
-    const casa = nombres.some(n =>
-      normalizarParaComparar(n) === normalizarParaComparar(faltante) ||
-      posibleMismoIngrediente(faltante, n));
-    if(!casa) return;
-    out.push({ producto:p, riesgo: riesgoAlias(faltante, p, unidadEsperada) });
-  });
-  return out.sort((a,b)=>(a.riesgo?1:0)-(b.riesgo?1:0));
-}
-
-// El plan completo: qué hacer con cada faltante. Pura, para poder probarla entera.
-//   cubierto      → ya lo publica un producto con ese nombre exacto; no hay nada que hacer.
-//   candidatos    → hay producto(s) que pueden ser; una persona acepta o descarta.
-//   sin_candidato → no se parece a nada; éste sí necesita un precio nuevo.
-function planAlias(faltantes, catalogo){
-  const exacto = new Map();
-  (catalogo||[]).forEach(p=>{
-    if(!p || p.estado === "ignorado") return;
-    [p.ingrediente_generico || p.nombre_comercial, ...(p.sinonimos_menu||[])].forEach(n=>{
-      const k = normalizarParaComparar(n);
-      if(k && !exacto.has(k)) exacto.set(k, p);
-    });
-  });
-  return (faltantes||[]).map(f=>{
-    const nombre = (f && f.nombre) || "";
-    const k = normalizarParaComparar(nombre);
-    if(exacto.has(k)) return { ...f, estado:"cubierto", producto:exacto.get(k), candidatos:[] };
-    // Antes de buscar candidatos: si es una medida, no hay producto que valga. Va aparte para que
-    // no se cuele entre los que sí necesitan precio y alguien se lo capture por error.
-    if(pareceMedidaNoIngrediente(nombre)) return { ...f, estado:"medida", candidatos:[] };
-    const cand = candidatosAlias(nombre, catalogo, f && f.unidad);
-    return { ...f, estado: cand.length ? "candidatos" : "sin_candidato", candidatos:cand };
-  });
-}
-
-// Cuánto pesa cada grupo, para poder decir "esto cubre 205 de 353 usos" en vez de "25 filas".
-function resumenPlanAlias(plan){
-  const r = { cubierto:0, candidatos:0, sin_candidato:0, medida:0,
-              recetas:{cubierto:0, candidatos:0, sin_candidato:0, medida:0}, total:0 };
-  (plan||[]).forEach(x=>{
-    if(!x || !r.recetas.hasOwnProperty(x.estado)) return;
-    r[x.estado]++; r.recetas[x.estado] += (parseInt(x.recetas,10)||0); r.total += (parseInt(x.recetas,10)||0);
-  });
-  return r;
-}
-
-// ── Lo que Menú manda como MEDIDA y no como ingrediente ────────────────────
-// "Taza de agua", "Cucharadas de manteca de cerdo": ahí la receta escribió la cantidad dentro del
-// nombre. No es un ingrediente que le falte precio a Egresos, es un renglón mal capturado en la
-// receta — y ponerle precio aquí taparía el problema del otro lado en vez de arreglarlo.
-//
-// La lista es corta A PROPÓSITO. La primera versión detectaba por forma —"<unidad> de <algo>"— y
-// marcó "hojas de laurel", que es el nombre real del ingrediente. Lo mismo habría pasado con
-// "dientes de ajo", "ramas de canela" y "Rebanada de queso", que está publicado a $1.93/pz.
-// Lo que separa unas de otras no es la forma: es que taza, cucharada y gramo NUNCA nombran un
-// ingrediente, mientras que hoja, diente, rama, manojo, rebanada, lata y pieza sí. Por eso solo
-// van las medidas puras, y por eso agregar una palabra aquí necesita comprobar que no sea el
-// nombre de algo que se compra.
-const MEDIDAS_PURAS = [
-  "cucharada","cucharadas","cucharadita","cucharaditas","taza","tazas",
-  "gramo","gramos","kilo","kilos","litro","litros","mililitro","mililitros",
-  "onza","onzas","pizca","pizcas","chorrito","puno","punado",
-  // Abreviaturas: normalizarParaComparar ya quitó los puntos, así que "ml." llega como "ml".
-  "ml","lt","l","gr","g","kg","oz","cda","cdas","cdta","cdtas",
-];
-function pareceMedidaNoIngrediente(nombre){
-  const n = normalizarParaComparar(nombre);
-  if(!n) return false;
-  let partes = n.split(/\s+/);
-  // La cantidad puede venir con número delante: "2 tazas de agua", "500 ml de crema". Se quita el
-  // número y se juzga lo que queda, que es el mismo caso de siempre.
-  if(partes.length && /^[0-9]+$/.test(partes[0])) partes = partes.slice(1);
-  // Tiene que ser "<medida> de <algo>": la medida sola ("Gramos") no dice nada, y la medida al
-  // final ("pollo en trozos") no es este caso.
-  return partes.length >= 3 && partes[1] === "de" && MEDIDAS_PURAS.indexOf(partes[0]) !== -1;
-}
-
-// El producto que nace de un faltante de Menú. Nace VACÍO de precio a propósito: importar la
-// lista no inventa cifras, solo crea el renglón donde alguien va a capturarlas. Y nace
-// provisional, porque si tuviera factura no estaría en la lista de faltantes.
-// El nombre de la receta se guarda como ingrediente_generico: es la llave con la que Menú lo va
-// a buscar, así que tiene que salir publicado tal cual viene.
-function productoDesdeFaltante(nombre){
-  const n = String(nombre||"").trim();
-  if(!n) return null;
-  return {
-    proveedor_id:null, proveedor_nombre:"",
-    nombre_comercial:n, nombre_normalizado:n, ingrediente_generico:n,
-    alias_factura:[], sinonimos_menu:[],
-    marca:"", familia:"", categoria:"", presentacion:"",
-    unidad_factura:"", contenido_cantidad:null, contenido_unidad:null,
-    piezas_por_presentacion:null, peso_pieza_valor:null, peso_pieza_unidad:null,
-    unidad_base:null, porcion_valor:null, porcion_unidad:null, merma_pct:null,
-    estado:"pendiente",
-    precio_actual:null, fecha_precio:"", factura_origen:"",
-    precio_origen:"web", precio_fuente:"", precio_fecha_consulta:"",
-    precio_vigencia_hasta:"", precio_historial:[],
-    notas:"Dado de alta desde los faltantes de Menú",
-  };
-}
-
-// Agregar el sinónimo sin duplicar por mayúsculas ni acentos, y sin repetir el nombre principal
-// (que ya se publica solo). Devuelve null cuando no hay nada que escribir.
-function conSinonimoAgregado(producto, nombre){
-  const n = String(nombre||"").trim();
-  if(!producto || !n) return null;
-  const k = normalizarParaComparar(n);
-  if(!k) return null;
-  const principal = normalizarParaComparar(producto.ingrediente_generico || producto.nombre_comercial || "");
-  if(k === principal) return null;
-  const ya = (producto.sinonimos_menu||[]).some(s=>normalizarParaComparar(s)===k);
-  if(ya) return null;
-  return [...(producto.sinonimos_menu||[]), n];
-}
-
-// Arma el mapa COMPLETO de precios para Menú a partir del catálogo (una llave por producto
-// validado que se puede costear). Es el reemplazo del documento entero, así que lo que no
-// salga de aquí desaparece de Menú — que es justo el punto: un producto borrado o ignorado
-// debe dejar de costear recetas.
-//  · fila incluida  → se escribe con el precio calculado hoy.
-//  · fila excluida  → se CONSERVA su entrada anterior si existía (no se actualiza ni se borra):
-//                     destildar significa "hoy no lo toques", no "bórralo de Menú".
-// Si dos filas comparten nombre, la de factura más reciente gana (se escribe al final).
-// Pura: sin DOM ni red, para poder probarla.
-function construirMapaPreciosMenu(rows, preciosActuales, fechaHoy, hoyISO){
-  const nuevo = {};
-  (rows||[])
-    .filter(r => r && r.calc && r.calc.ok && String(r.nombreSync||"").trim())
-    .slice()
-    .sort((a,b)=> ((a.producto&&a.producto.fecha_precio)||"") < ((b.producto&&b.producto.fecha_precio)||"") ? -1 : 1)
-    .forEach(r=>{
-      // Cada fila se publica bajo TODAS sus llaves (nombre de receta + sinónimos, cada uno en
-      // sus variantes de mayúsculas/acentos). El texto va tal cual se generó: un "Title Case"
-      // rompía acentos ("Atún"→"AtúN") y Menú matchea la llave EXACTA contra el ingrediente.
-      // `fecha` es la del DÍA EN QUE SE SINCRONIZÓ, y por eso las 239 llaves publicadas dicen
-      // todas 21/08/2026: no es que todo se comprara ese día, es que aquí se estampaba fechaHoy.
-      // Consecuencia: en ForX una factura de enero y una de agosto se ven igual de frescas, y no
-      // hay forma de caducar un precio que no se puede fechar. `fecha_precio` es la de verdad.
-      // Se AGREGA en vez de corregir `fecha`: ForX ya lee ese campo, y cambiarle el significado
-      // sin avisar rompe en silencio. Conviven hasta que ForX adopte el nuevo y se retire el viejo.
-      const vig = vigenciaPrecio(r.producto, hoyISO);
-      const entrada = {
-        precio: Math.round(r.calc.precio*100)/100,
-        unidad_base: r.calc.unidadBase,
-        fecha: fechaHoy,
-        fecha_precio: (r.producto && r.producto.fecha_precio) || "",
-        // Menú puede seguir leyendo solo precio y unidad_base: agregar campos no rompe nada.
-        // Cuando quiera, con `provisional` sabe cuál no está respaldado por una factura, y con
-        // `revaluar` cuál además ya envejeció. Lo que NO se hace es dejar de publicarlo.
-        origen: (r.producto && r.producto.precio_origen) || "factura",
-        provisional: vig.aplica,
-        ...(vig.aplica ? { vigencia: vig.hasta, revaluar: vig.estado === "revaluar" } : {}),
-      };
-      llavesMenuDeFila(r).forEach(key=>{
-        if(r.incluir) nuevo[key] = { ...entrada };
-        // Destildar es "hoy no lo toques", no "bórralo": la llave que ya existía se conserva.
-        else if(preciosActuales && Object.prototype.hasOwnProperty.call(preciosActuales, key)) nuevo[key] = preciosActuales[key];
-      });
-    });
-  return nuevo;
-}
-async function confirmarSyncMenu(){
-  let seleccionados = _syncMenuRows.filter(r=>r.calc.ok && r.incluir);
-  if(seleccionados.length===0){
-    document.getElementById("syncMenuStatus").style.display="block";
-    document.getElementById("syncMenuStatus").className="menu-sync-status err";
-    document.getElementById("syncMenuStatus").textContent="⚠ Selecciona al menos un producto.";
-    return;
-  }
-  document.getElementById("syncMenuStatus").style.display="block";
-  document.getElementById("syncMenuStatus").className="menu-sync-status loading";
-  document.getElementById("syncMenuStatus").innerHTML=`<span class="spin"></span> Sincronizando ${seleccionados.length} producto(s) con CICSA Menú…`;
-  document.getElementById("syncMenuBtnConfirmar").disabled = true;
-
-  try {
-    const preciosActuales = await fetchMenuPrecios();
-    const fechaHoy = new Date().toLocaleDateString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric"});
-    // El documento se RECONSTRUYE desde el catálogo, no se fusiona sobre lo que ya había.
-    // Fusionar dejaba huérfanas para siempre las entradas de productos borrados o marcados
-    // como ignorados: nunca se volvían a mencionar, pero tampoco se iban, y Menú seguía
-    // costeando recetas con esos precios viejos.
-    const nuevoMapa = construirMapaPreciosMenu(_syncMenuRows, preciosActuales, fechaHoy, todayStr());
-    const eliminadas = Object.keys(preciosActuales).filter(k => !(k in nuevoMapa));
-    if(eliminadas.length){
-      const muestra = eliminadas.slice(0,12).map(k=>"  • "+k).join("\n");
-      const resto = eliminadas.length>12 ? `\n  …y ${eliminadas.length-12} más` : "";
-      if(!confirm(`Se van a QUITAR ${eliminadas.length} ingrediente(s) de CICSA Menú porque ya no están validados en el catálogo:\n\n${muestra}${resto}\n\nLas recetas que los usen se quedarán sin ese precio hasta que los vuelvas a validar.\n\n¿Continuar?`)){
-        document.getElementById("syncMenuStatus").style.display="none";
-        document.getElementById("syncMenuBtnConfirmar").disabled = false;
-        return;
-      }
-    }
-    // A datos/precios de este proyecto, que es de donde los lee la app de Menú.
-    await escribirPrecios(nuevoMapa);
-    document.getElementById("syncMenuStatus").className="menu-sync-status ok";
-    document.getElementById("syncMenuStatus").innerHTML =
-      `✅ ${seleccionados.length} precio(s) sincronizados a CICSA Menú. Los costos de receta se recalculan solos la próxima vez que se abra Menú.`;
-    setTimeout(()=>closeSyncMenuModal(), 3000);
-  } catch(err){
-    document.getElementById("syncMenuStatus").className="menu-sync-status err";
-    document.getElementById("syncMenuStatus").textContent = "❌ Error al sincronizar: " + err.message;
-  }
-  document.getElementById("syncMenuBtnConfirmar").disabled = false;
-}
-
-// ── Faltantes de Menú: la pantalla ─────────────────────────────────────────
-// Todo el criterio vive en planAlias/riesgoAlias, que son puras y están probadas. Aquí solo se
-// pinta y se escribe. La regla de la pantalla es una: NADA se aplica solo. El cruce real propuso
-// costear col a precio de pollo, así que cada renglón necesita que alguien lo acepte.
-let _faltantesPlan = [];
-function abrirFaltantes(){
-  _faltantesPlan = [];
-  document.getElementById("faltantesArchivo").textContent = "";
-  document.getElementById("faltantesResumen").style.display = "none";
-  document.getElementById("faltantesBody").innerHTML =
-    `<p style="font-size:13px;color:var(--txt2)">Elige el archivo para empezar.</p>`;
-  document.getElementById("faltantesStatus").style.display = "none";
-  const inp = document.getElementById("faltantesFile"); if(inp) inp.value = "";
-  document.getElementById("faltantesModal").classList.add("open");
-}
-function closeFaltantesModal(){ document.getElementById("faltantesModal").classList.remove("open"); }
-
-function cargarFaltantesCsv(input){
-  const f = input && input.files && input.files[0];
-  if(!f) return;
-  document.getElementById("faltantesArchivo").textContent = f.name;
-  const lector = new FileReader();
-  lector.onload = e=>{
-    const filas = parsearFaltantesCsv(String(e.target.result||""));
-    if(!filas.length){
-      setStatus("faltantesStatus", "⚠ No encontré una columna «Ingrediente» en ese archivo.", "err");
-      return;
-    }
-    document.getElementById("faltantesStatus").style.display = "none";
-    _faltantesPlan = planAlias(filas, _catalogoProductos);
-    renderFaltantes();
-  };
-  lector.onerror = ()=> setStatus("faltantesStatus", "❌ No se pudo leer el archivo.", "err");
-  lector.readAsText(f, "utf-8");
-}
-
-function renderFaltantes(){
-  const res = resumenPlanAlias(_faltantesPlan);
-  const cont = document.getElementById("faltantesResumen");
-  const pct = res.total ? Math.round(res.recetas.candidatos/res.total*100) : 0;
-  cont.style.display = "block";
-  cont.innerHTML = `<div class="summary-grid">
-    <div class="scard"><div class="scard-label">Ya cubiertos</div><div class="scard-val">${res.cubierto}</div><div class="scard-sub">${res.recetas.cubierto} usos en recetas</div></div>
-    <div class="scard ${res.candidatos?'alert':''}"><div class="scard-label">Puede ser un sinónimo</div><div class="scard-val">${res.candidatos}</div><div class="scard-sub">${res.recetas.candidatos} usos · ${pct}% del total</div></div>
-    <div class="scard"><div class="scard-label">Necesitan precio</div><div class="scard-val">${res.sin_candidato}</div><div class="scard-sub">${res.recetas.sin_candidato} usos en recetas</div></div>
-    ${res.medida?`<div class="scard"><div class="scard-label">Se arreglan en la receta</div><div class="scard-val">${res.medida}</div><div class="scard-sub">son medidas, no ingredientes</div></div>`:""}
-  </div>`;
-
-  const conCand = _faltantesPlan.filter(x=>x.estado==="candidatos");
-  const sinNada = _faltantesPlan.filter(x=>x.estado==="sin_candidato");
-  const medidas = _faltantesPlan.filter(x=>x.estado==="medida");
-  let html = "";
-  if(conCand.length){
-    html += `<div style="font-size:12.5px;color:var(--txt2);margin:4px 0 10px;line-height:1.55">
-      Revisa uno por uno. La sugerencia sale de comparar los nombres, y comparar nombres se
-      equivoca: «Repollo» se parece a «Pollo» y no es lo mismo. <strong>Lo marcado en rojo casi
-      seguro está mal.</strong>
-    </div><div class="tbl-wrap"><table><thead><tr>
-      <th>Falta en Menú</th><th style="text-align:right">Recetas</th><th>Ya existe como</th><th style="text-align:right">Precio</th><th></th>
-    </tr></thead><tbody>`;
-    conCand.forEach(x=>{
-      x.candidatos.forEach((c,ci)=>{
-        const p = c.producto, calc = precioPorUnidadBase(p);
-        const nom = p.ingrediente_generico || p.nombre_comercial || "";
-        const idx = _faltantesPlan.indexOf(x);
-        html += `<tr style="${c.riesgo?'background:#FFF6F5':''}">
-          <td>${ci===0?`<strong>${esc(x.nombre)}</strong>`:`<span style="color:var(--txt2)">↳</span>`}</td>
-          <td class="amount-cell">${ci===0?(x.recetas||"—"):""}</td>
-          <td>${esc(nom)}${(p.sinonimos_menu||[]).length?`<div style="font-size:10.5px;color:var(--txt2)">${(p.sinonimos_menu||[]).map(esc).join(" · ")}</div>`:""}
-            ${c.riesgo?`<div style="font-size:11px;color:var(--red);margin-top:3px">⚠ ${esc(c.riesgo.texto)}</div>`:""}</td>
-          <td class="amount-cell">${calc.ok?`${fmt(calc.precio)}<div style="font-size:10.5px;color:var(--txt2);font-weight:400">por ${esc(calc.unidadBase)}</div>`:`<span style="font-size:11px;color:var(--do)">${esc(calc.motivo||"sin precio")}</span>`}</td>
-          <td style="text-align:right"><button class="btn ${c.riesgo?'btn-light':'btn-green'}" style="padding:4px 10px;font-size:11px;white-space:nowrap"
-            onclick="aplicarAlias(${idx}, '${escAttrJs(p.id)}')">${c.riesgo?'Aun así, es el mismo':'✓ Es el mismo'}</button></td>
-        </tr>`;
-      });
-    });
-    html += `</tbody></table></div>`;
-  } else {
-    html += `<div style="font-size:13px;color:var(--vm);margin-bottom:14px">✅ No quedan sinónimos por revisar.</div>`;
-  }
-  if(sinNada.length){
-    html += `<div style="font-size:12.5px;color:var(--txt2);margin:20px 0 10px;line-height:1.55">
-      <strong>${sinNada.length} no se parecen a nada del catálogo.</strong> Éstos sí necesitan que
-      alguien les capture un precio; no hay sinónimo que los rescate.
-    </div><div class="tbl-wrap"><table><thead><tr><th>Ingrediente</th><th style="text-align:right">Recetas</th><th></th></tr></thead><tbody>
-      ${sinNada.map(x=>`<tr><td>${esc(x.nombre)}</td><td class="amount-cell">${x.recetas||"—"}</td>
-        <td style="text-align:right"><button class="btn btn-light" style="padding:4px 10px;font-size:11px;white-space:nowrap" title="Crearlo en el catálogo para capturarle un precio" onclick="altaDesdeFaltante(${_faltantesPlan.indexOf(x)})">➕ Darlo de alta</button></td></tr>`).join("")}
-    </tbody></table></div>`;
-  }
-  if(medidas.length){
-    html += `<div style="font-size:12.5px;color:var(--txt2);margin:20px 0 10px;line-height:1.55">
-      <strong>${medidas.length} no son ingredientes, son medidas.</strong> La receta escribió la
-      cantidad dentro del nombre. No les falta precio aquí: <strong>se corrigen en la receta, en
-      Menú</strong>. Ponerles precio en el catálogo taparía el problema en vez de arreglarlo.
-    </div><div class="tbl-wrap"><table><thead><tr><th>Como viene de Menú</th><th style="text-align:right">Recetas</th><th>Lo que probablemente quiso decir</th></tr></thead><tbody>
-      ${medidas.map(x=>{
-        const p = normalizarParaComparar(x.nombre).split(/\s+/).slice(2).join(" ");
-        return `<tr><td>${esc(x.nombre)}</td><td class="amount-cell">${x.recetas||"—"}</td>
-          <td style="color:var(--txt2)">${esc(p||"—")}</td></tr>`;
-      }).join("")}
-    </tbody></table></div>`;
-  }
-  document.getElementById("faltantesBody").innerHTML = html;
-}
-
-// Crea el producto y abre su ficha para capturar el precio ahí mismo. No se captura desde este
-// modal a propósito: el precio necesita unidad, contenido y conversión para poder costear, y todo
-// eso ya vive en el editor. Duplicarlo aquí sería una segunda forma de capturar lo mismo.
-async function altaDesdeFaltante(idx){
-  const x = _faltantesPlan[idx];
-  if(!x) return;
-  const nuevo = productoDesdeFaltante(x.nombre);
-  if(!nuevo) return;
-  setStatus("faltantesStatus", `Dando de alta «${x.nombre}»…`, "loading");
-  const id = await fbCreateDoc(CATALOGO_COL, nuevo);
-  if(!id){
-    setStatus("faltantesStatus", `❌ No se pudo dar de alta «${x.nombre}». No se creó nada.`, "err");
-    return;
-  }
-  const doc = { id, ...nuevo };
-  _catalogoProductos.push(doc);
-  x.estado = "cubierto"; x.producto = doc; x.candidatos = [];
-  renderFaltantes();
-  if(document.getElementById("catProdBody")) renderCatalogoProductos();
-  closeFaltantesModal();
-  abrirEditorProducto(id);
-}
-
-async function aplicarAlias(idx, productoId){
-  const x = _faltantesPlan[idx];
-  const p = (_catalogoProductos||[]).find(q=>String(q.id)===String(productoId));
-  if(!x || !p) return;
-  const cand = x.candidatos.find(c=>String(c.producto.id)===String(productoId));
-  if(cand && cand.riesgo &&
-     !confirm(`⚠ ${cand.riesgo.texto}.\n\nSi lo aceptas, en Menú «${x.nombre}» se va a costear con el precio de «${p.ingrediente_generico||p.nombre_comercial}».\n\n¿Es realmente el mismo ingrediente?`)) return;
-  const sinonimos = conSinonimoAgregado(p, x.nombre);
-  if(!sinonimos){
-    setStatus("faltantesStatus", `«${x.nombre}» ya estaba en ese producto.`, "ok");
-    x.estado = "cubierto"; x.candidatos = []; renderFaltantes(); return;
-  }
-  setStatus("faltantesStatus", `Guardando «${x.nombre}»…`, "loading");
-  const { id, ...datos } = p;
-  const ok = await fbUpdateDoc(CATALOGO_COL, p.id, { ...datos, sinonimos_menu: sinonimos });
-  if(!ok){
-    setStatus("faltantesStatus", `❌ No se pudo guardar «${x.nombre}». No se cambió nada.`, "err");
-    return;
-  }
-  p.sinonimos_menu = sinonimos;
-  x.estado = "cubierto"; x.producto = p; x.candidatos = [];
-  setStatus("faltantesStatus", `✅ «${x.nombre}» queda como sinónimo de «${p.ingrediente_generico||p.nombre_comercial}». Se publica en la próxima sincronización a Menú.`, "ok");
-  renderFaltantes();
-  if(document.getElementById("catProdBody")) renderCatalogoProductos();
-}
-
-function closeSyncMenuModal(){ document.getElementById("syncMenuModal").classList.remove("open"); }
-
-// Un producto solo puede pasar a "validado" si tiene lo mínimo para costear con confianza:
-// proveedor, nombre, unidad de factura y unidad base — y si esas dos unidades no son
-// obviamente la misma, además necesita CÓMO convertir entre ellas (contenido, o piezas+peso).
-// Excepción: unidad_base "pz" (se cuenta por pieza, no por peso — pan, huevo, tortilla) solo
-// necesita saber CUÁNTAS piezas trae la presentación, no cuánto pesa cada una.
-function puedeValidarse(p){
-  if(!p.nombre_comercial || !p.unidad_base) return false;
-  // Un precio provisional sin fuente ni fecha es un número sin respaldo, y una vez publicado
-  // nadie puede saber de dónde salió ni si sigue siendo cierto. Aquí es donde se para.
-  if(p.precio_origen === "web" && !(String(p.precio_fuente||"").trim() && (p.precio_fecha_consulta||p.fecha_precio))) return false;
-  const tieneContenido = p.contenido_cantidad!=null && p.contenido_cantidad!=="" && !!p.contenido_unidad;
-  if(p.unidad_base==="kg" || p.unidad_base==="lt") return tieneContenido;
-  if(p.unidad_base==="pz") return p.piezas_por_presentacion!=null && p.piezas_por_presentacion!=="";
-  if(p.unidad_base==="porcion") return tieneContenido && p.porcion_valor!=null && p.porcion_valor!=="" && !!p.porcion_unidad;
-  return false;
-}
-function motivoNoValidable(p){
-  if(!p.nombre_comercial) return "falta el nombre del producto";
-  if(p.precio_origen === "web" && !String(p.precio_fuente||"").trim()) return "es un precio provisional y falta decir de dónde salió";
-  if(p.precio_origen === "web" && !(p.precio_fecha_consulta||p.fecha_precio)) return "es un precio provisional y falta la fecha en que se consultó";
-  if(!p.unidad_base) return "falta elegir cómo se usa el producto (peso, pieza o porción)";
-  if((p.unidad_base==="kg"||p.unidad_base==="lt") && !(p.contenido_cantidad && p.contenido_unidad)) return "falta cuánto trae en total la presentación";
-  if(p.unidad_base==="pz" && !p.piezas_por_presentacion) return "falta cuántas piezas trae la presentación";
-  if(p.unidad_base==="porcion") return "falta el contenido total o el tamaño de la porción";
-  return "faltan datos para poder costear el producto";
-}
 
 function togglePrecioOrigen(){
   const es = document.getElementById("pcPrecioOrigen");
@@ -12303,66 +10489,6 @@ function togglePrecioOrigen(){
   if(es.value === "web" && c && !c.value) c.value = todayStr();
 }
 
-// El aviso de los que ya toca revaluar. Va arriba de la lista, junto al de duplicados: si esto
-// vive solo dentro de cada ficha, nadie lo ve hasta que abre el producto — y un precio de hace
-// medio año no avisa solo.
-function avisoPreciosARevaluar(){
-  const el = document.getElementById("catProdRevaluar");
-  if(!el) return;
-  const hoy = todayStr();
-  const v = (_catalogoProductos||[])
-    .filter(p=>p && p.estado !== "ignorado")
-    .map(p=>({ p, v: vigenciaPrecio(p, hoy) }))
-    .filter(x=>x.v.aplica && (x.v.estado === "revaluar" || x.v.estado === "por_vencer"));
-  if(!v.length){ el.style.display = "none"; return; }
-  const vencidos = v.filter(x=>x.v.estado === "revaluar");
-  const nombres = v.slice(0,6).map(x=>esc(x.p.ingrediente_generico || x.p.nombre_comercial || "")).join(" · ");
-  el.style.display = "block";
-  el.innerHTML = `<strong>${v.length} precio(s) provisionales por revaluar</strong>` +
-    (vencidos.length ? ` — ${vencidos.length} ya pasaron de los ${VIGENCIA_DIAS} días.` : ` en los próximos días.`) +
-    ` Se siguen publicando en Menú marcados, no desaparecen.<div style="font-size:11px;margin-top:5px;opacity:.85">${nombres}${v.length>6?` …y ${v.length-6} más`:""}</div>`;
-}
-
-async function cambiarEstadoRapido(id, estado){
-  const p = _catalogoProductos.find(x=>x.id===id);
-  if(!p) return;
-  if(estado==="validado" && !puedeValidarse(p)){
-    alert("Este producto no se puede validar todavía: " + motivoNoValidable(p) + ". Ábrelo con ✏️ para completarlo.");
-    return;
-  }
-  p.estado = estado;
-  const { id:_id, ...datos } = p;
-  await fbUpdateDoc(CATALOGO_COL, id, datos);
-  renderCatalogoProductos();
-}
-
-// Borrado SUAVE: no se elimina de verdad, se marca "ignorado". Así el sincronizador de facturas
-// lo sigue reconociendo y NO lo vuelve a crear (antes, al borrar de verdad, reaparecía/duplicaba
-// al recargar Gmail). Queda oculto de la lista normal y se puede restaurar desde "🚫 Ignorado".
-async function eliminarProducto(id){
-  const p = _catalogoProductos.find(x=>x.id===id);
-  if(!p) return;
-  if(!confirm(`¿Quitar "${p.nombre_comercial}" del catálogo?\n\nSe oculta y NO volverá a aparecer aunque recargues facturas de Gmail. Lo puedes restaurar cuando quieras desde el filtro "🚫 Ignorado".`)) return;
-  p.estado_previo = (p.estado && p.estado!=="ignorado") ? p.estado : (p.estado_previo||"pendiente");
-  p.estado = "ignorado";
-  const { id:_id, ...datos } = p;
-  await fbUpdateDoc(CATALOGO_COL, id, datos);
-  closeProductoModal();
-  renderCatalogoProductos();
-  setStatus("catProdStatus", `🚫 "${p.nombre_comercial}" quitado del catálogo (no reaparecerá). Restaurable desde "🚫 Ignorado".`, "ok");
-  setTimeout(()=>{ const el=document.getElementById("catProdStatus"); if(el) el.style.display="none"; }, 3500);
-}
-async function restaurarProducto(id){
-  const p = _catalogoProductos.find(x=>x.id===id);
-  if(!p) return;
-  p.estado = (p.estado_previo && p.estado_previo!=="ignorado") ? p.estado_previo : "pendiente";
-  delete p.estado_previo;
-  const { id:_id, ...datos } = p;
-  await fbUpdateDoc(CATALOGO_COL, id, datos);
-  renderCatalogoProductos();
-  setStatus("catProdStatus", `↩️ "${p.nombre_comercial}" restaurado al catálogo (${p.estado}).`, "ok");
-  setTimeout(()=>{ const el=document.getElementById("catProdStatus"); if(el) el.style.display="none"; }, 2500);
-}
 
 // Colapsable de "Más detalles" (proveedor, marca, categoría…) — datos del catálogo que no
 // hacen falta para que Menú costee, así que no estorban en el flujo principal.
@@ -12372,10 +10498,6 @@ function togglePcDetalles(){
   box.style.display = abierto ? "none" : "block";
   btn.textContent = (abierto ? "▸" : "▾") + " Más detalles (proveedor, marca, categoría…)";
 }
-
-// Aquí vivía actualizarCalculoPorcion(): la vista previa del «precio que verá Menú», con la
-// merma descontada y el precio por kilo, litro, pieza o porción. El asset ya la sombreaba con
-// una versión vacía; se retira porque además tocaba campos del formulario que ya no existen.
 
 function abrirEditorProducto(id){
   const p = id ? _catalogoProductos.find(x=>x.id===id) : null;
@@ -12418,7 +10540,6 @@ function abrirEditorProducto(id){
   } else {
     legacyBox.style.display = "none";
   }
-  document.getElementById("pcBtnEliminar").style.display = id ? "inline-flex" : "none";
   const dl = document.getElementById("pcProveedorList");
   if(dl) dl.innerHTML = _catalogoProveedores.map(pr=>`<option value="${esc(pr.nombre||"")}">`).join("");
   document.getElementById("productoModal").classList.add("open");
@@ -12480,38 +10601,13 @@ async function guardarProducto(nuevoEstado){
   // como referencia legacy, pero ya no es el campo del que depende la conversión.
   if(existente?.factor_conversion!=null) datos.factor_conversion = existente.factor_conversion;
 
-  if(window.CicsaCatalog){
-    const modal=document.getElementById("productoModal");
-    if(modal.dataset.saving==="true") return;
-    modal.dataset.saving="true";
-    const buttons=[...modal.querySelectorAll("button")]; buttons.forEach(b=>b.disabled=true);
-    try { await window.CicsaCatalog.saveEditor(id,datos); }
-    catch(e){ const out=document.getElementById("pcForxError"); if(out){out.textContent=e.message;out.scrollIntoView({block:"nearest"});}else alert(e.message); }
-    finally { delete modal.dataset.saving;buttons.forEach(b=>b.disabled=false); }
-    return;
-  }
-
-  if(datos.estado==="validado" && !puedeValidarse(datos)){
-    alert("No se puede validar todavía: " + motivoNoValidable(datos) + ".");
-    return;
-  }
-
-  if(proveedorNombre) await asegurarProveedor(proveedorNombre);
-
-  if(id){
-    await fbUpdateDoc(CATALOGO_COL, id, datos);
-    Object.assign(existente, datos);
-  } else {
-    const newId = await fbCreateDoc(CATALOGO_COL, datos);
-    if(newId) _catalogoProductos.push({ id:newId, ...datos });
-  }
-  closeProductoModal();
-  renderCatalogoProductos();
-  const avisoNombres = nombresMenu.movidos
-    ? ` Se movieron ${nombresMenu.movidos} variante(s) a “Otras formas”.`
-    : "";
-  setStatus("catProdStatus", `✅ "${nombre}" guardado.${avisoNombres}`, "ok");
-  setTimeout(()=>{ const el=document.getElementById("catProdStatus"); if(el) el.style.display="none"; }, 2500);
+  const modal=document.getElementById("productoModal");
+  if(modal.dataset.saving==="true") return;
+  modal.dataset.saving="true";
+  const buttons=[...modal.querySelectorAll("button")]; buttons.forEach(b=>b.disabled=true);
+  try { await window.CicsaCatalog.saveEditor(id,datos); }
+  catch(e){ alert(e.message); }
+  finally { delete modal.dataset.saving;buttons.forEach(b=>b.disabled=false); }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12875,26 +10971,6 @@ function renglonesAuditoria(gastos, cat){
 function catReporteActual(){ return document.getElementById("rCategoria")?.value||""; }
 // Para que un PDF o un Excel filtrado no se lea después como el gasto total del periodo.
 function etiquetaCatReporte(cat){ return !cat ? "" : (cat===CAT_SIN ? "(sin categoría)" : cat); }
-// Select de categoría editable para el detalle de Auditoría — permite reclasificar un gasto
-// (ej. las facturas que quedaron en Desechables por la migración de "sin categoría") a su
-// categoría real sin salir de la hoja. Los gastos divididos no se tocan aquí: su categoría vive
-// en las partidas (se editan al dividir).
-function categoriaSelectHtml(g){
-  if(g._dividida) return `<span class="cat-badge" style="cursor:pointer" title="Editar división por categoría" onclick="abrirEditPartidas('${String(g.id).replace(/'/g,"\\'")}')">🔀 Dividida ✏️</span>`;
-  const actual=g.categoria||"";
-  const extra=(actual==="")?`<option value="" selected>(sin categoría)</option>`
-    :(!catsActuales().includes(actual)?`<option value="${esc(actual)}" selected>${esc(actual)}</option>`:"");
-  const opts=catsActuales().map(c=>`<option value="${esc(c)}" ${c===actual?"selected":""}>${esc(c)}</option>`).join("");
-  return `<select onchange="cambiarCategoriaGasto('${String(g.id).replace(/'/g,"\\'")}', this.value)" style="padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:inherit;max-width:160px">${extra}${opts}</select>`;
-}
-function cambiarCategoriaGasto(id, cat){
-  let found=false;
-  state.weeks.forEach(w=>(w.gastos||[]).forEach(g=>{ if(String(g.id)===String(id)){ g.categoria=cat; found=true; } }));
-  if(!found) return;
-  save();
-  renderReportes();
-  if(document.getElementById("budgetGrid")) renderPresupuesto();
-}
 // Rango de fechas del periodo compartido (para drill-down desde Presupuesto a Auditoría).
 function periodoSPRango(){ return resolverPeriodoSP(getPeriodoSP(), state.weeks); }
 // Salta a Auditoría filtrado por esta categoría y el periodo actual, donde cada factura se puede
@@ -12940,7 +11016,7 @@ function renderReportes(){
   const total=gastos.reduce((s,g)=>s+(parseFloat(g.importe)||0),0),gastosExp=cat?gastos:partidasExpandidas(gastos);
   const porCat={};gastosExp.forEach(g=>{porCat[g.categoria]=(porCat[g.categoria]||0)+g.importe;});
   const maxCat=Object.entries(porCat).sort((a,b)=>b[1]-a[1])[0],provs=[...new Set(gastos.map(g=>g.proveedor))].length;
-  document.getElementById("rKpis").innerHTML=`<div class="scard"><div class="scard-label">Total del período</div><div class="scard-val">${fmt(total)}</div><div class="scard-sub">${gastos.length} facturas</div></div><div class="scard"><div class="scard-label">Proveedores</div><div class="scard-val">${provs}</div></div><div class="scard"><div class="scard-label">Categorías</div><div class="scard-val">${Object.keys(porCat).length}</div></div><div class="scard"><div class="scard-label">Mayor categoría</div><div class="scard-val" style="font-size:18px">${maxCat?esc(maxCat[0]):"—"}</div><div class="scard-sub">${maxCat?fmt(maxCat[1]):""}</div></div>`;
+  document.getElementById("rKpis").innerHTML=avisoMesesLiberados(document.getElementById("rFechaIni")?.value, document.getElementById("rFechaFin")?.value).replace('style="','style="grid-column:1/-1;')+`<div class="scard"><div class="scard-label">Total del período</div><div class="scard-val">${fmt(total)}</div><div class="scard-sub">${gastos.length} facturas</div></div><div class="scard"><div class="scard-label">Proveedores</div><div class="scard-val">${provs}</div></div><div class="scard"><div class="scard-label">Categorías</div><div class="scard-val">${Object.keys(porCat).length}</div></div><div class="scard"><div class="scard-label">Mayor categoría</div><div class="scard-val" style="font-size:18px">${maxCat?esc(maxCat[0]):"—"}</div><div class="scard-sub">${maxCat?fmt(maxCat[1]):""}</div></div>`;
   const maxVal=Math.max(...Object.values(porCat),1);
   document.getElementById("rChartCat").innerHTML=Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([cat,val])=>`<div class="chart-row"><div class="chart-label" title="${esc(cat)}">${esc(cat)}</div><div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${(val/maxVal)*100}%">${fmt(val)}</div></div><div style="font-size:11px;color:var(--txt2);width:60px;text-align:right;flex-shrink:0">${((val/total)*100).toFixed(1)}%</div></div>`).join("");
   const porProv={};gastos.forEach(g=>{if(!porProv[g.proveedor])porProv[g.proveedor]={total:0,count:0,cats:{}};porProv[g.proveedor].total+=g.importe;porProv[g.proveedor].count++;});
@@ -13229,14 +11305,6 @@ async function restaurarGmailItemsLocal(){
     return true;
   }catch(e){ console.warn("restaurarGmailItemsLocal:",e); return false; }
 }
-// "Incluir ya revisadas": trae TAMBIÉN las facturas ya vistas/capturadas, para re-procesarlas
-// con la IA (salen marcadas "ya capturada" + botón "Leer igual"). Usa include_seen en el
-// fetch — vía confiable que NO depende de borrar gmail_seen.json (frágil en Railway). NO borra
-// ninguna factura ni gasto.
-async function resetGmailSeen(){
-  if(!confirm("¿Traer también las facturas ya revisadas?\n\nReaparecerán las que ya habías visto (las ya capturadas salen marcadas y con el botón \"Leer igual\" para re-procesarlas con IA).\n\nNo se borra ninguna factura ni gasto."))return;
-  await fetchGmail(true);
-}
 async function renovarGmail(){const btn=document.getElementById("btnGmailRenovar");btn.disabled=true;setStatus("gmailStatus","🔄 Renovando autorización Gmail…","loading");try{const r=await fetch(SERVER+"/gmail-renovar",{method:"POST",signal:AbortSignal.timeout(60000)}),d=await r.json();if(!r.ok)throw new Error(d.error||"Error");setStatus("gmailStatus","✅ "+d.msg,"ok");checkGmailStatus();}catch(err){setStatus("gmailStatus","❌ "+err.message,"err");}btn.disabled=false;}
 async function checkGmailStatus(){
   if(gmailItems.length===0) await restaurarGmailItemsLocal();
@@ -13262,16 +11330,15 @@ function resumenGmail(enRango, nuevas, yaRevisadas, dias){
 }
 
 let gmailNextPage = null;
-async function fetchGmail(includeSeen=false, continuar=false){
+async function fetchGmail(continuar=false){
   if(!continuar) gmailNextPage=null;
   document.getElementById("btnGmailFetch").disabled=true;
-  setStatus("gmailStatus", includeSeen?"📬 Revisando Gmail (incluyendo ya revisadas)…":"📬 Revisando Gmail…","loading");
+  setStatus("gmailStatus", "📬 Revisando Gmail…","loading");
   document.getElementById("gmailInboxCard").style.display="none";
-  try{const _dv=parseInt(document.getElementById("gmailDays").value,10),days=Number.isFinite(_dv)?_dv:30,resp=await fetch(SERVER+"/gmail-fetch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({days_back:Math.max(days,1), after_ts:inicioBusquedaGmail(days), include_seen:includeSeen, page_token:continuar?gmailNextPage:null})}),data=await resp.json();if(!resp.ok)throw new Error(data.error||"Error");
+  try{const _dv=parseInt(document.getElementById("gmailDays").value,10),days=Number.isFinite(_dv)?_dv:30,resp=await fetch(SERVER+"/gmail-fetch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({days_back:Math.max(days,1), after_ts:inicioBusquedaGmail(days), page_token:continuar?gmailNextPage:null})}),data=await resp.json();if(!resp.ok)throw new Error(data.error||"Error");
     // Los nuevos se agregan a los que ya estaban pendientes (no procesados) de un escaneo
     // anterior, en vez de reemplazarlos — así no se pierden si quedaron a medias. Se deduplica
-    // por nombre de archivo (que incluye el msg_id) para que "incluir ya revisadas" no muestre
-    // dos veces lo que ya estaba en la lista.
+    // por nombre de archivo (que incluye el msg_id) para no mostrar dos veces lo mismo.
     // Los procesados se van, y con ellos su archivo. Sin esto, escanear tres veces seguidas
     // acumulaba las tres tandas completas en memoria.
     gmailItems.forEach(i=>{ if(i._done) _liberarAdjunto(i); });
@@ -13286,23 +11353,31 @@ async function fetchGmail(includeSeen=false, continuar=false){
     let siguiente=document.getElementById("gmailNextPage");
     if(!siguiente){siguiente=document.createElement("button");siguiente.id="gmailNextPage";siguiente.className="btn btn-light";document.getElementById("btnGmailFetch").after(siguiente);}
     siguiente.textContent="Cargar siguientes correos";siguiente.hidden=!gmailNextPage;siguiente.disabled=false;
-    siguiente.onclick=()=>{siguiente.disabled=true;fetchGmail(includeSeen,true);};
+    siguiente.onclick=()=>{siguiente.disabled=true;fetchGmail(true);};
     guardarGmailItemsLocal();
     await cargarGmailRevisados(true);   // fresco: otro del equipo pudo revisarlas hace un minuto
     const _marcados = filterGmailDuplicates(gmailItems);
     const _yaRev = _marcados.filter(i=>i._isDup).length;
     setStatus("gmailStatus", resumenGmail(gmailItems.length, _marcados.length - _yaRev, _yaRev, days), "ok");
-    if(data.failed_messages>0 || (data.complete===false && !gmailNextPage)){setStatus("gmailStatus","La revisión está incompleta. Algunos correos no pudieron cargarse; vuelve a consultar antes de dar el buzón por revisado.","err");}
+    if(data.failed_messages>0){setStatus("gmailStatus",`⚠ La revisión está incompleta: ${data.failed_messages} correo(s) no se pudieron abrir. Vuelve a consultar antes de dar el buzón por revisado.`,"err");}
     if(gmailNextPage){document.getElementById("gmailStatus").append(document.createTextNode(" Hay más correos; carga la siguiente página."));}
     if(gmailItems.length){ renderGmailInbox(); document.getElementById("gmailInboxCard").style.display="block"; }
   }catch(err){setStatus("gmailStatus","❌ "+err.message,"err");}
   document.getElementById("btnGmailFetch").disabled=false; const nextPageButton=document.getElementById("gmailNextPage"); if(nextPageButton) nextPageButton.disabled=false;
 }
 
+// ¿El remitente es uno de los que se pidió ver? Vacío = todos. Solo esconde renglones: no
+// descarta nada ni cambia lo que se trae del correo.
+function coincideRemitente(remitente, filtro){
+  const buscados=String(filtro||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+  return !buscados.length || buscados.some(x=>String(remitente||"").toLowerCase().includes(x));
+}
 async function renderGmailInbox(){
   await cargarGmailRevisados();
   const list=document.getElementById("gmailInboxList");
-  document.getElementById("gmailCount").textContent=`${gmailItems.length} adjunto(s)`;
+  const filtro=document.getElementById("gmailSenders")?.value||"";
+  const visibles=gmailItems.filter(i=>coincideRemitente(i.sender,filtro)).length;
+  document.getElementById("gmailCount").textContent=visibles===gmailItems.length?`${gmailItems.length} adjunto(s)`:`${visibles} de ${gmailItems.length} adjunto(s)`;
   list.innerHTML="";
   const filteredItems=filterGmailDuplicates(gmailItems);
   const dupCount=filteredItems.filter(i=>i._isDup).length;
@@ -13314,7 +11389,7 @@ async function renderGmailInbox(){
     list.appendChild(n);
   }
   filteredItems.forEach((item,idx)=>{
-    if(item._done)return;
+    if(item._done||!coincideRemitente(item.sender,filtro))return;
     const div=document.createElement("div");div.id=`gmail-item-${idx}`;
     div.style.cssText=`display:flex;gap:14px;align-items:flex-start;padding:14px;border-bottom:1px solid var(--border);${item._isDup?'opacity:0.6;background:#FFF8F6;':''}`;
     const isImg=item.mime_type.startsWith("image/"),isPDF=item.mime_type==="application/pdf",isXML=item.filename.toLowerCase().endsWith(".xml");

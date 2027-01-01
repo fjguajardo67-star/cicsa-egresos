@@ -18,7 +18,7 @@ function fixture(){
   Object.assign(S,{
     CicsaExpenseClassification:classification,_normCat:classification.norm,Option:class {constructor(text,value){this.text=text;this.value=value;}},
     _capturaRevision:0,capturedFile:null,capturedB64:null,capturedDataURL:null,splitData:null,
-    _cfdiGmail:null,_xmlGmail:'',_cfdiOrigen:null,allGastosAllWeeks:()=>saved,_esComplementoIA:false,_productosPreleidos:null,
+    _cfdiGmail:null,_xmlGmail:'',_cfdiOrigen:null,allGastosAllWeeks:()=>saved,_esComplementoIA:false,
     _fechaAsumida:false,_gmailPendienteCaptura:null,satCFDIs:[],_cfdisStore:[],gmailItems:[],
     document:{getElementById:field,createElement:element,
       addEventListener:(name,fn)=>{if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn);},
@@ -65,12 +65,12 @@ test('SAT tipo I después de Gmail tipo P guarda la factura nueva sin adjunto ni
   const f=fixture(),{S}=f;
   Object.assign(S,{_cfdiGmail:{tipo:'P',folio:'P-ANTERIOR'},_esComplementoIA:true,
     capturedFile:{name:'anterior.pdf',_gmailMsgId:'correo-anterior'},capturedB64:'anterior',
-    capturedDataURL:'data:anterior',_productosPreleidos:[{nombre:'Anterior'}],
+    capturedDataURL:'data:anterior',
     _gmailPendienteCaptura:{msg_id:'correo-anterior'},_fechaAsumida:true,splitData:{total:999}});
   for(const id of ['fNotas','fOtro','fVencimiento']) f.field(id).value='anterior';
   f.openSAT();
   assert.equal(S._cfdiGmail.tipo,'I');
-  for(const key of ['capturedFile','capturedB64','capturedDataURL','_productosPreleidos','_gmailPendienteCaptura','splitData']) assert.equal(S[key],null,key);
+  for(const key of ['capturedFile','capturedB64','capturedDataURL','_gmailPendienteCaptura','splitData']) assert.equal(S[key],null,key);
   assert.equal(S._esComplementoIA,false);
   assert.equal(S._fechaAsumida,false);
   for(const id of ['fNotas','fOtro','fVencimiento']) assert.equal(f.field(id).value,'');
@@ -110,7 +110,7 @@ test('una respuesta de IA atrasada no modifica la factura SAT',async()=>{
   await pending;
   assert.equal(f.field('fFactura').value,'SAT-123');
   assert.equal(f.S._esComplementoIA,false);
-  assert.equal(f.S._productosPreleidos,null);
+  assert.equal(f.S.splitData,null);
   assert.equal(f.field('btnLeer').disabled,true);
 });
 test('un error tardío de IA tampoco reemplaza la fecha SAT',async()=>{
@@ -153,7 +153,6 @@ test('una lectura vigente conserva los datos de su XML y los productos extraído
   await f.S.leerDocumento();
   assert.equal(f.field('fFactura').value,'XML-123');
   assert.equal(f.field('fImporte').value,120);
-  assert.equal(f.S._productosPreleidos[0].nombre,'Arroz');
   assert.equal(f.field('btnLeer').disabled,false);
 });
 test('Gmail toma la forma de pago del CFDI, y la siguiente factura no la hereda',async()=>{
@@ -290,7 +289,6 @@ test('división conserva XML y recuerda papa congelada sin mover la verdura fres
   const g=frozenFixture();g.S.state.reglasClasificacionProductos=rules;await g.S.leerDocumento();
   assert.equal(g.S.splitData.partidas[0].categoria,'Congelados');
   assert.equal(g.S.splitData.partidas[1].categoria,'Frutas y Verduras');
-  assert.equal(g.S._productosPreleidos[0].precio_unitario,50);
 });
 // Factura inventada con lo que traen las de verdad: descuento por renglón, IVA en unos sí y en otros no.
 const XML_MIXTO=`<?xml version="1.0"?><cfdi:Comprobante Version="4.0" Serie="T" Folio="55" TipoDeComprobante="I" Fecha="2026-12-17T10:21:46" SubTotal="430.00" Descuento="10.00" Total="436.00" FormaPago="03" MetodoPago="PUE">

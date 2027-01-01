@@ -88,20 +88,19 @@ function extractConst(name) {
 // comparando el valor contra sí misma. Pasó con CORTES_VERSIONES_OK — index.html decía [1,2],
 // el harness también, y el archivo v3 que la app de cortes exporta hoy se rechazaba sin que
 // ninguna prueba lo notara.
-const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "VIGENCIA_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD", "BUSCA_VACIAS", "SEMANAS_PRESUP_ATRAS", "PRESUP_MAX_DIAS", "_ISO_DIA"];
+const CONSTS = ["RITMO_VENTANA_SEMANAS", "ARCHIVO_VERSION", "ARCHIVO_PREFIJO", "ARCHIVO_VENTANA_MESES", "STORAGE_BUCKET", "LIBERADOS_VERSION", "VENTANA_TRAER_DIAS", "CATS", "_FALLOS_MAX", "ADMIN_UID", "FIRESTORE_TOPE_DOC", "_COBERTURA_MAX_DIAS", "RFC_PROPIO_KEY", "SEMANAS_POR_PERIODICIDAD", "SUGERENCIA_PERIODICIDAD", "BUSCA_VACIAS", "SEMANAS_PRESUP_ATRAS", "PRESUP_MAX_DIAS", "_ISO_DIA"];
 const CONSTS_OBJ = ["ORIGEN_ETIQUETA", "PERMISOS_DETALLE", "FORMA_PAGO_SAT", "FORMA_PAGO_SAT_NOMBRE", "ICONO_CATEGORIA", "TIPO_CFDI_NOMBRE", "TIPO_CFDI_PALABRAS", "BUSCA_SINONIMOS"];
-const CONSTS_ARR = ["_TIPOS_MOV", "COLS_DETALLE_GASTOS", "MEDIDAS_PURAS", "MARCA_DESCARTE", "CORTES_VERSIONES_OK", "MARCA_PERIODO"];
+const CONSTS_ARR = ["_TIPOS_MOV", "COLS_DETALLE_GASTOS", "MARCA_DESCARTE", "CORTES_VERSIONES_OK", "MARCA_PERIODO"];
 
 
 const FUNCS = [
-  "normalizarParaComparar", "posibleMismoIngrediente", "esGastoEfectivo",
+  "normalizarParaComparar", "esGastoEfectivo",
   "montoEfectivoGasto", "difImporteCaja", "_yaVinculadoAOtroFolio",
   "permisosDetalle", "claveFormaPago", "filtrarGastosPanel", "totalesPorFormaPago", "folioDuplicado",
   "filasDetalleGastos", "gastosRepetidosPorId",
   "mapaUuidAFolio", "_folioIdentidad", "facturaEnteraYSusPartes",
   "comprobantesDistintos", "tieneDocumento", "_pareceUuidCfdi", "_uuidDeGasto",
   "basePresupuestoPeriodo",
-  "vigenciaPrecio", "aplicarPrecioDeFactura", "puedeValidarse", "motivoNoValidable",
   "cfdisDescartados", "resumenDescarte", "sinMarcaDescarte", "cfdiIncompleto",
   "_b64ABytes", "_liberarAdjunto", "_gmailHuella", "_encolarMiniatura",
   "fbAuthHeader", "rfcPropio", "guardarRfcPropio",
@@ -114,24 +113,20 @@ const FUNCS = [
   "leerArchivoMes", "revisarArchivoMes",
   "registroLiberacion", "quitarMesDelDocumento", "previaLiberacion", "liberarMes",
   "respaldoAntesDeLiberar", "confirmarLiberar",
-  "mesesDelRango", "unirConArchivo", "archivoValido", "coberturaArchivo", "cfdiMovidoDePeriodo", "movimientosDePeriodo",
+  "mesesDelRango", "mesesSinMovimientos", "avisoMesesLiberados", "archivoValido", "cfdiMovidoDePeriodo", "movimientosDePeriodo",
   "puedeMoverPeriodo", "aplicarFechaBalance", "quitarFechaBalance", "facturasFueraDelPeriodo",
   "validarArchivoCortes", "avisosControlCortes", "proveedorDeEgresoCorte", "canonizarProveedor",
-  "parsearFaltantesCsv", "_esPalabraCompleta", "riesgoAlias", "candidatosAlias",
-  "planAlias", "resumenPlanAlias", "conSinonimoAgregado", "productoDesdeFaltante",
-  "pareceMedidaNoIngrediente", "_sepNombres",
-  "formaPagoLabel", "formaPagoDesdeCfdi", "refrescarCfdiPendientes", "partidasExpandidas", "renglonesAuditoria", "contenidoTotalGramos",
-  "precioPorUnidadBase", "diaSemanaLabel", "fechaLocalStr", "todayStr", "diasRestantes",
+  "_sepNombres",
+  "formaPagoLabel", "formaPagoDesdeCfdi", "refrescarCfdiPendientes", "partidasExpandidas", "renglonesAuditoria",
+  "diaSemanaLabel", "fechaLocalStr", "todayStr", "diasRestantes",
   "allGastosAllWeeks", "_cortesCrudos", "esCorteContable", "todosLosCortes", "todosLosCortesNoContables", "todosLosRetiros", "todasLasAportaciones",
   "findDuplicate", "calcularSaldoAntesDe", "calcularSaldoCajaPeriodo",
-  "conciliarSAT", "dedupeProductos", "rangoSemanaLabel", "aliasSospechosos",
-  "fmt", "duplicadosSospechosos", "separarNombresMenu", "construirMapaPreciosMenu", "migrarCategorias", "consolidarFacturaDividida",
-  "variantesLlaveMenu", "llavesMenuDeFila",
-  "_desescaparXml", "unidadDesdeClaveSAT", "_cfdiConceptos", "_cfdiNomina", "corridasDeNomina", "corridaNominaRegistrada", "preciosDesdeCfdis", "resolverPreciosCatalogo",
-  "planIdentificacion", "_identSugerida", "_indiceNombresCatalogo", "decidirDestinoIdent",
-  "resumenGmail", "_firmaEstado", "textoSync", "avisoGastoFueraDeVista", "resolverPeriodoSP",
+  "conciliarSAT", "rangoSemanaLabel",
+  "fmt", "fmtDate", "duplicadosSospechosos", "separarNombresMenu", "migrarCategorias", "consolidarFacturaDividida",
+  "_desescaparXml", "unidadDesdeClaveSAT", "_cfdiConceptos", "_cfdiNomina", "corridasDeNomina", "corridaNominaRegistrada",
+  "resumenGmail", "textoSync", "avisoGastoFueraDeVista", "resolverPeriodoSP",
   "cortesManualesSospechosos", "egresosExcluidos", "folioDeIgnorado", "_unirIgnorados",
-  "puedeEntrar", "_bytesUtf8", "medirEstado", "contarMovimientos", "hayQueSubir",
+  "puedeEntrar", "_bytesUtf8", "medirEstado", "contarMovimientos",
   "datosDeCaptura",
   "todosLosCortesNoContables",
   "registrarFallo", "resumenFallos", "pistaFallo", "_anotarFallo", "fbUpdateDoc", "fbDeleteDoc",
@@ -149,7 +144,7 @@ const FUNCS = [
   "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail", "xmlDelCorreo", "guardarCfdiDelCorreo",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
   "rfcPropio", "guardarRfcPropio",
-  "_gmailHuella", "filterGmailDuplicates",
+  "_gmailHuella", "filterGmailDuplicates", "coincideRemitente",
   "catsActuales", "_catsEditable", "_catExiste", "renombrarCategoriaEnEstado",
   "factorPresupuestoPeriodo", "presupCatPeriodo",
   "fechaCorteDatos", "filtrarPorCorte", "contarAntesDelCorte",
@@ -249,51 +244,6 @@ async function tAsync(name, fn) {
 const _colaAsync = [];
 function tAsyncQ(name, fn) { _colaAsync.push([name, fn]); }
 
-console.log("\n== precioPorUnidadBase / contenidoTotalGramos ==");
-t("kg con merma: Rollo de Res $92.90, 1kg, 30% → $132.71/kg", () => {
-  const r = S.precioPorUnidadBase({ unidad_base: "kg", unidad_factura: "kg", precio_actual: 92.90, contenido_cantidad: 1, contenido_unidad: "kg", merma_pct: 30 });
-  assert.ok(r.ok); close(r.precio, 132.71); assert.equal(r.unidadBase, "kg");
-});
-t("lt por contenido: Aceite $734.51, 16 lt → $45.91/lt", () => {
-  const r = S.precioPorUnidadBase({ unidad_base: "lt", unidad_factura: "pz", precio_actual: 734.51, contenido_cantidad: 16, contenido_unidad: "lt" });
-  assert.ok(r.ok); close(r.precio, 45.91);
-});
-t("lt por piezas×peso (dato legado): 16 × 1000ml → $45.91/lt", () => {
-  const r = S.precioPorUnidadBase({ unidad_base: "lt", unidad_factura: "pz", precio_actual: 734.51, piezas_por_presentacion: 16, peso_pieza_valor: 1000, peso_pieza_unidad: "ml" });
-  assert.ok(r.ok); close(r.precio, 45.91);
-});
-t("pz: Catsup $100.90, 204 piezas → $0.49/pz (no exige peso)", () => {
-  const r = S.precioPorUnidadBase({ unidad_base: "pz", unidad_factura: "pz", precio_actual: 100.90, piezas_por_presentacion: 204 });
-  assert.ok(r.ok); close(r.precio, 0.49); assert.equal(r.unidadBase, "pz");
-});
-t("pz: Bimbollos $142.20, 18 piezas → $7.90/pz", () => {
-  const r = S.precioPorUnidadBase({ unidad_base: "pz", unidad_factura: "pz", precio_actual: 142.20, piezas_por_presentacion: 18 });
-  assert.ok(r.ok); close(r.precio, 7.90);
-});
-t("pz sin piezas pero factura=base → asume 1 pieza", () => {
-  const r = S.precioPorUnidadBase({ unidad_base: "pz", unidad_factura: "pz", precio_actual: 50 });
-  assert.ok(r.ok); close(r.precio, 50);
-});
-t("porción: Papa $200, 2.4kg, porción 120g, 5% merma → $10.53", () => {
-  const r = S.precioPorUnidadBase({ unidad_base: "porcion", unidad_factura: "pz", precio_actual: 200, contenido_cantidad: 2.4, contenido_unidad: "kg", porcion_valor: 120, porcion_unidad: "g", merma_pct: 5 });
-  assert.ok(r.ok); close(r.precio, 10.53);
-});
-t("la merma SUBE el precio (nunca lo baja)", () => {
-  const sin = S.precioPorUnidadBase({ unidad_base: "kg", unidad_factura: "kg", precio_actual: 100, contenido_cantidad: 1, contenido_unidad: "kg" });
-  const con = S.precioPorUnidadBase({ unidad_base: "kg", unidad_factura: "kg", precio_actual: 100, contenido_cantidad: 1, contenido_unidad: "kg", merma_pct: 20 });
-  assert.ok(con.precio > sin.precio);
-});
-t("sin precio → excluido, no inventa número", () => {
-  assert.equal(S.precioPorUnidadBase({ unidad_base: "kg", contenido_cantidad: 1, contenido_unidad: "kg" }).ok, false);
-});
-t("merma 100% → excluido", () => {
-  assert.equal(S.precioPorUnidadBase({ unidad_base: "kg", unidad_factura: "kg", precio_actual: 100, contenido_cantidad: 1, contenido_unidad: "kg", merma_pct: 100 }).ok, false);
-});
-t("contenidoTotalGramos: 2.9 kg → 2900 g; misma unidad kg→1000; sin datos → null", () => {
-  assert.equal(S.contenidoTotalGramos({ contenido_cantidad: 2.9, contenido_unidad: "kg" }), 2900);
-  assert.equal(S.contenidoTotalGramos({ unidad_factura: "kg", unidad_base: "kg" }), 1000);
-  assert.equal(S.contenidoTotalGramos({}), null);
-});
 
 console.log("\n== clasificación de gastos ==");
 t("esGastoEfectivo: efectivo/caja_cortes/formaPagoFinal sí; transferencia no", () => {
@@ -353,8 +303,8 @@ t("revisar Gmail otra vez refresca el CFDI de lo pendiente y conserva lo demás"
 t("Gmail aplica la forma de pago del CFDI, y el formulario borra el aviso al limpiarse", () => {
   assert.ok(/_cfdiGmail = item\.cfdi \|\| null;[\s\S]{0,1500}aplicarFormaPagoDeCfdi\(_cfdiGmail\);/.test(html),
     "la factura del correo trae el dato: hay que usarlo");
-  assert.equal((html.match(/aplicarFormaPagoDeCfdi\(null\);/g) || []).length, 3,
-    "al limpiar (2 veces) y con un archivo suelto: el aviso de la factura anterior no se queda");
+  assert.equal((html.match(/aplicarFormaPagoDeCfdi\(null\);/g) || []).length, 2,
+    "al limpiar y con un archivo suelto: el aviso de la factura anterior no se queda");
   const c = _cuerpoDe("aplicarFormaPagoDeCfdi");
   assert.ok(/nota\.textContent = r\.aviso/.test(c) && !/innerHTML/.test(c), "el aviso es texto: trae datos del XML");
 });
@@ -807,34 +757,6 @@ t("categorías: los menús de captura salen de la lista de Presupuesto, no de la
   assert.ok(/try\{ poblarSelectoresCategoria\(\); \}catch\(_\)\{\}/.test(_cuerpoDe("renderAll")), "se arma en cada repintado");
   assert.ok(/categoriasCaptura\(\)/.test(_cuerpoDe("poblarSelectoresCategoria")), "de la misma lista que manda a la IA");
 });
-t("posibleMismoIngrediente: contención y traslape; idénticos NO cuentan", () => {
-  assert.ok(S.posibleMismoIngrediente("Grano de elote", "Elote"));
-  assert.ok(!S.posibleMismoIngrediente("Elote", "elote"));
-  assert.ok(!S.posibleMismoIngrediente("Aceite", "Harina"));
-});
-t("dedupeProductos: mismo nombre+precio se funde; precio distinto se conserva", () => {
-  const out = S.dedupeProductos([
-    { nombre: "Papa", precio_unitario: 20 }, { nombre: "papa", precio_unitario: 20 }, { nombre: "Papa", precio_unitario: 25 },
-  ]);
-  assert.equal(out.length, 2);
-});
-t("dedupeProductos: cantidad e importe llegan al historial y se SUMAN al fundir", () => {
-  // Se tiraban aqui: el objeto salia con seis campos, asi que TODA compra leida de una factura
-  // por IA quedaba sin con que calcular su gasto. Reprocesar los CFDI no la arregla, porque una
-  // factura leida no es un CFDI.
-  const [papa] = S.dedupeProductos([
-    { nombre: "Papa", precio_unitario: 20, cantidad: 10, importe: 200 },
-    { nombre: "papa", precio_unitario: 20, cantidad: 15, importe: 300 },
-  ]);
-  assert.equal(papa.cantidad, 25, "dos entregas en una fila: la fila representa las dos");
-  assert.equal(papa.importe, 500);
-  assert.equal(papa.precio, 20, "el precio unitario no se suma, es el mismo");
-});
-t("dedupeProductos: lo que la factura no declara sale en cero, que aguas abajo es «no se sabe»", () => {
-  const [x] = S.dedupeProductos([{ nombre: "Papa", precio_unitario: 20 }]);
-  assert.equal(x.cantidad, 0);
-  assert.equal(x.importe, 0);
-});
 
 console.log("\n== fechas ==");
 t("todayStr usa la fecha LOCAL (no UTC) — regresión del bug de zona horaria", () => {
@@ -863,39 +785,6 @@ t("rangoSemanaLabel: auto-nombre de semana nueva usa el rango real lunes–domin
   assert.equal(S.rangoSemanaLabel(new Date(2026, 6, 30, 12)), "27 jul al 02 ago 2026");
 });
 
-console.log("\n== alias sospechosos ==");
-t("marca aliases de otro producto (Queso americano bajo Queso crema), respeta legítimos y sinónimos", () => {
-  S._catalogoProductos = [
-    { id: "1", nombre_comercial: "Queso crema procesado 1.36kg",
-      alias_factura: ["Queso crema procesado 1.36kg", "Queso crema BC 1.36kg", "Queso americano", "Queso crema 1.36kg"] },
-    { id: "2", nombre_comercial: "Queso panela 3kg", alias_factura: ["Queso panela 3kg", "Queso 3kg"] },
-    { id: "3", nombre_comercial: "Alas Naturales", alias_factura: ["Alas Naturales", "Alitas", "Alitas de Pollo"] },
-  ];
-  const r = S.aliasSospechosos();
-  const q = r.find(x => x.id === "1");
-  assert.ok(q && q.sospechosos.includes("Queso americano"), "debe marcar 'Queso americano'");
-  assert.ok(!q.sospechosos.includes("Queso crema BC 1.36kg"), "no debe marcar alias legítimo con palabras compartidas");
-  assert.ok(!r.find(x => x.id === "2"), "queso panela sin sospechosos");
-  assert.ok(!r.find(x => x.id === "3"), "sinónimo sin palabra en común (Alitas/Alas) no se marca");
-});
-
-t("alias GENÉRICO absorbido (caso real Zanahoria/Papa) sí se marca", () => {
-  S._catalogoProductos = [
-    { id: "10", nombre_comercial: "Mezcla zanahoria y chícharo congelada",
-      alias_factura: ["Mezcla zanahoria y chícharo congelada", "Mezcla California congelada", "Zanahoria y chicharo congelado", "Zanahoria"] },
-    { id: "11", nombre_comercial: "Puré de papa instantáneo 2.5kg",
-      alias_factura: ["Puré de papa instantáneo 2.5kg", "Papa", "Papaya"] },
-    { id: "12", nombre_comercial: "Queso panela 3kg", alias_factura: ["Queso panela 3kg", "Queso 3kg"] },
-  ];
-  const r = S.aliasSospechosos();
-  const m = r.find(x => x.id === "10");
-  assert.ok(m && m.sospechosos.includes("Zanahoria"), "'Zanahoria' bajo la mezcla congelada debe marcarse");
-  assert.ok(!m.sospechosos.includes("Zanahoria y chicharo congelado"), "la variante multi-palabra es legítima");
-  const q = r.find(x => x.id === "11");
-  assert.ok(q && q.sospechosos.includes("Papa"), "'Papa' bajo el puré debe marcarse");
-  assert.ok(!r.find(x => x.id === "12"), "'Queso 3kg' bajo 'Queso panela 3kg' NO se marca (regresión)");
-});
-
 console.log("\n== sincronización a CICSA Menú (reemplaza, no acumula) ==");
 t("nombre canónico con comas: conserva el primero y mueve el resto a sinónimos", () => {
   const r = S.separarNombresMenu("Alitas, Alitas IQF, Alitas de Pollo", []);
@@ -919,107 +808,7 @@ t("acepta el campo de sinónimos como texto separado por comas", () => {
   const r = S.separarNombresMenu("Tortilla de maíz", "tortillas de maíz, Tortilla");
   assert.deepEqual(r.sinonimos, ["tortillas de maíz", "Tortilla"]);
 });
-const filaSync = (nombre, precio, fecha, incluir = true, ok = true) => ({
-  producto: { fecha_precio: fecha }, nombreSync: nombre, incluir,
-  calc: { ok, precio, unidadBase: "kg" },
-});
-t("los productos que ya no están validados desaparecen del documento", () => {
-  // Caso real: el documento traía 37 entradas viejas (01/06) de productos ya borrados.
-  const previos = {
-    "Papa lisa europea": { precio: 119.90, unidad_base: "pz", fecha: "01/06/2026" },
-    "Jamón super pavo loyval": { precio: 80, unidad_base: "kg", fecha: "01/06/2026" },
-    "Cebolla": { precio: 20, unidad_base: "kg", fecha: "01/06/2026" },
-  };
-  const nuevo = S.construirMapaPreciosMenu(
-    [filaSync("Papa a la francesa, papa frita", 54.69, "2026-07-28"), filaSync("Cebolla", 22.5, "2026-07-28")],
-    previos, "28/07/2026");
-  // La coma histórica se corrige en dos nombres útiles; cada uno además ocupa variantes de
-  // mayúsculas/acentos, así que se compara el conjunto normalizado, no el número de llaves.
-  const distintos = [...new Set(Object.keys(nuevo).map(S.normalizarParaComparar))].sort();
-  assert.deepEqual(distintos, ["cebolla", "papa a la francesa", "papa frita"]);
-  assert.ok(!("Papa lisa europea" in nuevo), "el producto borrado ya no cotiza en Menú");
-  assert.ok(!("Jamón super pavo loyval" in nuevo), "el duplicado mal escrito se va");
-  close(nuevo["Cebolla"].precio, 22.5);
-  assert.equal(nuevo["Cebolla"].fecha, "28/07/2026", "el que sí sigue validado se actualiza");
-});
-t("destildar una fila CONSERVA su precio anterior (no lo borra de Menú)", () => {
-  const previos = { "Cebolla": { precio: 20, unidad_base: "kg", fecha: "01/06/2026" } };
-  const nuevo = S.construirMapaPreciosMenu([filaSync("Cebolla", 99, "2026-07-28", false)], previos, "28/07/2026");
-  assert.deepEqual(nuevo["Cebolla"], previos["Cebolla"], "queda intacto: ni se actualiza ni se pierde");
-});
-t("fila excluida que nunca estuvo en Menú no se inventa", () => {
-  const nuevo = S.construirMapaPreciosMenu([filaSync("Nuevo", 10, "2026-07-28", false)], {}, "28/07/2026");
-  assert.deepEqual(nuevo, {});
-});
-t("productos que no se pueden costear (calc.ok=false) no entran", () => {
-  const nuevo = S.construirMapaPreciosMenu([filaSync("Sin unidad", 0, "2026-07-28", true, false)], {}, "28/07/2026");
-  assert.deepEqual(nuevo, {});
-});
-t("mismo nombre en dos filas: gana la factura más reciente", () => {
-  const nuevo = S.construirMapaPreciosMenu(
-    [filaSync("Elote", 30, "2026-07-28"), filaSync("Elote", 10, "2026-06-01")], {}, "28/07/2026");
-  assert.equal(Object.keys(nuevo).length, 2, "'Elote' y 'elote': una llave por variante");
-  close(nuevo["Elote"].precio, 30);
-  close(nuevo["elote"].precio, 30);   // la variante trae el mismo precio, no el viejo
-});
 
-console.log("\n== llaves de Menú: mayúsculas, acentos y sinónimos ==");
-t("'Ajo' publica también 'ajo' — 53 recetas lo escriben de las dos formas", () => {
-  assert.deepEqual(S.variantesLlaveMenu("Ajo"), ["Ajo", "ajo"]);
-});
-t("desde la forma acentuada se cubren las dos escrituras", () => {
-  const v = S.variantesLlaveMenu("Orégano seco");
-  assert.ok(v.includes("Orégano seco") && v.includes("Oregano seco"), "con y sin acento");
-  assert.ok(v.includes("orégano seco") && v.includes("oregano seco"), "y en minúsculas");
-});
-t("frase larga recupera la inicial mayúscula sin tocar el resto", () => {
-  const v = S.variantesLlaveMenu("pierna y muslo deshuesado");
-  assert.ok(v.includes("Pierna y muslo deshuesado"), "la receta que lo capitaliza también conecta");
-});
-t("vacío, espacios o null no generan llaves", () => {
-  assert.deepEqual(S.variantesLlaveMenu(""), []);
-  assert.deepEqual(S.variantesLlaveMenu("   "), []);
-  assert.deepEqual(S.variantesLlaveMenu(null), []);
-});
-t("NO se inventan plurales: 'Papas' (fritas) no puede costearse con el precio de 'Papa'", () => {
-  assert.ok(!S.variantesLlaveMenu("Papa").includes("Papas"));
-});
-t("las llaves de una fila incluyen los sinónimos capturados a mano", () => {
-  const k = S.llavesMenuDeFila({ nombreSync: "Tortilla de maíz", producto: { sinonimos_menu: ["tortillas de maiz"] } });
-  assert.ok(k.includes("Tortilla de maíz") && k.includes("Tortilla de maiz"), "el nombre y su forma sin acento");
-  assert.ok(k.includes("tortillas de maiz") && k.includes("Tortillas de maiz"), "el plural entra por el sinónimo");
-});
-t("una fila histórica con nombres pegados publica cada nombre por separado", () => {
-  const nombres = S.separarNombresMenu("Alitas, Alitas IQF, Alitas de Pollo", []);
-  const k = S.llavesMenuDeFila({ nombreSync:nombres.principal, sinonimosSync:nombres.sinonimos, producto:{} });
-  ["Alitas", "Alitas IQF", "Alitas de Pollo"].forEach(n => assert.ok(k.includes(n), `falta ${n}`));
-  assert.ok(!k.some(n => n.includes(",")), "nunca se publica la cadena combinada con comas");
-});
-t("sin sinónimos no truena y no duplica llaves", () => {
-  assert.deepEqual(S.llavesMenuDeFila({ nombreSync: "Sal", producto: {} }), ["Sal", "sal"]);
-});
-t("el mapa publica el precio bajo cada variante y cada sinónimo", () => {
-  const rows = [{
-    nombreSync: "Ajo", incluir: true, calc: { ok: true, precio: 90, unidadBase: "kg" },
-    producto: { fecha_precio: "2026-08-18", sinonimos_menu: ["Ajo picado"] },
-  }];
-  const nuevo = S.construirMapaPreciosMenu(rows, {}, "18/08/2026");
-  ["Ajo", "ajo", "Ajo picado", "ajo picado"].forEach(k => {
-    assert.ok(k in nuevo, `falta la llave "${k}"`);
-    close(nuevo[k].precio, 90);
-  });
-});
-t("una fila destildada conserva TODAS sus llaves previas, no solo la principal", () => {
-  const previos = {
-    "Ajo": { precio: 80, unidad_base: "kg", fecha: "01/06/2026" },
-    "ajo": { precio: 80, unidad_base: "kg", fecha: "01/06/2026" },
-  };
-  const nuevo = S.construirMapaPreciosMenu([{
-    nombreSync: "Ajo", incluir: false, calc: { ok: true, precio: 90, unidadBase: "kg" },
-    producto: { fecha_precio: "2026-08-18", sinonimos_menu: [] },
-  }], previos, "18/08/2026");
-  assert.deepEqual(nuevo, previos, "ni se actualizan ni se pierden");
-});
 
 console.log("\n== saldo de caja del periodo (fuente única: Caja, su PDF y el Resumen) ==");
 t("cifras reales 06-12 jul: 1,653 + 122,274 − 91,935.66 − 0 = 31,991.34", () => {
@@ -1181,11 +970,6 @@ t("un elemento compuesto del ARRAY se parte", () => {
   const r = S.separarNombresMenu("Alitas", ["Alitas IQF. Alitas de Pollo"]);
   assert.deepEqual(r.sinonimos, ["Alitas IQF", "Alitas de Pollo"]);
 });
-t("y por lo tanto la llave compuesta ya no se publica", () => {
-  const k = S.llavesMenuDeFila({ nombreSync:"Alitas", sinonimosSync:["Alitas IQF. Alitas de Pollo"] });
-  assert.ok(!k.some(x=>/\.\s/.test(x)), "ninguna llave puede llevar un punto seguido de espacio");
-  assert.ok(k.indexOf("Alitas de Pollo") > -1, "y las partes si tienen que estar");
-});
 t("los tres casos reales del documento publicado", () => {
   [["Alitas IQF. Alitas de Pollo", "Alitas IQF", "Alitas de Pollo"],
    ["Tortilla Maiz. Tortilla",     "Tortilla Maiz", "Tortilla"],
@@ -1218,117 +1002,10 @@ t("_sepNombres no truena con nada", () => {
   assert.deepEqual(S._sepNombres("Ajo"), ["Ajo"]);
 });
 
-console.log("\n== la cantidad puede venir con numero delante ==");
-t("2 tazas de agua y 500 ml de crema son medidas", () => {
-  assert.equal(S.pareceMedidaNoIngrediente("2 tazas de agua"), true);
-  assert.equal(S.pareceMedidaNoIngrediente("500 ml de crema"), true);
-  assert.equal(S.pareceMedidaNoIngrediente("250 gr de queso"), true);
-});
-t("pero el numero no convierte en medida lo que no lo es", () => {
-  // "3 dientes de ajo" sigue siendo ajo: lo que decide es la palabra, no el numero.
-  assert.equal(S.pareceMedidaNoIngrediente("3 dientes de ajo"), false);
-  assert.equal(S.pareceMedidaNoIngrediente("2 hojas de laurel"), false);
-});
-t("un producto con su presentacion en el nombre no se marca", () => {
-  // "Espagueti 3kg" y "Aderezo ranch 3.8lt" estan publicados: el tamaño va al FINAL, que es como
-  // se nombra una presentacion, no como se escribe una cantidad de receta.
-  ["Espagueti 3kg", "Aderezo ranch 3.8lt", "Ajo entero congelado 1 kg",
-   "Atun enlatado dorado 1.8kg"].forEach(n=>{
-    assert.equal(S.pareceMedidaNoIngrediente(n), false, n);
-  });
-});
 
-console.log("\n== medidas disfrazadas de ingrediente ==");
 // "Taza de agua", "Cucharadas de manteca de cerdo": la receta metio la cantidad dentro del
 // nombre. No le falta precio a Egresos — se corrige en la receta, en Menu. Ponerle precio aqui
 // taparia el problema del otro lado.
-
-t("los cuatro casos reales del archivo se marcan", () => {
-  ["Taza de agua", "Cucharadas de manteca de cerdo", "Gramos de chicharrón prensado",
-   "Cucharadita de sal con ajo en polvo"].forEach(n=>{
-    assert.equal(S.pareceMedidaNoIngrediente(n), true, n);
-  });
-});
-t("hojas de laurel NO se marca: es el nombre del ingrediente", () => {
-  // La primera version detectaba por forma —"<unidad> de <algo>"— y marcaba esto, que se compra
-  // asi. Lo que separa unas de otras no es la forma, es que palabra es.
-  assert.equal(S.pareceMedidaNoIngrediente("hojas de laurel"), false);
-});
-t("ni dientes de ajo, ni ramas de canela, ni Rebanada de queso", () => {
-  // "Rebanada de queso" esta publicado a $1.93/pz: marcarlo lo sacaria de circulacion.
-  ["dientes de ajo", "ramas de canela", "Rebanada de queso", "manojo de cilantro",
-   "lata de chipotles"].forEach(n=>{
-    assert.equal(S.pareceMedidaNoIngrediente(n), false, n);
-  });
-});
-t("la medida sola no basta: tiene que ser <medida> de <algo>", () => {
-  assert.equal(S.pareceMedidaNoIngrediente("Gramos"), false);
-  assert.equal(S.pareceMedidaNoIngrediente("Taza"), false);
-  assert.equal(S.pareceMedidaNoIngrediente("Cucharadas de"), false, "sin el que, tampoco");
-});
-t("la medida tiene que ir al principio, no en medio", () => {
-  // "Pollo en trozos" o "Queso en rebanadas" son formas de venderlo, no cantidades.
-  assert.equal(S.pareceMedidaNoIngrediente("Pollo en gramos"), false);
-});
-t("los acentos y las mayusculas no cambian nada", () => {
-  assert.equal(S.pareceMedidaNoIngrediente("PUÑADO DE CILANTRO"), true);
-  assert.equal(S.pareceMedidaNoIngrediente("Pizca de sal"), true);
-});
-t("no truena con basura", () => {
-  assert.equal(S.pareceMedidaNoIngrediente(""), false);
-  assert.equal(S.pareceMedidaNoIngrediente(null), false);
-});
-t("la lista de medidas no incluye ninguna que nombre un producto", () => {
-  // Guardia sobre la lista misma: agregarle "hoja" o "rebanada" sacaria de circulacion
-  // ingredientes reales, y el dia que pase nadie va a acordarse de por que.
-  ["hoja","hojas","diente","dientes","rama","ramas","manojo","rebanada","rebanadas",
-   "lata","latas","pieza","piezas"].forEach(p=>{
-    assert.equal(S.MEDIDAS_PURAS.indexOf(p), -1, `"${p}" nombra ingredientes: no puede ser medida pura`);
-  });
-});
-
-t("el plan las separa en su propio monton", () => {
-  const p = S.planAlias([
-    { nombre:"Taza de agua", recetas:1 },
-    { nombre:"hojas de laurel", recetas:3 },
-  ], []);
-  assert.equal(p[0].estado, "medida");
-  assert.equal(p[1].estado, "sin_candidato", "el laurel si necesita precio");
-});
-t("una medida no se cuela entre las que necesitan precio", () => {
-  // Si se colara, alguien le capturaria un precio a "Taza de agua" y quedaria publicado.
-  const r = S.resumenPlanAlias(S.planAlias([
-    { nombre:"Taza de agua", recetas:1 }, { nombre:"Chile morita", recetas:3 },
-  ], []));
-  assert.equal(r.medida, 1);
-  assert.equal(r.sin_candidato, 1);
-  assert.equal(r.recetas.medida, 1);
-});
-
-console.log("\n== dar de alta un faltante ==");
-t("nace SIN precio: importar la lista no inventa cifras", () => {
-  const p = S.productoDesdeFaltante("Comino");
-  assert.equal(p.precio_actual, null);
-  assert.equal(p.fecha_precio, "");
-  assert.equal(p.estado, "pendiente");
-});
-t("nace provisional: si tuviera factura no estaria en los faltantes", () => {
-  assert.equal(S.productoDesdeFaltante("Comino").precio_origen, "web");
-});
-t("el nombre de la receta queda como ingrediente_generico", () => {
-  // Es la llave con la que Menu lo busca: si se guarda solo en nombre_comercial y alguien lo
-  // renombra, Menu deja de encontrarlo.
-  const p = S.productoDesdeFaltante("  Chile morita  ");
-  assert.equal(p.ingrediente_generico, "Chile morita", "y sin los espacios de los lados");
-  assert.equal(p.nombre_comercial, "Chile morita");
-});
-t("no se puede validar recien creado: le falta todo para costear", () => {
-  assert.equal(S.puedeValidarse(S.productoDesdeFaltante("Comino")), false);
-});
-t("un nombre vacio no crea producto", () => {
-  assert.equal(S.productoDesdeFaltante("   "), null);
-  assert.equal(S.productoDesdeFaltante(null), null);
-});
 
 console.log("\n== un gasto le pertenece a UN comprobante ==");
 // Caso SUPERSERVICIO PACIFICO AM, agosto 2026. conciliarSAT emparejaba por monto y fecha SIN
@@ -1608,47 +1285,6 @@ t("un rango largo no se desborda", () => {
   assert.equal(S.mesesDelRango("2020-01-01", "2026-12-31").length, 84);
 });
 
-t("unir deduplica: lo que ya esta en el documento NO se suma otra vez", () => {
-  // El caso real de la fase 2: el archivo de julio existe Y julio sigue en el documento.
-  const doc = [{ id:"g1", importe:100, _tipo:"gasto" }, { id:"g2", importe:200, _tipo:"gasto" }];
-  const arch = [{ id:"g1", importe:100, _tipo:"gasto" }, { id:"g2", importe:200, _tipo:"gasto" }];
-  const u = S.unirConArchivo(doc, arch);
-  assert.equal(u.length, 2, "sumar dos veces el mismo gasto es duplicar dinero");
-  close(u.reduce((s,x)=>s+x.importe,0), 300, 0.01);
-});
-t("y trae lo que YA no esta en el documento", () => {
-  // Como quedara tras la fase 3: el documento ya no tiene julio, el archivo si.
-  const doc = [{ id:"g3", importe:300, _tipo:"gasto" }];
-  const arch = [{ id:"g1", importe:100, _tipo:"gasto" }, { id:"g2", importe:200, _tipo:"gasto" }];
-  const u = S.unirConArchivo(doc, arch);
-  assert.deepEqual(u.map(x=>x.id).sort(), ["g1","g2","g3"]);
-});
-t("ante la duda gana el documento, que es la copia viva", () => {
-  // Si un gasto se corrigio despues de archivarlo, el bueno es el del documento.
-  const doc = [{ id:"g1", importe:150, _tipo:"gasto", proveedor:"CORREGIDO" }];
-  const arch = [{ id:"g1", importe:100, _tipo:"gasto", proveedor:"VIEJO" }];
-  const u = S.unirConArchivo(doc, arch);
-  assert.equal(u.length, 1);
-  close(u[0].importe, 150, 0.01);
-  assert.equal(u[0].proveedor, "CORREGIDO");
-});
-t("marca de donde vino cada uno", () => {
-  const u = S.unirConArchivo([{ id:"a", importe:1 }], [{ id:"b", importe:2 }]);
-  assert.equal(u.find(x=>x.id==="a")._archivado, undefined, "lo del documento no es archivado");
-  assert.equal(u.find(x=>x.id==="b")._archivado, true, "y hay que poder decirlo en pantalla");
-});
-t("unir no truena con listas vacias", () => {
-  assert.deepEqual(S.unirConArchivo(null, null), []);
-  assert.deepEqual(S.unirConArchivo([{ id:"a" }], null).map(x=>x.id), ["a"]);
-  assert.deepEqual(S.unirConArchivo(null, [{ id:"b" }]).map(x=>x.id), ["b"]);
-});
-t("un movimiento sin id no se pierde en la union", () => {
-  // Deduplicar por id no puede desaparecer lo que no tiene id — ni del documento NI del archivo.
-  assert.equal(S.unirConArchivo([{ importe:1 }, { importe:2 }], []).length, 2);
-  const u = S.unirConArchivo([{ id:"a", importe:1 }], [{ importe:9 }, { importe:8 }]);
-  assert.equal(u.length, 3, "un movimiento viejo sin id se quedaria fuera del balance para siempre");
-  close(u.reduce((s,x)=>s+x.importe,0), 18, 0.01);
-});
 
 t("un archivo bien formado se acepta", () => {
   assert.equal(S.archivoValido({ version:1, mes:"2026-07", movimientos:[] }).ok, true);
@@ -1666,18 +1302,6 @@ t("uno sin movimientos o ilegible tampoco", () => {
   assert.equal(S.archivoValido("no soy json").ok, false);
 });
 
-t("la cobertura dice que meses del rango estan archivados y cuales faltan", () => {
-  const c = S.coberturaArchivo("2026-07-01", "2026-09-30", ["2026-07","2026-08"], { "2026-07":true });
-  assert.deepEqual(c.meses, ["2026-07","2026-08","2026-09"]);
-  assert.deepEqual(c.archivados, ["2026-07","2026-08"]);
-  assert.deepEqual(c.cargados, ["2026-07"]);
-  assert.deepEqual(c.porCargar, ["2026-08"], "hay que poder decir que falta traer de la nube");
-});
-t("sin archivos, la cobertura no alarma", () => {
-  const c = S.coberturaArchivo("2026-09-01", "2026-09-30", [], {});
-  assert.deepEqual(c.archivados, []);
-  assert.deepEqual(c.porCargar, []);
-});
 
 t("leer un archivo valida antes de usarlo", () => {
   const i = script.indexOf("async function leerArchivoMes(");
@@ -1872,11 +1496,11 @@ t("UX Auditoría: título, guía, y las correcciones plegadas bajo «Por corregi
 });
 t("UX SAT: dos pasos, Excel y PDF plegados, cada control una sola vez", () => {
   const s = _pagina("sat");
-  ["satXmlFiles","satExcelFile","satPdfFile","satFechaIni","satFechaFin","satRfcPropio","satMesGuardado","btnBorrarMesCfdi","cfdisStoreBody","cfdisStoreResumen","cfdisDescartadosCard","cfdiPreciosBody","nominaBody","btnSatExport","btnSatLimpiar","satStatus","satXmlReporte","satOkBody"]
+  ["satXmlFiles","satExcelFile","satPdfFile","satFechaIni","satFechaFin","satRfcPropio","satMesGuardado","btnBorrarMesCfdi","cfdisStoreBody","cfdisStoreResumen","cfdisDescartadosCard","nominaBody","btnSatExport","btnSatLimpiar","satStatus","satXmlReporte","satOkBody"]
     .forEach(id => assert.equal(html.split(`id="${id}"`).length - 1, 1, id));
   assert.ok(s.indexOf("1 · Sube los CFDI del SAT") < s.indexOf("2 · Concilia un mes"));
   const plegado = id => { const i = s.indexOf(`id="${id}"`), d = s.lastIndexOf("<details", i), c = s.lastIndexOf("</details>", i); return d > c; };
-  ["satExcelFile","satPdfFile","satRfcPropio","cfdiPreciosBody","nominaBody","cfdisStoreBody","satOkBody"].forEach(id => assert.ok(plegado(id), id + " va plegado"));
+  ["satExcelFile","satPdfFile","satRfcPropio","nominaBody","cfdisStoreBody","satOkBody"].forEach(id => assert.ok(plegado(id), id + " va plegado"));
   assert.ok(!plegado("satXmlFiles") && !plegado("satMesGuardado"), "lo principal queda a la vista");
 });
 t("UX Productos: botones por fila solo en «Por revisar», fechas legibles y ayuda por pestaña", () => {
@@ -3547,379 +3171,24 @@ t("los omitidos por falta de datos se nombran", () => {
   assert.ok(b.includes('"SIN_DATOS"'), "un CFDI omitido sin decir por que es un CFDI perdido");
 });
 
-console.log("\n== de donde sale un precio, y hasta cuando vale ==");
 // Dos origenes que no valen lo mismo. Una factura es el dato fiscal y no caduca: lo que se pago
 // en julio se pago en julio. Un precio consultado a mano envejece, y a los 60 dias hay que
 // revaluarlo — pero se SIGUE publicando marcado, porque desaparecer en silencio es lo que llevo
 // a que Menu inventara $50/kg.
 
-t("la vigencia son 60 dias", () => {
-  // Un const de vm.runInContext queda en el ambito lexico del contexto, no como propiedad del
-  // sandbox: S.VIGENCIA_DIAS seria undefined y la comparacion pasaria sin probar nada.
-  assert.equal(vm.runInContext("VIGENCIA_DIAS", sandbox), 60);
-});
-t("una factura no caduca nunca", () => {
-  const v = S.vigenciaPrecio({ precio_origen:"factura", fecha_precio:"2020-01-01" }, "2026-08-30");
-  assert.equal(v.aplica, false);
-  assert.equal(v.estado, "na");
-});
-t("un provisional recien capturado esta vigente, y vence a los 60 dias", () => {
-  const v = S.vigenciaPrecio({ precio_origen:"web", precio_fecha_consulta:"2026-08-28" }, "2026-08-30");
-  assert.equal(v.estado, "vigente");
-  assert.equal(v.hasta, "2026-10-27", "28 de agosto + 60 dias");
-  assert.equal(v.dias, 58);
-});
-t("a 7 dias o menos avisa antes de que truene", () => {
-  const v = S.vigenciaPrecio({ precio_origen:"web", precio_fecha_consulta:"2026-08-28" }, "2026-10-21");
-  assert.equal(v.estado, "por_vencer");
-  assert.equal(v.dias, 6);
-});
-t("el dia 60 todavia vale; el 61 pide revaluar", () => {
-  const p = { precio_origen:"web", precio_fecha_consulta:"2026-08-28" };
-  assert.equal(S.vigenciaPrecio(p, "2026-10-27").estado, "por_vencer", "el ultimo dia sigue siendo valido");
-  assert.equal(S.vigenciaPrecio(p, "2026-10-28").estado, "revaluar");
-});
-t("una vigencia escrita a mano le gana a los 60 por defecto", () => {
-  // La carne no envejece como una especia: se puede acortar producto por producto.
-  const v = S.vigenciaPrecio({ precio_origen:"web", precio_fecha_consulta:"2026-08-28",
-                               precio_vigencia_hasta:"2026-09-15" }, "2026-08-30");
-  assert.equal(v.hasta, "2026-09-15");
-  assert.equal(v.estado, "vigente");
-});
-t("un provisional sin fecha pide revaluar, no se da por bueno", () => {
-  // Sin fecha con que contar no se puede AFIRMAR que siga vigente. Pedir revaluacion es la
-  // respuesta prudente, y ademas hace visible al producto capturado sin fecha.
-  const v = S.vigenciaPrecio({ precio_origen:"web" }, "2026-08-30");
-  assert.equal(v.estado, "revaluar");
-});
-t("sin fecha de consulta cuenta desde la del precio", () => {
-  const v = S.vigenciaPrecio({ precio_origen:"web", fecha_precio:"2026-08-28" }, "2026-08-30");
-  assert.equal(v.hasta, "2026-10-27");
-});
-t("no truena con basura", () => {
-  assert.equal(S.vigenciaPrecio(null, "2026-08-30").estado, "na");
-  assert.equal(S.vigenciaPrecio({ precio_origen:"web", precio_vigencia_hasta:"no-es-fecha" }, "2026-08-30").estado, "revaluar");
-});
 
-console.log("\n== la factura le gana al provisional SIEMPRE ==");
 // La tentacion es resolverlo con "gana el mas reciente". Con provisionales eso falla: uno
 // capturado hoy es mas reciente que una factura de la semana pasada, y ganaria — dejando a Menu
 // costeando con una consulta de internet habiendo documento fiscal.
 
-t("una factura VIEJA reemplaza a un provisional NUEVO", () => {
-  const p = { precio_actual:214.50, fecha_precio:"2026-08-28", precio_origen:"web",
-              precio_fuente:"tienda en linea", precio_fecha_consulta:"2026-08-28" };
-  const r = S.aplicarPrecioDeFactura(p, { precio:186.40, fecha:"2026-08-14", folio:"A1" });
-  assert.ok(r, "la factura tiene que entrar aunque sea anterior");
-  close(r.precio_actual, 186.40, 0.01);
-  assert.equal(r.precio_origen, "factura");
-  assert.equal(r._reemplazoProvisional, true);
-});
-t("al reemplazar se limpia la procedencia del provisional", () => {
-  // Dejarla puesta haria ver a una factura como si siguiera sostenida por una pagina de
-  // internet, y la vigencia la caducaria sin razon.
-  const p = { precio_actual:214.50, fecha_precio:"2026-08-28", precio_origen:"web",
-              precio_fuente:"tienda en linea", precio_fecha_consulta:"2026-08-28",
-              precio_vigencia_hasta:"2026-10-27" };
-  const r = S.aplicarPrecioDeFactura(p, { precio:186.40, fecha:"2026-08-14" });
-  assert.equal(r.precio_fuente, "");
-  assert.equal(r.precio_fecha_consulta, "");
-  assert.equal(r.precio_vigencia_hasta, "");
-  assert.equal(S.vigenciaPrecio(r, "2027-01-01").estado, "na", "y ya no caduca");
-});
-t("lo que habia queda en el historial", () => {
-  const p = { precio_actual:214.50, fecha_precio:"2026-08-28", precio_origen:"web", precio_fuente:"tienda" };
-  const r = S.aplicarPrecioDeFactura(p, { precio:186.40, fecha:"2026-08-14" });
-  assert.equal(r.precio_historial.length, 1);
-  close(r.precio_historial[0].precio, 214.50, 0.01);
-  assert.equal(r.precio_historial[0].origen, "web");
-  assert.equal(r.precio_historial[0].fuente, "tienda");
-});
-t("el historial se queda en los ultimos 5", () => {
-  const p = { precio_actual:10, fecha_precio:"2026-01-01", precio_origen:"factura",
-              precio_historial:[1,2,3,4,5].map(n=>({precio:n, fecha:"2025-01-0"+n, origen:"factura"})) };
-  const r = S.aplicarPrecioDeFactura(p, { precio:20, fecha:"2026-02-01" });
-  assert.equal(r.precio_historial.length, 5);
-  close(r.precio_historial[4].precio, 10, 0.01, "el mas reciente al final");
-  close(r.precio_historial[0].precio, 2, 0.01, "y el mas viejo se cae");
-});
-t("entre DOS facturas sigue ganando la mas reciente", () => {
-  const p = { precio_actual:200, fecha_precio:"2026-08-20", precio_origen:"factura" };
-  assert.equal(S.aplicarPrecioDeFactura(p, { precio:150, fecha:"2026-07-01" }), null, "la vieja no entra");
-  const r = S.aplicarPrecioDeFactura(p, { precio:150, fecha:"2026-08-25" });
-  assert.ok(r); close(r.precio_actual, 150, 0.01);
-});
-t("una factura del mismo dia si actualiza", () => {
-  const p = { precio_actual:200, fecha_precio:"2026-08-20", precio_origen:"factura" };
-  const r = S.aplicarPrecioDeFactura(p, { precio:150, fecha:"2026-08-20" });
-  assert.ok(r, "refacturaciones y correcciones del mismo dia tienen que poder entrar");
-});
-t("un precio de cero o negativo no reemplaza nada", () => {
-  const p = { precio_actual:200, fecha_precio:"2026-08-20", precio_origen:"web" };
-  assert.equal(S.aplicarPrecioDeFactura(p, { precio:0, fecha:"2026-08-25" }), null);
-  assert.equal(S.aplicarPrecioDeFactura(p, { precio:-5, fecha:"2026-08-25" }), null);
-  assert.equal(S.aplicarPrecioDeFactura(p, null), null);
-  assert.equal(S.aplicarPrecioDeFactura(null, { precio:10 }), null);
-});
-t("un producto sin precio previo no inventa historial", () => {
-  const r = S.aplicarPrecioDeFactura({ nombre_comercial:"Ajo" }, { precio:140, fecha:"2026-08-14" });
-  assert.deepEqual(r.precio_historial, []);
-});
-
-console.log("\n== un provisional no se publica sin decir de donde salio ==");
-t("falta la fuente: no se puede validar", () => {
-  const base = { nombre_comercial:"Comino", unidad_base:"kg", contenido_cantidad:1, contenido_unidad:"kg" };
-  assert.equal(S.puedeValidarse({ ...base, precio_origen:"web", precio_fecha_consulta:"2026-08-28" }), false);
-  assert.ok(/de donde salio|dónde salió/.test(S.motivoNoValidable({ ...base, precio_origen:"web", precio_fecha_consulta:"2026-08-28" })));
-});
-t("falta la fecha de consulta: tampoco", () => {
-  const base = { nombre_comercial:"Comino", unidad_base:"kg", contenido_cantidad:1, contenido_unidad:"kg" };
-  assert.equal(S.puedeValidarse({ ...base, precio_origen:"web", precio_fuente:"tienda en linea" }), false);
-});
-t("con fuente y fecha si se valida", () => {
-  assert.equal(S.puedeValidarse({ nombre_comercial:"Comino", unidad_base:"kg", contenido_cantidad:1,
-    contenido_unidad:"kg", precio_origen:"web", precio_fuente:"tienda en linea",
-    precio_fecha_consulta:"2026-08-28" }), true);
-});
-t("una factura no necesita fuente: su respaldo es el CFDI", () => {
-  assert.equal(S.puedeValidarse({ nombre_comercial:"Ajo", unidad_base:"kg", contenido_cantidad:1,
-    contenido_unidad:"kg", precio_origen:"factura" }), true);
-});
-t("los espacios no cuentan como fuente", () => {
-  assert.equal(S.puedeValidarse({ nombre_comercial:"Comino", unidad_base:"kg", contenido_cantidad:1,
-    contenido_unidad:"kg", precio_origen:"web", precio_fuente:"   ",
-    precio_fecha_consulta:"2026-08-28" }), false);
-});
-
-console.log("\n== lo publicado dice su origen, y el vencido NO desaparece ==");
-const _fila = (prod) => ({ incluir:true, nombreSync:"X", sinonimosSync:[], producto:prod,
-                           calc:{ ok:true, precio:100, unidadBase:"kg" } });
-t("una factura se publica como no provisional", () => {
-  const m = S.construirMapaPreciosMenu([_fila({ precio_origen:"factura", fecha_precio:"2026-08-14" })],
-                                       {}, "21/08/2026", "2026-08-30");
-  assert.equal(m["X"].origen, "factura");
-  assert.equal(m["X"].provisional, false);
-  assert.equal(m["X"].vigencia, undefined, "una factura no lleva vigencia");
-});
-t("un provisional vigente se publica marcado y con su fecha limite", () => {
-  const m = S.construirMapaPreciosMenu([_fila({ precio_origen:"web", precio_fecha_consulta:"2026-08-28" })],
-                                       {}, "29/08/2026", "2026-08-30");
-  assert.equal(m["X"].origen, "web");
-  assert.equal(m["X"].provisional, true);
-  assert.equal(m["X"].vigencia, "2026-10-27");
-  assert.equal(m["X"].revaluar, false);
-});
-t("un provisional VENCIDO se sigue publicando, marcado para revaluar", () => {
-  // Es la decision del diseño: dejar de publicarlo deja a la receta sin costo y en silencio, y
-  // ese silencio es lo que hizo que Menu inventara un precio. Mejor viejo y señalado que hueco.
-  const m = S.construirMapaPreciosMenu([_fila({ precio_origen:"web", precio_fecha_consulta:"2026-01-01" })],
-                                       {}, "30/08/2026", "2026-08-30");
-  assert.ok(m["X"], "tiene que seguir ahi");
-  close(m["X"].precio, 100, 0.01);
-  assert.equal(m["X"].revaluar, true);
-});
-t("un producto sin origen se toma como factura (todo el historico)", () => {
-  // Los productos que ya existian no traen precio_origen. Asumir "web" los caducaria a todos de
-  // golpe y llenaria Menu de avisos falsos.
-  const m = S.construirMapaPreciosMenu([_fila({ fecha_precio:"2026-08-14" })], {}, "21/08/2026", "2026-08-30");
-  assert.equal(m["X"].origen, "factura");
-  assert.equal(m["X"].provisional, false);
-});
-
-console.log("\n== faltantes de Menu: el precio ya estaba, con otro nombre ==");
 // Al cruzar los 96 faltantes que exporto Menu contra las 239 llaves publicadas apareció que 25 YA
 // tenian precio bajo otro nombre, y esos 25 concentraban 205 de los 353 usos en recetas. No
 // faltaba el precio: faltaba el sinonimo. Los casos de abajo son textuales de ese cruce.
 
-t("lee el CSV que exporta Menu", () => {
-  const f = S.parsearFaltantesCsv(
-    'Prioridad,Ingrediente,Recetas afectadas,Variantes en las recetas\n' +
-    '1,Ajo,53,"Ajo (42); ajo (11)"\n' +
-    '3,Aceite,37,"Aceite (32); aceite (5)"\n');
-  assert.equal(f.length, 2);
-  assert.equal(f[0].nombre, "Ajo");
-  assert.equal(f[0].recetas, 53);
-});
-t("las comas dentro de comillas no parten la fila", () => {
-  // "Ajo (42); ajo (11)" y las listas de recetas llevan comas adentro.
-  const f = S.parsearFaltantesCsv('Ingrediente,Recetas afectadas,Ejemplos\nSal,53,"Uno, Dos, Tres"\n');
-  assert.equal(f.length, 1);
-  assert.equal(f[0].nombre, "Sal");
-  assert.equal(f[0].recetas, 53);
-});
-t("el BOM del inicio no se come la primera columna", () => {
-  // El archivo real venia con BOM: sin quitarlo, la cabecera no casaba y salian cero filas.
-  const f = S.parsearFaltantesCsv('\uFEFFPrioridad,Ingrediente,Recetas afectadas\n1,Ajo,53\n');
-  assert.equal(f.length, 1);
-  assert.equal(f[0].nombre, "Ajo");
-});
-t("sale ordenado por cuanto duele, no por orden de archivo", () => {
-  const f = S.parsearFaltantesCsv('Ingrediente,Recetas afectadas\nComino,5\nAjo,53\nPapa,11\n');
-  assert.deepEqual(f.map(x=>x.nombre), ["Ajo", "Papa", "Comino"]);
-});
-t("un archivo sin columna Ingrediente no inventa filas", () => {
-  assert.deepEqual(S.parsearFaltantesCsv("Producto,Precio\nAjo,10\n"), []);
-  assert.deepEqual(S.parsearFaltantesCsv(""), []);
-  assert.deepEqual(S.parsearFaltantesCsv(null), []);
-});
 
-console.log("\n== la guardia que impide costear col a precio de pollo ==");
 // posibleMismoIngrediente casa por subcadena, y por subcadena "pollo" esta dentro de "repollo" y
 // "sal" dentro de "salsa bbq". El cruce real propuso las dos. Lo que separa esos desastres de
 // "Aceite -> Aceite vegetal" no es el parecido ni el tamaño: es si la palabra esta COMPLETA.
-
-t("Repollo contra Pollo se marca: comparten letras, no una palabra", () => {
-  const r = S.riesgoAlias("Repollo", { nombre_comercial:"Pollo", unidad_base:"kg" });
-  assert.ok(r, "tiene que levantar sospecha");
-  assert.equal(r.tipo, "pedazo");
-});
-t("Sal contra Salsa BBQ se marca por lo mismo", () => {
-  // 53 recetas costeadas con salsa embotellada a $37.50/lt si esto pasa de largo.
-  const r = S.riesgoAlias("Sal", { nombre_comercial:"Salsa BBQ", unidad_base:"lt" });
-  assert.ok(r); assert.equal(r.tipo, "pedazo");
-});
-t("Aceite contra Aceite vegetal NO se marca: ahi si es palabra entera", () => {
-  assert.equal(S.riesgoAlias("Aceite", { nombre_comercial:"Aceite vegetal", unidad_base:"lt" }), null);
-});
-t("Jalapeno contra Chile jalapeno tampoco", () => {
-  assert.equal(S.riesgoAlias("Jalapeno", { nombre_comercial:"Chile jalapeno", unidad_base:"kg" }), null);
-});
-t("los acentos no cambian el veredicto", () => {
-  assert.equal(S.riesgoAlias("Jalapeño", { nombre_comercial:"Chile jalapeno", unidad_base:"kg" }), null);
-  assert.equal(S.riesgoAlias("Rollo Norteño", { nombre_comercial:"Rollo Norteno de Res", unidad_base:"kg" }), null);
-});
-t("la unidad que no cuadra se marca aunque el nombre encaje", () => {
-  // Harina -> Tortilla de Harina, $3/pz. "harina" SI es palabra entera ahi, asi que la guardia
-  // de palabra no lo caza; la de unidad si. Hacen falta las dos.
-  const r = S.riesgoAlias("Harina", { nombre_comercial:"Tortilla de Harina", unidad_base:"pz" }, "kg");
-  assert.ok(r); assert.equal(r.tipo, "unidad");
-});
-t("sin unidad esperada no se inventa un problema de unidad", () => {
-  assert.equal(S.riesgoAlias("Harina", { nombre_comercial:"Tortilla de Harina", unidad_base:"pz" }), null);
-});
-t("un producto sin nombre no pasa como candidato bueno", () => {
-  const r = S.riesgoAlias("Ajo", { nombre_comercial:"", unidad_base:"kg" });
-  assert.ok(r); assert.equal(r.tipo, "vacio");
-});
-t("_esPalabraCompleta hace justo eso y nada mas", () => {
-  assert.equal(S._esPalabraCompleta("aceite", "aceite vegetal"), true);
-  assert.equal(S._esPalabraCompleta("pollo", "repollo"), false);
-  assert.equal(S._esPalabraCompleta("sal", "salsa bbq"), false);
-  assert.equal(S._esPalabraCompleta("pierna y muslo", "pierna y muslo de pollo"), true);
-  assert.equal(S._esPalabraCompleta("", "algo"), false);
-});
-
-console.log("\n== el plan: que hacer con cada faltante ==");
-const CAT = [
-  { id:"1", nombre_comercial:"Aceite vegetal",         unidad_base:"lt", estado:"validado", sinonimos_menu:[] },
-  { id:"2", nombre_comercial:"Pierna y muslo de pollo", unidad_base:"kg", estado:"validado", sinonimos_menu:[] },
-  { id:"3", nombre_comercial:"Pollo",                   unidad_base:"kg", estado:"validado", sinonimos_menu:[] },
-  { id:"4", nombre_comercial:"Comino",                  unidad_base:"kg", estado:"validado", sinonimos_menu:["comino molido"] },
-];
-
-t("lo que ya se publica con ese nombre queda cubierto, sin preguntar", () => {
-  const p = S.planAlias([{ nombre:"Comino", recetas:5 }], CAT);
-  assert.equal(p[0].estado, "cubierto");
-  assert.equal(p[0].candidatos.length, 0);
-});
-t("un sinonimo YA capturado tambien cuenta como cubierto", () => {
-  // Si no, cada importacion volveria a preguntar por lo mismo que ya se resolvio.
-  const p = S.planAlias([{ nombre:"comino molido", recetas:4 }], CAT);
-  assert.equal(p[0].estado, "cubierto");
-});
-t("Aceite encuentra a Aceite vegetal, sin sospecha", () => {
-  const p = S.planAlias([{ nombre:"Aceite", recetas:37 }], CAT);
-  assert.equal(p[0].estado, "candidatos");
-  assert.equal(p[0].candidatos[0].producto.id, "1");
-  assert.equal(p[0].candidatos[0].riesgo, null);
-});
-t("Repollo encuentra a Pollo pero llega MARCADO", () => {
-  // No se esconde el candidato: se enseña con el motivo, porque esconderlo tampoco ayuda a
-  // quien tiene que decidir. Lo que no se hace es aplicarlo solo.
-  const p = S.planAlias([{ nombre:"Repollo", recetas:1 }], CAT);
-  assert.equal(p[0].estado, "candidatos");
-  assert.ok(p[0].candidatos[0].riesgo, "tiene que venir con su advertencia");
-});
-t("los candidatos limpios salen antes que los sospechosos", () => {
-  // "Sal" casa con los dos: con "Salsa BBQ" por pedazo de palabra (mal) y con "Sal de grano"
-  // por palabra entera (bien). El sospechoso va primero en el catalogo a proposito: si nadie
-  // ordena, es el que ve la persona arriba y el que va a aceptar de corrido.
-  const cat = [
-    { id:"a", nombre_comercial:"Salsa BBQ",   unidad_base:"lt", estado:"validado", sinonimos_menu:[] },
-    { id:"b", nombre_comercial:"Sal de grano", unidad_base:"kg", estado:"validado", sinonimos_menu:[] },
-  ];
-  const c = S.planAlias([{ nombre:"Sal", recetas:53 }], cat)[0].candidatos;
-  assert.equal(c.length, 2, "los dos tienen que aparecer");
-  assert.equal(c[0].producto.id, "b", "primero el limpio");
-  assert.equal(c[0].riesgo, null);
-  assert.ok(c[1].riesgo, "y el sospechoso al final, con su motivo");
-});
-t("lo que no se parece a nada pide precio nuevo", () => {
-  const p = S.planAlias([{ nombre:"Chile morita", recetas:3 }], CAT);
-  assert.equal(p[0].estado, "sin_candidato");
-});
-t("un producto ignorado no se ofrece como candidato", () => {
-  // "Ignorado" significa que alguien ya dijo que eso no se costea. Proponerlo lo revive.
-  const cat = [{ id:"9", nombre_comercial:"Agua", unidad_base:"lt", estado:"ignorado", sinonimos_menu:[] }];
-  assert.equal(S.planAlias([{ nombre:"Agua", recetas:4 }], cat)[0].estado, "sin_candidato");
-});
-t("el resumen cuenta recetas, no renglones", () => {
-  // 25 filas suena poco; 205 usos en recetas es lo que de verdad se arregla.
-  const r = S.resumenPlanAlias(S.planAlias([
-    { nombre:"Aceite", recetas:37 }, { nombre:"Comino", recetas:5 }, { nombre:"Chile morita", recetas:3 },
-  ], CAT));
-  assert.equal(r.candidatos, 1);   assert.equal(r.recetas.candidatos, 37);
-  assert.equal(r.cubierto, 1);     assert.equal(r.recetas.cubierto, 5);
-  assert.equal(r.sin_candidato, 1);assert.equal(r.recetas.sin_candidato, 3);
-  assert.equal(r.total, 45);
-});
-t("no truena con catalogo vacio ni con basura", () => {
-  assert.deepEqual(S.planAlias([], []), []);
-  assert.deepEqual(S.planAlias(null, null), []);
-  assert.equal(S.planAlias([{ nombre:"Ajo", recetas:1 }], null)[0].estado, "sin_candidato");
-});
-
-console.log("\n== escribir el sinonimo sin ensuciar el producto ==");
-t("agrega el nombre nuevo conservando los que ya estaban", () => {
-  const s = S.conSinonimoAgregado({ nombre_comercial:"Comino", sinonimos_menu:["comino molido"] }, "Comino en polvo");
-  assert.deepEqual(s, ["comino molido", "Comino en polvo"]);
-});
-t("no duplica por mayusculas ni acentos", () => {
-  assert.equal(S.conSinonimoAgregado({ nombre_comercial:"Comino", sinonimos_menu:["Comino molido"] }, "comino molido"), null);
-  assert.equal(S.conSinonimoAgregado({ nombre_comercial:"Jalapeno", sinonimos_menu:["Jalapeño"] }, "jalapeno"), null);
-});
-t("no se agrega a si mismo como sinonimo", () => {
-  // El nombre principal ya se publica solo; repetirlo solo engorda el documento.
-  assert.equal(S.conSinonimoAgregado({ nombre_comercial:"Aceite vegetal", sinonimos_menu:[] }, "aceite vegetal"), null);
-});
-t("respeta ingrediente_generico como principal cuando existe", () => {
-  assert.equal(S.conSinonimoAgregado({ nombre_comercial:"Aceite Nutrioli 20L", ingrediente_generico:"Aceite", sinonimos_menu:[] }, "aceite"), null);
-});
-t("un nombre vacio no escribe nada", () => {
-  assert.equal(S.conSinonimoAgregado({ nombre_comercial:"X", sinonimos_menu:[] }, "  "), null);
-  assert.equal(S.conSinonimoAgregado(null, "Ajo"), null);
-});
-
-console.log("\n== la fecha publicada tiene que ser la del precio ==");
-t("cada entrada lleva fecha_precio, no solo la de sincronizacion", () => {
-  // Las 239 llaves publicadas decian todas 21/08/2026 porque aqui se estampaba fechaHoy. En Menu
-  // una factura de enero y una de agosto se veian igual de frescas, y sin fecha real no hay
-  // forma de caducar nada.
-  const m = S.construirMapaPreciosMenu([{
-    incluir:true, nombreSync:"Ajo", sinonimosSync:[],
-    producto:{ fecha_precio:"2026-08-14" },
-    calc:{ ok:true, precio:140.51, unidadBase:"kg" },
-  }], {}, "21/08/2026");
-  assert.equal(m["Ajo"].fecha_precio, "2026-08-14", "la fecha DEL PRECIO");
-  assert.equal(m["Ajo"].fecha, "21/08/2026", "y la de sincronizacion se conserva para no romper Menu");
-});
-t("un producto sin fecha de precio no inventa una", () => {
-  const m = S.construirMapaPreciosMenu([{
-    incluir:true, nombreSync:"Sal", sinonimosSync:[], producto:{},
-    calc:{ ok:true, precio:10, unidadBase:"kg" },
-  }], {}, "21/08/2026");
-  assert.equal(m["Sal"].fecha_precio, "", "vacio es honesto; la fecha de hoy seria mentira");
-});
 
 console.log("\n== contra QUE se compara el gasto del periodo ==");
 // Caso real del 03 al 31 de agosto de 2026: objetivo asignado 350,000/semana, pero las metas por
@@ -4415,158 +3684,6 @@ t("la unidad del SAT se traduce; lo desconocido se deja vacío, no se inventa", 
 
 const CFDI = (fecha, tipo, conceptos, rfcRec = "MIRFC") =>
   ({ tipo, fecha, rfcReceptor: rfcRec, proveedor: "PROV", uuid: "U-" + fecha, conceptos });
-t("de una descripción repetida gana el renglón MÁS RECIENTE", () => {
-  const p = S.preciosDesdeCfdis([
-    CFDI("2026-07-05", "I", [{ desc: "LECHUGA ROMA", precio: 30, unidad: "KGM" }]),
-    CFDI("2026-07-28", "I", [{ desc: "LECHUGA ROMA", precio: 35.81, unidad: "KGM" }]),
-  ]);
-  assert.equal(p.length, 1);
-  close(p[0].precio, 35.81);
-  assert.equal(p[0].fecha, "2026-07-28");
-});
-t("solo cuentan las facturas de gasto: pago y nómina no traen precios", () => {
-  const p = S.preciosDesdeCfdis([
-    CFDI("2026-07-05", "P", [{ desc: "PAGO", precio: 100 }]),
-    CFDI("2026-07-06", "N", [{ desc: "SUELDO", precio: 100 }]),
-  ]);
-  assert.deepEqual(p, [], "un complemento de pago no es una compra");
-});
-t("una factura que YO emití es una venta, no una compra", () => {
-  const p = S.preciosDesdeCfdis([
-    CFDI("2026-07-05", "I", [{ desc: "COMIDA", precio: 90 }], "MIRFC"),
-    CFDI("2026-07-06", "I", [{ desc: "COMIDA", precio: 90 }], "MIRFC"),
-    CFDI("2026-07-07", "I", [{ desc: "SERVICIO DE COMEDOR", precio: 500 }], "OTRORFC"),
-  ]);
-  assert.deepEqual(p.map(x => x.desc), ["COMIDA"], "el receptor más frecuente es uno mismo");
-});
-t("un renglón sin precio no sirve para costear", () => {
-  assert.deepEqual(S.preciosDesdeCfdis([CFDI("2026-07-05", "I", [{ desc: "X", precio: 0 }])]), []);
-});
-t("el catálogo identifica por nombre y por alias, igual que al leer facturas", () => {
-  const cat = [
-    { id: "1", nombre_comercial: "Lechuga romana", alias_factura: ["LECHUGA ROMA"] },
-    { id: "2", nombre_comercial: "Tortilla de maíz", alias_factura: [] },
-  ];
-  const r = S.resolverPreciosCatalogo(
-    [{ desc: "LECHUGA ROMA", precio: 35 }, { desc: "tortilla de maiz", precio: 25 }, { desc: "MM PASTA TOM", precio: 157 }],
-    cat);
-  assert.equal(r.identificados.length, 2, "uno por alias, otro por nombre sin acentos");
-  assert.deepEqual(r.porIdentificar.map(x => x.desc), ["MM PASTA TOM"]);
-});
-t("NO se adivina por parecido: 'Ajo' jamás debe casar con 'UNIFORMES DE TRABAJO'", () => {
-  // Caso real de un mes de CFDIs: el emparejado difuso cazaba "Ajo" dentro de "trabAJO",
-  // "Sal" con "SALSA CATSUP" y "Mantequilla" con "MANTECA". Un precio equivocado costea mal
-  // y nadie se entera, así que lo dudoso se pregunta — nunca se aplica solo.
-  const cat = [{ id: "1", nombre_comercial: "Ajo", alias_factura: ["AJO"] },
-               { id: "2", nombre_comercial: "Sal", alias_factura: ["SAL"] }];
-  const r = S.resolverPreciosCatalogo(
-    [{ desc: "UNIFORMES DE TRABAJO", precio: 4357.3 }, { desc: "SALSA CATSUP SOBRE STAR VALU", precio: 95.86 }],
-    cat);
-  assert.equal(r.identificados.length, 0, "ninguno de los dos es un match real");
-  assert.equal(r.porIdentificar.length, 2);
-});
-
-console.log("\n== identificación asistida: la IA propone, la persona confirma ==");
-const PRECIO = (desc, precio = 10, extra = {}) =>
-  ({ desc, precio, unidad: "kg", proveedor: "PROV", fecha: "2026-07-28", folio: "U1", ...extra });
-const CAT2 = [
-  { id: "1", nombre_comercial: "Queso americano", ingrediente_generico: "Queso americano", alias_factura: [] },
-  { id: "2", nombre_comercial: "Puré de tomate", ingrediente_generico: "Puré de tomate", alias_factura: [] },
-];
-t("si la IA reconoce un producto que ya existe, se vuelve alias — no un duplicado", () => {
-  const a = S.planIdentificacion(
-    [{ descripcion: "MM QUESO AME", producto: "Queso americano", existente: "Queso americano", confianza: "alta", es_insumo: true }],
-    [PRECIO("MM QUESO AME", 173.91)], CAT2);
-  assert.equal(a.length, 1);
-  assert.equal(a[0].tipo, "alias");
-  assert.equal(a[0].producto.id, "1");
-});
-t("si no reconoce ninguno existente, se propone producto nuevo", () => {
-  const a = S.planIdentificacion(
-    [{ descripcion: "BC 3K SPAGU", producto: "Espagueti", existente: null, unidad: "kg", confianza: "media", es_insumo: true }],
-    [PRECIO("BC 3K SPAGU", 92.07)], CAT2);
-  assert.equal(a[0].tipo, "nuevo");
-  assert.equal(a[0].nombre, "Espagueti");
-  assert.equal(a[0].unidad, "kg");
-});
-t("lo que no es insumo de cocina no ensucia el catálogo", () => {
-  const a = S.planIdentificacion(
-    [{ descripcion: "UNIFORMES DE TRABAJO", producto: "Uniformes", existente: null, es_insumo: false, confianza: "alta" }],
-    [PRECIO("UNIFORMES DE TRABAJO", 4357.3)], CAT2);
-  assert.equal(a[0].tipo, "ignorar");
-  assert.ok(!S._identSugerida(a[0]), "y ni siquiera viene marcado");
-});
-t("una propuesta que NO corresponde a ningún renglón del CFDI se descarta", () => {
-  // Si el modelo inventa una descripción que nunca estuvo en la factura, no debe llegar al catálogo.
-  const a = S.planIdentificacion(
-    [{ descripcion: "PRODUCTO QUE NO EXISTE", producto: "Fantasma", existente: null, es_insumo: true, confianza: "alta" }],
-    [PRECIO("MM QUESO AME")], CAT2);
-  assert.deepEqual(a, []);
-});
-t("si la IA repite una descripción, solo cuenta una vez", () => {
-  const a = S.planIdentificacion(
-    [{ descripcion: "MM QUESO AME", producto: "Queso americano", existente: "Queso americano", es_insumo: true, confianza: "alta" },
-     { descripcion: "MM QUESO AME", producto: "Otra cosa", existente: null, es_insumo: true, confianza: "baja" }],
-    [PRECIO("MM QUESO AME")], CAT2);
-  assert.equal(a.length, 1);
-  assert.equal(a[0].tipo, "alias", "gana la primera, no la duplicada");
-});
-t("un 'existente' que no está en el catálogo NO se da por bueno: se crea nuevo", () => {
-  const a = S.planIdentificacion(
-    [{ descripcion: "X", producto: "Chorizo", existente: "Chorizo argentino", es_insumo: true, confianza: "alta" }],
-    [PRECIO("X")], CAT2);
-  assert.equal(a[0].tipo, "nuevo", "no se inventa un producto al que apuntar");
-});
-t("solo lo de confianza ALTA viene premarcado; lo dudoso lo decide la persona", () => {
-  const alta = { descripcion: "A", producto: "P", existente: null, es_insumo: true, confianza: "alta" };
-  const baja = { descripcion: "B", producto: "Q", existente: null, es_insumo: true, confianza: "baja" };
-  const a = S.planIdentificacion([alta, baja], [PRECIO("A"), PRECIO("B")], CAT2);
-  assert.equal(S._identSugerida(a[0]), true);
-  assert.equal(S._identSugerida(a[1]), false, "confianza baja NO se guarda sin revisar");
-});
-
-console.log("\n== antiduplicados: un producto que ya existe NO se vuelve a crear ==");
-t("si la IA propone como NUEVO algo que ya está en el catálogo, se vuelve alias", () => {
-  // El riesgo real: la IA no reconoce "Queso americano" en la lista y propone crearlo otra vez.
-  const a = S.planIdentificacion(
-    [{ descripcion: "BC1.36K QCRE", producto: "Queso americano", existente: null, es_insumo: true, confianza: "alta" }],
-    [PRECIO("BC1.36K QCRE", 120)], CAT2);
-  assert.equal(a[0].tipo, "alias", "no se crea un segundo 'Queso americano'");
-  assert.equal(a[0].producto.id, "1");
-});
-t("el nombre se compara también contra los alias ya guardados", () => {
-  const cat = [{ id: "9", nombre_comercial: "Cebolla", alias_factura: ["CEBOLLA BLANCA"] }];
-  const a = S.planIdentificacion(
-    [{ descripcion: "20/500ROMA", producto: "Cebolla blanca", existente: null, es_insumo: true, confianza: "media" }],
-    [PRECIO("20/500ROMA", 30)], cat);
-  assert.equal(a[0].tipo, "alias");
-  assert.equal(a[0].nombre, "Cebolla", "cae en el producto real, no en el alias");
-});
-t("corregir el nombre a mano reconvierte la fila a alias del producto existente", () => {
-  const idx = S._indiceNombresCatalogo(CAT2);
-  const nuevo = { tipo: "nuevo", desc: "MM PASTA TOM", nombre: "Pasta de tomate", confianza: "media", precio: PRECIO("MM PASTA TOM") };
-  const corregido = S.decidirDestinoIdent({ ...nuevo, nombre: "Puré de tomate" }, idx);
-  assert.equal(corregido.tipo, "alias");
-  assert.equal(corregido.producto.id, "2");
-});
-t("y al revés: si se corrige a un nombre que no existe, vuelve a ser producto nuevo", () => {
-  const idx = S._indiceNombresCatalogo(CAT2);
-  const alias = S.decidirDestinoIdent({ tipo: "nuevo", desc: "X", nombre: "Puré de tomate", precio: PRECIO("X") }, idx);
-  assert.equal(alias.tipo, "alias");
-  const devuelta = S.decidirDestinoIdent({ ...alias, nombre: "Salsa bechamel" }, idx);
-  assert.equal(devuelta.tipo, "nuevo");
-  assert.ok(!devuelta.producto, "no queda apuntando al producto anterior");
-});
-t("la selección del usuario sobrevive al cambio de nombre", () => {
-  const idx = S._indiceNombresCatalogo(CAT2);
-  const r = S.decidirDestinoIdent({ tipo: "nuevo", desc: "X", nombre: "Puré de tomate", _sel: true, precio: PRECIO("X") }, idx);
-  assert.equal(r._sel, true, "no se destilda solo por corregir el nombre");
-});
-t("una fila 'no es insumo' no se convierte en producto por tener nombre", () => {
-  const idx = S._indiceNombresCatalogo(CAT2);
-  const r = S.decidirDestinoIdent({ tipo: "ignorar", desc: "UNIFORMES", nombre: "Puré de tomate" }, idx);
-  assert.equal(r.tipo, "ignorar", "omitir gana sobre cualquier coincidencia de nombre");
-});
 
 console.log("\n== Gmail: decir POR QUÉ la bandeja está vacía ==");
 t("buzón sin adjuntos en el rango: se aclara que Gmail SÍ respondió", () => {
@@ -4593,27 +3710,6 @@ t("si no hay ya revisadas, no se menciona la parte de ya revisadas", () => {
 });
 
 console.log("\n== sincronización visible entre usuarios ==");
-const W = (id, gastos) => ({ id, label: id, gastos, cortes: [], retiros: [] });
-t("si la nube trae un gasto que no tenías, la firma cambia y hay que repintar", () => {
-  const antes = S._firmaEstado({ weeks: [W("w1", [{ id: "1", importe: 100 }])] });
-  const despues = S._firmaEstado({ weeks: [W("w1", [{ id: "1", importe: 100 }, { id: "2", importe: 50 }])] });
-  assert.notEqual(antes, despues);
-});
-t("si no cambió nada, la firma es igual y NO se repinta de balde", () => {
-  const a = { weeks: [W("w1", [{ id: "1", importe: 100 }])], budget: { total: 10 } };
-  const b = { weeks: [W("w1", [{ id: "1", importe: 100 }])], budget: { total: 10 } };
-  assert.equal(S._firmaEstado(a), S._firmaEstado(b));
-});
-t("cambiar el presupuesto o el saldo inicial también cuenta como cambio visible", () => {
-  const base = { weeks: [], budget: { total: 10 }, cajaSaldoInicial: { w1: 5 } };
-  assert.notEqual(S._firmaEstado(base), S._firmaEstado({ ...base, budget: { total: 20 } }));
-  assert.notEqual(S._firmaEstado(base), S._firmaEstado({ ...base, cajaSaldoInicial: { w1: 9 } }));
-});
-t("un estado corrupto no tumba la sincronización", () => {
-  const ciclico = { weeks: [] }; ciclico.weeks.push(ciclico);   // referencia circular
-  assert.equal(S._firmaEstado(ciclico), "", "devuelve vacío en vez de lanzar");
-  assert.equal(S._firmaEstado(null), JSON.stringify([undefined, undefined, undefined]));
-});
 t("el aviso de sincronización dice hace cuánto, no solo que existe", () => {
   const ahora = 1_700_000_000_000;
   assert.equal(S.textoSync(0, ahora), "⟳ sin sincronizar");
@@ -4695,7 +3791,7 @@ t("si la semana sí existe, se manda a cambiarse a ella POR SU NOMBRE", () => {
 });
 t("una semana sin etiqueta se nombra por sus fechas", () => {
   const m = S.avisoGastoFueraDeVista("2026-08-19", PER, "", [{ ini: "2026-08-17", fin: "2026-08-23" }]);
-  assert.ok(/2026-08-17 al 2026-08-23/.test(m), "sin fmtDate en el sandbox van las fechas crudas");
+  assert.ok(m.includes(`${S.fmtDate("2026-08-17")} al ${S.fmtDate("2026-08-23")}`), m);
 });
 t("los bordes de una semana existente cuentan como cubiertos", () => {
   assert.ok(/Cámbiate a la semana/.test(S.avisoGastoFueraDeVista("2026-08-17", PER, "", SEMANAS)), "primer día");
@@ -6593,9 +5689,12 @@ function coleccionesUsadas(){
     const c = script.match(new RegExp("const\\s+" + m[1] + "\\s*=\\s*[\"'`]([a-z_]+)[\"'`]"));
     if(c) cols.add(c[1]);
   }
+  // y las de los módulos: const collection='nombre'
+  for(const f of fs.readdirSync(path.join(__dirname, "..", "assets")).filter(x => x.endsWith(".js")))
+    for(const m of fs.readFileSync(path.join(__dirname, "..", "assets", f), "utf8").matchAll(/\bcollection\s*=\s*["']([a-z_]+)["']/g)) cols.add(m[1]);
   return [...cols].sort();
 }
-t("cada coleccion que usa index.html esta declarada en firestore.rules", () => {
+t("cada coleccion que usa la app esta declarada en firestore.rules", () => {
   const usadas = coleccionesUsadas();
   assert.ok(usadas.length >= 5, "el detector debe encontrar algo, si no la prueba no prueba nada: " + usadas.join(","));
   const sinRegla = usadas.filter(c => !new RegExp("match\\s+/" + c + "/").test(RULES));
@@ -6786,18 +5885,6 @@ t("sin CFDI y sin lectura de IA no truena: devuelve vacios", () => {
     { p:"", f:null, x:"", i:"", a:true });
 });
 
-console.log("\n== sincronizacion: no escribir lo que ya esta ==");
-t("si la nube ya tiene exactamente esto, no se sube", () => {
-  assert.equal(S.hayQueSubir('{"a":1}', '{"a":1}'), false);
-});
-t("si cambio algo, se sube", () => {
-  assert.equal(S.hayQueSubir('{"a":1}', '{"a":2}'), true);
-});
-t("sin remoto SIEMPRE se sube: ante la duda, escribir", () => {
-  // Primera vez, o el fbGet fallo. Perder una captura es peor que una escritura de mas.
-  assert.equal(S.hayQueSubir(null, '{"a":1}'), true);
-  assert.equal(S.hayQueSubir(undefined, '{"a":1}'), true);
-});
 
 console.log("\n== tamano del estado: el techo de 1 MiB ==");
 // Todo el estado vive en UN documento y Firestore corta en 1 MiB. Nada se archiva, asi que
@@ -8198,6 +7285,38 @@ t("lo cobrado con terminal entra al balance como venta, aparte del efectivo", ()
   assert.equal(det.cortes[0].terminal, 0);
   assert.ok(/b\.terminal>0\?fila\("<strong>Ventas con tarjeta<\/strong>"/.test(_cuerpoDe("renderBalance")), "se ve en pantalla");
   assert.ok(/Ventas con tarjeta/.test(_cuerpoDe("exportarBalancePDF")) && /Ventas con tarjeta/.test(_cuerpoDe("exportarBalanceExcel")), "y en lo que se exporta");
+});
+t("fmt y fmtDate con el formateador guardado dan EXACTAMENTE lo mismo que antes", () => {
+  const a = n => "$" + Number(n).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  for (const n of [0, -0, 1, -1, 0.005, 1234.5, 1e7 + 0.335, -99.999, "12.3", "", null, undefined, NaN, "x", 1e15]) assert.equal(S.fmt(n), a(n), String(n));
+  const b = s => s ? new Date(s + "T12:00:00").toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" }) : "";
+  for (const d of ["", null, undefined, "2026-01-01", "2026-12-31", "2028-02-29", "2026-09-05", "basura", "2026-13-40"]) assert.equal(S.fmtDate(d), b(d), String(d));
+});
+t("Gmail: el filtro de remitentes esconde, no descarta; vacío muestra todo", () => {
+  assert.equal(S.coincideRemitente("Ventas <ventas@pollo.mx>", ""), true);
+  assert.equal(S.coincideRemitente("Ventas <ventas@pollo.mx>", " , "), true);
+  assert.equal(S.coincideRemitente("Ventas <ventas@pollo.mx>", "sams, POLLO.mx"), true);
+  assert.equal(S.coincideRemitente("otro@x.com", "sams, pollo.mx"), false);
+  assert.ok(/coincideRemitente\(item\.sender,filtro\)/.test(_cuerpoDe("renderGmailInbox")));
+});
+t("Gmail: si faltan correos por abrir o por traer, la pantalla lo dice", () => {
+  const f = _cuerpoDe("fetchGmail");
+  assert.ok(/data\.failed_messages>0/.test(f) && /data\.next_page_token/.test(f) && /page_token:continuar\?gmailNextPage:null/.test(f));
+  const srv = fs.readFileSync(path.join(__dirname, "..", "gmail_cicsa.py"), "utf8");
+  for (const c of ["next_page_token", "failed_messages"]) assert.ok(srv.includes(c), "el servidor tiene que mandar " + c + ": la pantalla lo esperaba y nunca llegaba");
+});
+t("un periodo con meses liberados lo dice: sus gastos ya no están y la utilidad saldría inflada", () => {
+  S.state = { budget: {}, weeks: [], mesesLiberados: [{ mes: "2026-08", n: 120 }, { mes: "2026-09", n: 80 }, { mes: "2026-09", n: 3 }] };
+  const f = S.mesesSinMovimientos("2026-09-28", "2026-10-25");
+  assert.deepEqual([...f.meses], ["2026-09"]); assert.equal(f.n, 83);
+  assert.ok(/Septiembre 2026: 83 movimiento\(s\).*NO están/.test(f.texto));
+  assert.equal(S.mesesSinMovimientos("2026-10-01", "2026-10-31"), null);
+  assert.equal(S.avisoMesesLiberados("2026-10-01", "2026-10-31"), "");
+  assert.ok(/abrirArchivoModal/.test(S.avisoMesesLiberados("2026-08-01", "2026-08-31")));
+  S.state = { budget: {}, weeks: [] };
+  assert.equal(S.mesesSinMovimientos("2026-08-01", "2026-08-31"), null, "sin nada liberado no alarma");
+  for (const f of ["renderBalance", "renderReportes", "_pintarAvisoArchivo"]) assert.ok(/avisoMesesLiberados\(/.test(_cuerpoDe(f)), f);
+  for (const f of ["exportarBalancePDF", "exportarBalanceExcel"]) assert.ok(/mesesSinMovimientos\(/.test(_cuerpoDe(f)), f + ": el archivo también se lee como definitivo");
 });
 t("el IVA no cuenta como ingreso", () => {
   S.state = { budget: {}, weeks: semBal([], []) };
