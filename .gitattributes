@@ -1,0 +1,5 @@
+# Un solo final de línea (LF) en todo el repositorio. index.html llegó a tener CRLF y LF
+# mezclados y cualquier búsqueda de varias líneas fallaba según dónde cayera.
+* text=auto eol=lf
+*.png binary
+*.ico binary
