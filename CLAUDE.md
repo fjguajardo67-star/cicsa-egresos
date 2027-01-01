@@ -177,6 +177,13 @@ document-reading endpoint rather than re-implementing JSON extraction.
 - Older notes described a second `gmail-cicsa.py` (hyphen) sitting next to it.
   That file is not in the repo — don't go looking for it.
 
+- `solo_xml: true` on `/gmail-fetch` returns only CFDI XML and never downloads the
+  PDFs. «Traer compras de los XML» (Productos) uses it to recover the XML of
+  expenses that were captured from their PDF: **line items only reach Productos
+  through a CFDI in `cfdis/`**, so a captured invoice without its XML leaves its
+  products stuck at an old date. It saves only CFDIs that match an already
+  captured expense.
+
 ### There is no Google Sheets integration
 
 `sheets_cicsa.py` never existed in this repo. The `/sheets-*` routes that

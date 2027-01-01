@@ -188,13 +188,25 @@
     };
   }
   const suggest=(products,source,limit=3)=>createMatcher(products)(source,limit);
+  // Los proveedores abrevian: Walmart factura «HAMB ARRACH». Cada palabra buscada vale si está en
+  // el texto (2), o si empieza con una palabra del texto de cuatro letras o más (1): «arrachera»
+  // encuentra «ARRACH». Devuelve 0 si alguna no aparece, para poder poner primero lo exacto.
+  function searchRank(query, text) {
+    const hay=norm(text), terms=norm(query).split(' ').filter(Boolean), words=hay.split(' ').filter(w=>w.length>=4&&/^[a-z]+$/.test(w));
+    let rank=2;
+    for(const t of terms){
+      if(hay.includes(t))continue;
+      if(!words.some(w=>t.startsWith(w)))return 0;
+      rank=1;
+    }
+    return rank;
+  }
   // Búsqueda explícita del usuario; nunca se usa para sugerir ni fusionar automáticamente.
   function manualTargets(products, sourceId, query) {
     const source=products.find(p=>p.id===sourceId),text=norm(query);
     if(!source||!destination(source).include||text.length<2)return [];
-    const terms=text.split(' ');
     return groups(products).filter(g=>g.id!==groupId(source)&&g.products.some(p=>destination(p).include))
-      .filter(g=>{const names=norm([g.name,...g.products.flatMap(p=>[p.nombre_comercial,p.proveedor_nombre,...(p.sinonimos_menu||[])])].join(' '));return terms.every(t=>names.includes(t));})
+      .filter(g=>{const names=norm([g.name,...g.products.flatMap(p=>[p.nombre_comercial,p.proveedor_nombre,...(p.sinonimos_menu||[])])].join(' '));return searchRank(text,names)>0;})
       .map(g=>({...g,targetId:g.products.find(p=>destination(p).include).id}))
       .sort((a,b)=>a.name.localeCompare(b.name,'es')||a.id.localeCompare(b.id));
   }
@@ -540,5 +552,5 @@
     }
     return [...byKey.values()].sort((a, b) => a.proveedor.localeCompare(b.proveedor, 'es') || a.presentacion.localeCompare(b.presentacion, 'es'));
   }
-  return { norm, date, destination, ingredientName, groupId, findProduct, observations, recordPurchase, keys, groups, priceForGroup, homologate, ingredientIdentity, createMatcher, suggest, manualTargets, purchaseRows, supplierList, productList, filterPurchases, priceSeries, spendBy, supplierComparison, duplicateClusters, homologateMany, exportRows, exportCatalog };
+  return { norm, date, destination, ingredientName, groupId, findProduct, observations, recordPurchase, keys, groups, priceForGroup, homologate, ingredientIdentity, createMatcher, suggest, searchRank, manualTargets, purchaseRows, supplierList, productList, filterPurchases, priceSeries, spendBy, supplierComparison, duplicateClusters, homologateMany, exportRows, exportCatalog };
 });

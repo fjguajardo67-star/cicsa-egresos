@@ -152,6 +152,31 @@ class TestXmlCompletoJuntoAlPdf(unittest.TestCase):
         finally:
             for n, v in orig.items(): setattr(gc, n, v)
 
+    def test_solo_xml_no_descarga_los_pdf(self):
+        pedidos, bajados = [], []
+        msg = {"payload": {"headers": [{"name": "From", "value": "p@x.com"}], "parts": [
+            {"mimeType": "application/pdf", "filename": "f.pdf", "body": {"attachmentId": "A-PDF"}},
+            {"mimeType": "application/octet-stream", "filename": "F.XML", "body": {"attachmentId": "A-XML"}}]}}
+        class Msgs:
+            def list(s, **k): pedidos.append(k); s.r = {"messages": [{"id": "M1"}]}; return s
+            def get(s, **k): s.r = msg; return s
+            def execute(s): return s.r
+        msgs = Msgs()
+        svc = types.SimpleNamespace(users=lambda: types.SimpleNamespace(messages=lambda: msgs))
+        orig = {n: getattr(gc, n) for n in ("get_gmail_service", "get_attachment_data")}
+        gc.get_gmail_service = lambda: svc
+        gc.get_attachment_data = lambda s, m, part: bajados.append(part["filename"]) or self.XML
+        try:
+            r = gc.fetch_invoice_attachments(days_back=90, solo_xml=True)
+            gc.fetch_invoice_attachments(days_back=90)
+        finally:
+            for n, f in orig.items(): setattr(gc, n, f)
+        self.assertEqual(bajados[:1], ["F.XML"], "el PDF ni se descarga")
+        self.assertEqual(bajados[1:], ["f.pdf", "F.XML"], "la bandeja normal no cambia")
+        self.assertEqual(([i["mime_type"] for i in r], base64.b64decode(r[0]["xml_b64"])), (["application/xml"], self.XML))
+        self.assertIn("filename:xml", pedidos[0]["q"])
+        self.assertNotIn("filename:", pedidos[1]["q"])
+
     def test_el_pdf_viaja_con_el_xml_completo(self):
         r = self._correr([{"mimeType": "application/pdf", "filename": "f.pdf", "body": {"attachmentId": "A-PDF"}},
                           {"mimeType": "text/xml", "filename": "f.xml", "body": {"attachmentId": "A-XML"}}])

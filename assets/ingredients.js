@@ -157,22 +157,71 @@
     await load(true);
     const own=rfcEmpresa();
     if(!own)throw new Error('Configura el RFC de la empresa en la pantalla SAT para saber cuáles facturas son compras.');
+    // Primero los XML que nunca llegaron a SAT: una factura capturada desde su PDF trae el suyo
+    // en el mismo correo. Si Gmail falla, lo que sí está en SAT se procesa igual.
+    let correo=null;
+    if(typeof recuperarXmlDelCorreo==='function'){
+      try{correo=await recuperarXmlDelCorreo(own,m=>status(m));}catch(err){correo={guardados:0,motivo:err.message||String(err)};}
+      await load(true);
+    }
     const pendientes=cfdisSinProductos(_cfdisStore||[],_catalogoProductos,own).sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
-    const total={revisadas:0,procesadas:0,sinConceptos:0,errores:[],pendientes:pendientes.length};
+    const total={revisadas:0,procesadas:0,sinConceptos:0,errores:[],pendientes:pendientes.length,faltan:[]};
     const LOTE=25;
     for(let i=0;i<pendientes.length;i+=LOTE){
       status(`Trayendo compras de los XML guardados… ${Math.min(i+LOTE,pendientes.length)} de ${pendientes.length}`);
       const r=await ingestXml(pendientes.slice(i,i+LOTE));
       total.revisadas+=r.revisadas;total.procesadas+=r.procesadas;total.sinConceptos+=r.sinConceptos;total.errores.push(...r.errores);
     }
+    if(typeof gastosSinSuXml==='function')total.faltan=porProveedor(gastosSinSuXml(allGastosAllWeeks(),_cfdisStore||[]));
     ultimoTraer=total;
-    status(!pendientes.length
+    const sinXml=total.faltan.reduce((s,x)=>s+x.n,0);
+    status((correo?.guardados?`Se recuperaron de Gmail ${correo.guardados} XML de facturas ya capturadas y sus compras entraron a Productos. `:'')
+      +(!pendientes.length
       ? 'Todas las facturas recibidas que están guardadas en SAT ya tienen sus compras en Productos.'
       : `Se revisaron ${pendientes.length} factura(s) que faltaban: ${total.procesadas} entraron a Productos`
         +(total.sinConceptos?`, ${total.sinConceptos} no traen sus renglones guardados (vuelve a subir su XML en SAT)`:'')
-        +(total.errores.length?`, ${total.errores.length} con problema (abajo dice cuál y por qué)`:'')+'.',
-      total.errores.length>0);
+        +(total.errores.length?`, ${total.errores.length} con problema (abajo dice cuál y por qué)`:'')+'.')
+      +(sinXml?` ${plural(sinXml,'factura capturada sigue','facturas capturadas siguen')} sin su XML: abajo dice de qué proveedor.`:'')
+      +(correo?.motivo?` No se pudo buscar en Gmail: ${correo.motivo}.`:'')
+      +(correo?.fallidos?` ${plural(correo.fallidos,'correo no se pudo abrir','correos no se pudieron abrir')}; vuelve a intentarlo.`:''),
+      total.errores.length>0||Boolean(correo?.motivo));
     await render(true);
+  }
+  const claveProv=n=>typeof _claveProveedor==='function'?_claveProveedor(oficial(n)):C.norm(oficial(n));
+  // Gastos juntados por proveedor: cuántos son y de cuándo es el último.
+  function porProveedor(gastos){
+    const m=new Map();
+    for(const g of gastos){
+      const k=claveProv(g.proveedor||''),x=m.get(k)||{proveedor:oficial(g.proveedor||'')||'Sin proveedor',n:0,ultima:''};
+      x.n++;if(String(g.fecha||'')>x.ultima)x.ultima=String(g.fecha||'').slice(0,10);m.set(k,x);
+    }
+    return [...m.values()].sort((a,b)=>b.n-a.n||a.proveedor.localeCompare(b.proveedor,'es'));
+  }
+  // Por qué un producto se quedó en una fecha vieja: si su proveedor tiene gastos después de la
+  // última compra que entró a Productos (de CUALQUIER producto suyo), lo que falta son los XML.
+  function atrasos(){
+    const entraron=new Map(),claves=new Map(),clave=n=>{if(!claves.has(n))claves.set(n,claveProv(n));return claves.get(n);};
+    for(const p of _catalogoProductos)for(const o of C.observations(p)){
+      const k=clave(o.proveedor||p.proveedor_nombre||''),f=C.date(o.fecha).slice(0,10);
+      if(k&&o.origen!=='web'&&f>(entraron.get(k)||''))entraron.set(k,f);
+    }
+    const out=new Map();
+    for(const g of typeof allGastosAllWeeks==='function'?allGastosAllWeeks():[]){
+      const k=clave(g.proveedor||''),desde=entraron.get(k),f=String(g.fecha||'').slice(0,10);
+      if(!desde||f<=desde)continue;
+      const x=out.get(k)||{desde,ultima:'',conFactura:0,sinFactura:0};
+      if(f>x.ultima)x.ultima=f;
+      if(g.factura||g.cfdiUuid||g._gmailMsgId)x.conFactura++;else x.sinFactura++;
+      out.set(k,x);
+    }
+    return proveedor=>out.get(clave(proveedor||''));
+  }
+  function avisoAtraso(a,proveedor){
+    if(!a)return '';
+    const n=a.conFactura+a.sinFactura,porque=a.conFactura
+      ? `${a.sinFactura?`${plural(a.conFactura,'es factura','son facturas')} cuyo XML no ha entrado y ${a.sinFactura} no ${a.sinFactura===1?'tiene':'tienen'} factura`:'falta que entre su XML'}. Usa «Traer compras de los XML».`
+      : 'se capturaron sin factura, y sin XML no hay renglones que leer.';
+    return `<p class="ing-reason">Después del ${e(fechaCorta(a.desde))} hay ${e(plural(n,'gasto','gastos'))} de ${e(oficial(proveedor))} (el último, del ${e(fechaCorta(a.ultima))}) sin sus productos aquí: ${e(porque)}</p>`;
   }
   async function saveEditor(id,data){
     const current=id?_catalogoProductos.find(p=>p.id===id):null;
@@ -502,9 +551,13 @@
     const counts={revision:grouped.filter(needs).length,ingredientes:grouped.filter(g=>g.result.state!=='excluido').length,omitidos:grouped.filter(g=>omitted(g).length).length};
     const consultando=view==='consulta',fusionando=view==='fusion';
     const omitidosTotal=view==='omitidos'?grouped.reduce((n,g)=>n+omitted(g).length,0):0;
+    const textoDe=g=>[g.name,...g.products.flatMap(p=>[p.nombre_comercial,p.proveedor_nombre,oficial(p.proveedor_nombre),p.codigo_proveedor,...(p.alias_factura||[]),...(p.sinonimos_menu||[])])].filter(Boolean).join(' ');
     const visible=consultando||fusionando?[]:grouped.filter(g=>view==='revision'?needs(g):view==='omitidos'?omitted(g).length:g.result.state!=='excluido')
       .map(g=>{if(view!=='omitidos')return g;const subset={...g,products:omitted(g)};return {...subset,result:C.priceForGroup(subset)};})
-      .filter(g=>C.norm([g.name,...g.products.map(p=>p.nombre_comercial+' '+p.proveedor_nombre)].join(' ')).includes(C.norm(query)));
+      .map(g=>({g,rank:C.searchRank(query,textoDe(g))})).filter(x=>x.rank).sort((a,b)=>b.rank-a.rank).map(x=>x.g);
+    // Una compra nueva de algo omitido se guarda, pero no se ve aquí: si lo buscado está allá, se dice.
+    const enOmitidos=view==='ingredientes'&&C.norm(query)?grouped.filter(g=>omitted(g).length&&C.searchRank(query,textoDe({...g,products:omitted(g)}))).length:0;
+    const atraso=visible.length?atrasos():null;
     const rows=visible.slice(0,100).map(g=>{
       const r=g.result,w=r.winner;
       const match=matches.get(g.id),reviews=view==='revision'&&match?suggestions(match.p,match.other):'';
@@ -514,9 +567,9 @@
       // van dentro del detalle. 161 filas con dos botones cada una eran 20,000 px de lista.
       const shortcuts=view==='revision'?atajos:'',atajosDentro=view==='revision'?'':atajos;
       const proveedores=[...new Set(g.products.map(p=>oficial(p.proveedor_nombre)).filter(Boolean))];
-      return `<article class="ing-row"><div class="ing-row-head"><div><h3>${e(g.name)}</h3><p>${proveedores.length?e(proveedores.slice(0,2).join(' · '))+(proveedores.length>2?` y ${proveedores.length-2} más`:'')+' · ':''}${g.products.length} presentación(es) vinculada(s)</p></div><div class="ing-price">${w?`<strong>${money(w.precio)} <span>por presentación</span></strong><p>Última factura: ${e(fechaCorta(w.fecha))}</p>`:'<strong>Sin compras</strong>'}</div><span class="ing-state ${r.state==='listo'?'ing-ready':''}">${labelState(r)}</span></div>${r.reason?`<p class="ing-reason">${e(r.reason)}</p>`:''}${shortcuts}${openManual?manualPanel():''}<details ${r.state==='pendiente'?'open':''}><summary>Ver presentaciones, proveedor e historial</summary>${atajosDentro}${g.products.map(p=>productDetails(p)+`<details class="ing-history"><summary>Compras de esta presentación</summary>${C.observations(p).map(o=>`<p>${e(o.fecha?fechaCorta(o.fecha):'Sin fecha')}${o.cantidad?' · '+e(String(o.cantidad))+(o.unidad?' '+e(unit(o.unidad)):''):''} · ${money(o.precio)} por presentación${o.codigo_proveedor?' · SKU '+e(o.codigo_proveedor):''} · ${e(o.folio||'Sin folio')} · ${e(o.proveedor)}</p>`).join('')||'<p>Sin compras registradas.</p>'}</details>`).join('')}</details>${openManual?'':reviews}</article>`;
+      return `<article class="ing-row"><div class="ing-row-head"><div><h3>${e(g.name)}</h3><p>${proveedores.length?e(proveedores.slice(0,2).join(' · '))+(proveedores.length>2?` y ${proveedores.length-2} más`:'')+' · ':''}${g.products.length} presentación(es) vinculada(s)</p></div><div class="ing-price">${w?`<strong>${money(w.precio)} <span>por presentación</span></strong><p>Última factura: ${e(fechaCorta(w.fecha))}</p>`:'<strong>Sin compras</strong>'}</div><span class="ing-state ${r.state==='listo'?'ing-ready':''}">${labelState(r)}</span></div>${r.reason?`<p class="ing-reason">${e(r.reason)}</p>`:''}${w?avisoAtraso(atraso(w.proveedor),w.proveedor):''}${shortcuts}${openManual?manualPanel():''}<details ${r.state==='pendiente'?'open':''}><summary>Ver presentaciones, proveedor e historial</summary>${atajosDentro}${g.products.map(p=>productDetails(p)+`<details class="ing-history"><summary>Compras de esta presentación</summary>${C.observations(p).map(o=>`<p>${e(o.fecha?fechaCorta(o.fecha):'Sin fecha')}${o.cantidad?' · '+e(String(o.cantidad))+(o.unidad?' '+e(unit(o.unidad)):''):''} · ${money(o.precio)} por presentación${o.codigo_proveedor?' · SKU '+e(o.codigo_proveedor):''} · ${e(o.folio||'Sin folio')} · ${e(o.proveedor)}</p>`).join('')||'<p>Sin compras registradas.</p>'}</details>`).join('')}</details>${openManual?'':reviews}</article>`;
     }).join('');
-    return `<section class="ing-workspace" aria-label="Productos comprados"><header class="ing-heading"><div><h2>Productos comprados</h2><p>Todo lo que entra por factura, con su historial de precio y cantidad.</p></div><div class="ing-actions"><button type="button" data-action="refresh">Actualizar</button><button type="button" data-action="traer-xml" title="Procesa las facturas recibidas guardadas en SAT que todavía no tienen compras aquí">Traer compras de los XML</button><button type="button" data-action="exportar" title="Excel con dos hojas: cada compra y el catálogo de presentaciones">Exportar Excel</button><button type="button" data-action="exportar-csv" title="Las compras en CSV (UTF-8)">CSV</button><button type="button" data-action="new" class="ing-primary">Agregar producto</button></div></header><div class="ing-toolbar" role="group" aria-label="Vista del catálogo">${Object.entries({revision:'Por revisar',ingredientes:'Productos',omitidos:'Omitidos',consulta:'Consulta',fusion:'Fusionar'}).map(([key,label])=>`<button type="button" data-action="view" data-view="${key}" aria-pressed="${key===view}">${label}${counts[key]==null?'':` <span>${counts[key]}</span>`}</button>`).join('')}</div><p class="ing-vista-ayuda">${e(VISTA_AYUDA[view]||'')}</p>${consultando||fusionando?'':`<div class="ing-search"><label for="ingSearch">Buscar producto, SKU o proveedor</label><input id="ingSearch" type="search" value="${e(query)}" placeholder="Ej. aderezo ranch" autocomplete="off"></div>`}<div class="ing-publication"><p id="ingStatus" role="status" aria-live="polite">${e(lastStatus||'Se registra todo lo comprado, de los XML y de las facturas leídas.')}</p>${ultimoTraer&&ultimoTraer.errores.length?`<details class="ing-problemas"><summary>${e(plural(ultimoTraer.errores.length,'factura no pudo entrar','facturas no pudieron entrar'))} a Productos</summary><ul>${ultimoTraer.errores.slice(0,50).map(x=>`<li><strong>${e(x.proveedor||'—')}</strong> · ${e(x.folio||x.uuid.slice(0,8))} · ${e(fecha(x.fecha))} — ${e(x.motivo)}</li>`).join('')}</ul></details>`:''}</div>${fusionando?fusionMarkup():consultando?consultaMarkup():`${view==='omitidos'&&omitidosTotal?omitidosBanner(omitidosTotal):''}<div id="ingRows">${rows||'<div class="ing-empty"><h3>No hay productos en esta vista</h3><p>Cambia de vista o limpia la búsqueda.</p></div>'}</div>${visible.length>100?`<p>Mostrando 100 de ${visible.length}. Usa la búsqueda para acotar los resultados.</p>`:''}`}</section>`;
+    return `<section class="ing-workspace" aria-label="Productos comprados"><header class="ing-heading"><div><h2>Productos comprados</h2><p>Todo lo que entra por factura, con su historial de precio y cantidad.</p></div><div class="ing-actions"><button type="button" data-action="refresh">Actualizar</button><button type="button" data-action="traer-xml" title="Busca en Gmail los XML que falten de las facturas capturadas y trae sus compras">Traer compras de los XML</button><button type="button" data-action="exportar" title="Excel con dos hojas: cada compra y el catálogo de presentaciones">Exportar Excel</button><button type="button" data-action="exportar-csv" title="Las compras en CSV (UTF-8)">CSV</button><button type="button" data-action="new" class="ing-primary">Agregar producto</button></div></header><div class="ing-toolbar" role="group" aria-label="Vista del catálogo">${Object.entries({revision:'Por revisar',ingredientes:'Productos',omitidos:'Omitidos',consulta:'Consulta',fusion:'Fusionar'}).map(([key,label])=>`<button type="button" data-action="view" data-view="${key}" aria-pressed="${key===view}">${label}${counts[key]==null?'':` <span>${counts[key]}</span>`}</button>`).join('')}</div><p class="ing-vista-ayuda">${e(VISTA_AYUDA[view]||'')}</p>${consultando||fusionando?'':`<div class="ing-search"><label for="ingSearch">Buscar producto, SKU o proveedor</label><input id="ingSearch" type="search" value="${e(query)}" placeholder="Ej. aderezo ranch" autocomplete="off"></div>`}<div class="ing-publication"><p id="ingStatus" role="status" aria-live="polite">${e(lastStatus||'Se registra todo lo comprado, de los XML y de las facturas leídas.')}</p>${ultimoTraer&&ultimoTraer.errores.length?`<details class="ing-problemas" style="flex-basis:100%"><summary>${e(plural(ultimoTraer.errores.length,'factura no pudo entrar','facturas no pudieron entrar'))} a Productos</summary><ul>${ultimoTraer.errores.slice(0,50).map(x=>`<li><strong>${e(x.proveedor||'—')}</strong> · ${e(x.folio||x.uuid.slice(0,8))} · ${e(fecha(x.fecha))} — ${e(x.motivo)}</li>`).join('')}</ul></details>`:''}${ultimoTraer?.faltan?.length?`<details class="ing-problemas" style="flex-basis:100%"><summary>${e(plural(ultimoTraer.faltan.reduce((s,x)=>s+x.n,0),'factura capturada sin su XML','facturas capturadas sin su XML'))}</summary><p>Su XML no está en SAT ni llegó por Gmail. Súbelo en SAT (el ZIP del mes trae todos) y vuelve a usar «Traer compras de los XML».</p><ul>${ultimoTraer.faltan.slice(0,50).map(x=>`<li><strong>${e(x.proveedor)}</strong> · ${e(plural(x.n,'factura','facturas'))} · la última del ${e(fechaCorta(x.ultima))}</li>`).join('')}</ul></details>`:''}</div>${fusionando?fusionMarkup():consultando?consultaMarkup():`${view==='omitidos'&&omitidosTotal?omitidosBanner(omitidosTotal):''}<div id="ingRows">${rows||'<div class="ing-empty"><h3>No hay productos en esta vista</h3><p>Cambia de vista o limpia la búsqueda.</p></div>'}</div>${enOmitidos?`<p>${e(plural(enOmitidos,'producto omitido también coincide','productos omitidos también coinciden'))} con la búsqueda. <button type="button" data-action="view" data-view="omitidos">Ver en Omitidos</button></p>`:''}${visible.length>100?`<p>Mostrando 100 de ${visible.length}. Usa la búsqueda para acotar los resultados.</p>`:''}`}</section>`;
   }
   async function render(force=false){
     const epoch=++renderEpoch;

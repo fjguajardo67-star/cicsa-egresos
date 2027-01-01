@@ -610,9 +610,9 @@ body.snav-min .side-theme span { display:none; }
 <link rel="stylesheet" href="assets/expense-classification.css?v=20260926-congelados1">
 <script src="assets/expense-classification.js?v=20270101-xml1" integrity="sha384-0nmyAP5KK0rvEkuxDT+3GSm3yK2EQdTJB36aw5FH3IksCOtZscLpfjK9gqsrJdCm" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="assets/ingredients.css?v=20270101-limpieza1" integrity="sha384-S/lkgT6wM9Z/BFU41aTbAeP8AeyOLVkKM07nyAFcbnWUh7H2mbaPYid2y4K0dLw/" crossorigin="anonymous">
-<script src="assets/ingredients-core.js?v=20261202-exportar1" integrity="sha384-7XsmhmQXJh1o99Shpr+lOTm4jeuPJZsiZmXMGkT9WkuQTSBlRNKMPg2cmYin98Fx" crossorigin="anonymous"></script>
+<script src="assets/ingredients-core.js?v=20270101-atraso1" integrity="sha384-XoWmETNvZWPjqWjMt/iLduag6nO/a7AQJLWKGuIstDIDvl5mZ0gXkf2Kl7nRkYry" crossorigin="anonymous"></script>
 <script src="assets/ingredients-store.js?v=20261014-historial3" integrity="sha384-GOsOADZDUnrxXP8/Kx0Za73SvCsOzy5i7BWUJoWK6eGgAFZh5iPcVC+XstyFv+gM" crossorigin="anonymous"></script>
-<script src="assets/ingredients.js?v=20270101-limpieza1" integrity="sha384-hdaNuKptRuwOU8DfC7HIdmJUl+3AYBd5hXdB+kjBR6pYFszkndYd2cVx/KlHxVHb" crossorigin="anonymous" defer></script>
+<script src="assets/ingredients.js?v=20270101-atraso1" integrity="sha384-NrrqSU4mnmZ11NZHWWB+KHiqIMKPQ52OPxpGvN1t0OJuaNn9g0SgNVndC/M8fFcU" crossorigin="anonymous" defer></script>
 <script src="assets/workspace.js?v=20260926-palette2" integrity="sha384-utxWq7sfWaHcdhDZ1l40ybYR/aaKZVKvELLmcM0g9VEMnazYIosqYmkVmUwVVVSB" defer></script>
 </head>
 <body>
@@ -2029,7 +2029,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2027-01-01-egresos-v70";
+const APP_BUILD = "2027-01-01-egresos-v71";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -4577,6 +4577,72 @@ function xmlDelCorreo(item){
 // Guarda en SAT el CFDI del correo. No detiene ni condiciona el guardado del gasto: si falla,
 // el gasto ya está y el XML se puede subir después en SAT. Mismo lector y mismo almacén que la
 // carga de XML de la pantalla SAT, así que no duplica: la llave es el UUID.
+// Facturas capturadas cuyo CFDI no está en SAT. Sin él, sus renglones no llegan a Productos.
+function gastosSinSuXml(gastos, cfdis){
+  const indice=_indiceCfdis(cfdis);
+  return (gastos||[]).filter(g=>g && !g._folioEgreso && !/n[oó]mina/i.test(g.categoria||"")
+    && (g.factura || g.cfdiUuid || g._gmailMsgId) && !cfdiDelGasto(g, indice));
+}
+// De los XML de un correo, los que son de un gasto YA capturado y todavía no están en SAT.
+// Lo que nadie ha capturado no se guarda: eso se decide en la bandeja de Gmail.
+function xmlsDeGastosCapturados(items, faltantes, cfdis, rfc){
+  const enSat=new Set((cfdis||[]).map(c=>String(c.uuid||c.id||"").toUpperCase()));
+  const nuevos=new Map(), porCorreo=new Map();
+  for(const item of items||[]){
+    const xml=xmlDelCorreo(item), c=xml?parseCFDIXML(xml):null;
+    if(!c || !c.uuid) continue;
+    const u=c.uuid.toUpperCase();
+    // Se cuentan TODOS los CFDI del correo, aunque ya estén guardados: si trae dos, el correo
+    // por sí solo no dice cuál de ellos es el del gasto.
+    if(!porCorreo.has(item.msg_id)) porCorreo.set(item.msg_id,new Map());
+    porCorreo.get(item.msg_id).set(u,c);
+    if(c.tipo!=="I" || enSat.has(u) || (rfc && String(c.rfcReceptor||"").toUpperCase()!==String(rfc).toUpperCase())) continue;
+    nuevos.set(u,c);
+  }
+  const indice=_indiceCfdis([...nuevos.values()]), elegidos=new Map();
+  for(const g of faltantes||[]){
+    let c=cfdiDelGasto(g, indice);
+    const delCorreo=!c && g._gmailMsgId && porCorreo.get(g._gmailMsgId);
+    if(delCorreo && delCorreo.size===1){
+      const unico=[...delCorreo.values()][0];
+      if(nuevos.has(unico.uuid.toUpperCase()) && !comprobantesDistintos(unico.uuid, _folioDeCfdi(unico), g.cfdiUuid, g.factura)) c=unico;
+    }
+    if(c) elegidos.set(c.uuid.toUpperCase(), c);
+  }
+  return [...elegidos.values()];
+}
+// Busca en Gmail el XML de las facturas que se capturaron desde su PDF y lo guarda en SAT.
+// Devuelve cuántos guardó, o `motivo` si no se pudo buscar.
+const DIAS_RECUPERAR_XML=180;
+async function recuperarXmlDelCorreo(rfc, avisar){
+  await cargarCfdisStore();
+  let faltan=gastosSinSuXml(allGastosAllWeeks(), _cfdisStore);
+  const tope=new Date(Date.now()-DIAS_RECUPERAR_XML*864e5).toISOString().slice(0,10);
+  const fechas=faltan.map(g=>String(g.fecha||"").slice(0,10)).filter(f=>f>=tope).sort();
+  if(!fechas.length) return { guardados:0 };
+  const estado=await fetch(SERVER+"/gmail-status").then(r=>r.ok?r.json():null).catch(()=>null);
+  if(!estado) return { guardados:0, motivo:"no se pudo consultar el servidor" };
+  if(!estado.authorized) return { guardados:0, motivo:"Gmail no está autorizado" };
+  if(!estado.solo_xml) return { guardados:0, motivo:"el servidor todavía no tiene esta versión" };
+  const desde=Math.floor((new Date(fechas[0]+"T00:00:00").getTime()-7*864e5)/1000);
+  let guardados=0, pagina=null, fallidos=0, revisados=0;
+  do{
+    if(avisar) avisar(`Buscando en Gmail los XML de ${faltan.length} factura(s) capturadas… ${revisados} XML revisados, ${guardados} recuperados`);
+    const resp=await fetch(SERVER+"/gmail-fetch",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({days_back:DIAS_RECUPERAR_XML+7, after_ts:desde, page_token:pagina, solo_xml:true})});
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok) return { guardados, motivo:data.error||"Gmail no respondió" };
+    revisados+=(data.items||[]).length; fallidos+=data.failed_messages||0;
+    const cfdis=xmlsDeGastosCapturados(data.items, faltan, _cfdisStore, rfc);
+    if(cfdis.length){
+      await guardarCfdisEnStore(cfdis);
+      guardados+=cfdis.length;
+      faltan=gastosSinSuXml(faltan, _cfdisStore);
+    }
+    pagina=data.next_page_token||null;
+  }while(pagina && faltan.length);
+  return { guardados, fallidos };
+}
 async function guardarCfdiDelCorreo(xml){
   const c = xml ? parseCFDIXML(xml) : null;
   if(!c || !c.uuid) return null;
