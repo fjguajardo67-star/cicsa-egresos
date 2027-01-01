@@ -2157,7 +2157,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2026-12-31-egresos-v67";
+const APP_BUILD = "2027-01-01-egresos-v68";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -2441,6 +2441,13 @@ function b64ToBlob(b64, mimeType){
 async function subirRespaldoAStorage(gastoIds, b64, mimeType, factura){
   if(!b64) return;
   const ids = Array.isArray(gastoIds) ? gastoIds : [gastoIds];
+  // Un correo que solo traía el XML: Storage solo acepta PDF e imágenes y la subida se rechazaba,
+  // dejando el gasto marcado «sin respaldo». Su respaldo es el CFDI, que se guarda en SAT.
+  if(/xml/i.test(String(mimeType||""))){
+    ids.forEach(id=>{ const gg = encontrarGastoPorId(id); if(gg){ gg._respaldoXml = true; delete gg._respaldoError; } });
+    save();
+    return { ok:true, xml:true };
+  }
   try {
     const ext = mimeType==="application/pdf" ? "pdf" : (mimeType||"image/jpeg").split("/")[1]||"jpg";
     const nombreArchivo = `${Date.now()}_${(factura||"sf").replace(/[^\w.-]/g,"_")}.${ext}`;
@@ -2535,6 +2542,10 @@ async function ejecutarMigracionRespaldos(){
 async function verFactura(gastoId){
   const g = allGastosAllWeeks().find(x=>x.id===gastoId);
   if(!g) return;
+  if(!g._respaldoUrl && g._respaldoXml){
+    alert(`El correo de esta factura solo traía el XML, sin PDF.\n\nSu respaldo es el CFDI guardado en SAT (${g.cfdiUuid||g.factura||"sin folio"}). Lo encuentras en SAT → «Buscar en los XML guardados».`);
+    return;
+  }
   if(!g._respaldoUrl){
     alert(g._respaldoError
       ? `La imagen de esta factura no se pudo subir a Storage:\n\n${g._respaldoError}\n\nEl gasto sí está registrado. Para recuperar el respaldo hay que volver a capturarlo con la foto o el PDF.`
@@ -4758,6 +4769,30 @@ let _fechaAsumida=false;
 // una lectura de imagen: manda sobre lo que diga la IA. Con esto el gasto cae en la semana que le
 // toca, que es de lo que depende el presupuesto.
 let _cfdiGmail=null;
+// El XML completo del correo (texto), cuando el correo lo traía. Al guardar el gasto se guarda
+// también en SAT (`cfdis`), y con eso sus renglones entran solos a Productos y aparece en el
+// buscador de XML. Antes de esto, lo capturado desde Gmail solo existía como gasto + PDF.
+let _xmlGmail="";
+function xmlDelCorreo(item){
+  if(!item) return "";
+  const b64 = item.xml_b64 || (item.mime_type==="application/xml" ? item.data_b64 : "");
+  if(!b64) return "";
+  try{
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const txt = new TextDecoder("utf-8").decode(bytes);
+    return txt.indexOf("Comprobante")>=0 ? txt : "";
+  }catch(_){ return ""; }
+}
+// Guarda en SAT el CFDI del correo. No detiene ni condiciona el guardado del gasto: si falla,
+// el gasto ya está y el XML se puede subir después en SAT. Mismo lector y mismo almacén que la
+// carga de XML de la pantalla SAT, así que no duplica: la llave es el UUID.
+async function guardarCfdiDelCorreo(xml){
+  const c = xml ? parseCFDIXML(xml) : null;
+  if(!c || !c.uuid) return null;
+  try{ await guardarCfdisEnStore([c]); return c; }
+  catch(e){ console.warn("guardarCfdiDelCorreo:", e); return null; }
+}
 // La IA sospecha que el documento es un complemento de pago (solo aplica cuando NO hay XML: con
 // XML manda el tipo del comprobante, que no se equivoca).
 let _esComplementoIA=false;
@@ -4855,6 +4890,7 @@ async function handleFile(file){
   _productosPreleidos=null;
   aplicarFormaPagoDeCfdi(null);
   _cfdiGmail=null;          // archivo suelto: no hay CFDI del correo que mande sobre la fecha
+  _xmlGmail="";
   _esComplementoIA=false;
   const preview=document.getElementById("imgPreview");
   if(file.type.startsWith("image/")){
@@ -5383,6 +5419,7 @@ function guardarGasto(){
   // La factura de Gmail se marca como capturada para el equipo AQUÍ, con el gasto ya guardado.
   try{
     if(_gmailPendienteCaptura && capturedFile && capturedFile._gmailMsgId === _gmailPendienteCaptura.msg_id){
+      if(_xmlGmail) guardarCfdiDelCorreo(_xmlGmail);
       registrarGmailRevisado(_gmailPendienteCaptura, "capturado");
       _gmailPendienteCaptura = null;
     }
@@ -5467,7 +5504,7 @@ function cancelarGasto(){ document.getElementById("extractedCard").style.display
 function limpiarCaptura(){
   _capturaRevision++;
   capturedFile=null; capturedDataURL=null; capturedB64=null; splitData=null;
-  _cfdiOrigen=null; _cfdiGmail=null; _esComplementoIA=false;
+  _cfdiOrigen=null; _cfdiGmail=null; _xmlGmail=""; _esComplementoIA=false;
   _productosPreleidos=null; _fechaAsumida=false; _gmailPendienteCaptura=null;
   ["fProv","fFecha","fFactura","fImporte","fNotas","fOtro","fVencimiento","fileIn"].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value="";
@@ -5786,7 +5823,7 @@ function splitGuardar(){
       return r?{...p,categoria:r.categoria,tipo_alimento:r.tipo_alimento}:p;
     });
   }
-  try{if(_gmailPendienteCaptura&&capturedFile?._gmailMsgId===_gmailPendienteCaptura.msg_id)registrarGmailRevisado(_gmailPendienteCaptura,"capturado");}catch(_){}
+  try{if(_gmailPendienteCaptura&&capturedFile?._gmailMsgId===_gmailPendienteCaptura.msg_id){if(_xmlGmail)guardarCfdiDelCorreo(_xmlGmail);registrarGmailRevisado(_gmailPendienteCaptura,"capturado");}}catch(_){}
   _gmailPendienteCaptura=null;
   subirRespaldoAStorage(id, capturedB64, capturedFile?.type||"image/jpeg", factura);
   save(); closeSplitModal(); limpiarCaptura();
@@ -12443,6 +12480,7 @@ function findDuplicate(proveedor,importe,fecha,factura,uuid){
 function tieneDocumento(g){
   if(!g) return false;
   if(g._respaldoUrl) return true;                                       // subido a Storage
+  if(g._respaldoXml) return true;                                       // solo XML: el respaldo es el CFDI en SAT
   if(typeof g.respaldo === "string" && g.respaldo) return true;         // legado: data: en el documento
   if(g._gmailMsgId) return true;                                        // vino de un correo
   return false;
@@ -13016,6 +13054,7 @@ function _liberarAdjunto(item){
   if(!item) return;
   if(!item._huella) item._huella = _gmailHuella(item.data_b64);
   delete item.data_b64;
+  delete item.xml_b64;
 }
 
 // Las miniaturas se generan de una en una. Antes cada PDF de la lista arrancaba su propio
@@ -13321,6 +13360,7 @@ async function gmailProcessItem(idx){
   // está puesta y no la pisa el todayStr() de respaldo.
   _esComplementoIA = false;
   _cfdiGmail = item.cfdi || null;
+  _xmlGmail = xmlDelCorreo(item);
   if(_cfdiGmail){
     if(_cfdiGmail.fecha)     document.getElementById("fFecha").value   = _cfdiGmail.fecha;
     const _prov = datosDeCaptura(_cfdiGmail, {}).proveedor;   // en nómina, el trabajador
