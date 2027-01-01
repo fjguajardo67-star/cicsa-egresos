@@ -323,7 +323,8 @@ def consulta_desde(days_back=30, after_ts=None, ahora=None) -> int:
     return ahora - max(dias, 1) * _UN_DIA
 
 
-def fetch_invoice_attachments(days_back: int = 30, after_ts=None, page_token=None, reporte=None) -> list:
+def fetch_invoice_attachments(days_back: int = 30, after_ts=None, page_token=None, reporte=None,
+                              solo_xml=False) -> list:
     """Devuelve TODOS los adjuntos del rango. Quién ya capturó qué lo decide el cliente.
 
     Antes esto filtraba con gmail_seen.json, un archivo del SERVIDOR compartido por todos, y
@@ -340,6 +341,9 @@ def fetch_invoice_attachments(days_back: int = 30, after_ts=None, page_token=Non
     `reporte` (dict, opcional) sale con lo que la lista sola no puede decir: `next_page_token`
     si Gmail tiene más correos que los de esta página, y `failed_messages`, cuántos correos no
     se pudieron abrir. Callarlo haría ver como revisado un buzón que no se revisó entero.
+
+    `solo_xml` trae nada más los CFDI en XML (sueltos o dentro de un zip) y ni siquiera descarga
+    los PDF. Es para recuperar el XML de facturas que ya se capturaron desde su PDF.
     """
     reporte = {} if reporte is None else reporte
     reporte.update(next_page_token=None, failed_messages=0)
@@ -361,8 +365,10 @@ def fetch_invoice_attachments(days_back: int = 30, after_ts=None, page_token=Non
     # modos. maxResults en el máximo de Gmail (500) para no cortar los más recientes.
     try:
         pagina = {"pageToken": str(page_token)} if page_token else {}
+        filtro = " (filename:xml OR filename:zip)" if solo_xml else ""
         listado = service.users().messages().list(
-            userId="me", q=f"has:attachment after:{after_date}", maxResults=500, **pagina
+            userId="me", q=f"has:attachment after:{after_date}{filtro}",
+            maxResults=100 if solo_xml else 500, **pagina
         ).execute()
         messages = listado.get("messages", [])
         reporte["next_page_token"] = listado.get("nextPageToken")
@@ -398,6 +404,8 @@ def fetch_invoice_attachments(days_back: int = 30, after_ts=None, page_token=Non
                     (".pdf", ".jpg", ".jpeg", ".png", ".xml"))
                 if not (es_zip or es_ok):
                     continue
+                if solo_xml and not (es_zip or low.endswith(".xml") or mime in ("application/xml", "text/xml")):
+                    continue
 
                 # Logos/íconos incrustados en la firma del correo — no son facturas.
                 if is_inline_part(part, filename_orig):
@@ -411,6 +419,10 @@ def fetch_invoice_attachments(days_back: int = 30, after_ts=None, page_token=Non
                     adjuntos.extend(_abrir_zip(data))
                 else:
                     adjuntos.append((filename_orig or f"adjunto_{idx}", data))
+
+            if solo_xml:
+                adjuntos = [(n if n.lower().endswith(".xml") else n + ".xml", d) for n, d in adjuntos
+                            if n.lower().endswith(".xml") or b"Comprobante" in d[:4000]]
 
             # 2) Si el correo trae el CFDI en XML, de ahí salen la fecha, el folio y el total
             #    timbrados, y sus renglones. El XML completo viaja junto al PDF: con él el

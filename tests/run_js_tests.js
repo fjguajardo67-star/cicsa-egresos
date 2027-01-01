@@ -141,7 +141,7 @@ const FUNCS = [
   "periodicidadCat", "esCatSemanal", "convertirPresupuesto", "rangoCalendario", "gastoCatEnRango", "sugerenciasPeriodicidad",
   "semanaCalendario", "_lunesDe", "_diasEntre", "fechaPresupuestal", "semanasGuardadasPresup", "asignarSemanaPresupuesto", "facturasJuntas",
   "categoriaNominaFiscal", "_cfdisDeNomina", "recibosDeNominaCapturados", "recibosNominaSinCapturar", "gastoDeReciboNomina",
-  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail", "xmlDelCorreo", "guardarCfdiDelCorreo",
+  "nombreMes", "_cfdiPago", "_normBusca", "montoCfdi", "nombreEnCfdi", "_llaveCfdi", "ligarCfdisConGastos", "_variantesBusca", "_numBusca", "buscarCfdis", "gastosDeDoctoPagado", "estadoCfdiEnGastos", "_claveProveedor", "proveedorOficial", "inicioBusquedaGmail", "xmlDelCorreo", "guardarCfdiDelCorreo", "gastosSinSuXml", "xmlsDeGastosCapturados",
   "_cfdiTipoDesdeTexto", "filtrarCfdisConciliables", "autodetectarRfcPropio",
   "rfcPropio", "guardarRfcPropio",
   "_gmailHuella", "filterGmailDuplicates", "coincideRemitente",
@@ -6491,6 +6491,38 @@ t("Gmail: el XML completo del correo se recupera, con acentos, aunque el adjunto
   assert.equal(S.xmlDelCorreo({ mime_type:"application/xml", data_b64:_b64Utf8("<html>no soy un CFDI</html>") }), "");
   assert.equal(S.xmlDelCorreo({ xml_b64:"%%%no-base64" }), "");
   assert.equal(S.xmlDelCorreo(null), "");
+});
+const _xmlDe = (uuid, folio, emisor, extra) => `<cfdi:Comprobante TipoDeComprobante="${(extra&&extra.tipo)||"I"}" Serie="" Folio="${folio}" Total="100" SubTotal="100" Fecha="2026-12-10T10:00:00"><cfdi:Emisor Rfc="PRO010101AAA" Nombre="${emisor}"/><cfdi:Receptor Rfc="${(extra&&extra.rfc)||"EMP010101AAA"}" Nombre="EMPRESA"/><cfdi:Complemento><tfd:TimbreFiscalDigital UUID="${uuid}"/></cfdi:Complemento></cfdi:Comprobante>`;
+const _uuid = n => `0000000${n}-AAAA-BBBB-CCCC-00000000000${n}`;
+const _correo = (msg, ...xmls) => xmls.map(x => ({ msg_id:msg, mime_type:"application/xml", data_b64:_b64Utf8(x) }));
+t("recuperar XML: solo los de gastos YA capturados que no están en SAT, y sin adivinar", () => {
+  const gastos = [
+    { id:1, proveedor:"POLLO BAL", fecha:"2026-12-10", factura:"A-501" },                       // por folio y proveedor
+    { id:2, proveedor:"WALMART", fecha:"2026-12-10", factura:"", _gmailMsgId:"M2" },            // por su correo
+    { id:3, proveedor:"OTRO", fecha:"2026-12-10", factura:"", _gmailMsgId:"M3" },               // su correo trae dos
+    { id:4, proveedor:"OTRO", fecha:"2026-12-10", cfdiUuid:_uuid(9) },                          // ya está en SAT
+    { id:5, proveedor:"CAJA", fecha:"2026-12-10", factura:"T1", _folioEgreso:"E1" },            // ticket de caja
+    { id:6, proveedor:"ANA", fecha:"2026-12-10", factura:"N1", categoria:"Nómina fiscal" },
+    { id:7, proveedor:"OTRO", fecha:"2026-12-10", factura:"Z9", _gmailMsgId:"M7" },             // el correo trae OTRA factura
+    { id:8, proveedor:"SIN FACTURA", fecha:"2026-12-10" },
+  ];
+  const sat = [{ uuid:_uuid(9), folioComp:"9", tipo:"I" }];
+  const faltan = S.gastosSinSuXml(gastos, sat);
+  assert.deepEqual(faltan.map(g => g.id), [1,2,3,7]);
+  const items = [
+    ..._correo("M1", _xmlDe(_uuid(1),"A501","POLLO BAL SA DE CV")), ..._correo("M2", _xmlDe(_uuid(2),"W1","NUEVA WAL MART")),
+    ..._correo("M3", _xmlDe(_uuid(3),"B1","X"), _xmlDe(_uuid(4),"B2","X")), ..._correo("M7", _xmlDe(_uuid(7),"Z8","OTRO")),
+    ..._correo("M8", _xmlDe(_uuid(8),"C1","NADIE LA CAPTURÓ")), { msg_id:"M9", mime_type:"application/pdf", data_b64:"JVBERi0=" },
+  ];
+  assert.deepEqual(Array.from(S.xmlsDeGastosCapturados(items, faltan, sat, "EMP010101AAA"), c => c.uuid), [_uuid(1), _uuid(2)]);
+  const ajeno = _correo("M1", _xmlDe(_uuid(1),"A501","POLLO BAL SA DE CV",{ rfc:"OTR010101AAA" })), pago = _correo("M2", _xmlDe(_uuid(2),"W1","W",{ tipo:"P" }));
+  assert.equal(S.xmlsDeGastosCapturados([...ajeno, ...pago], faltan, sat, "EMP010101AAA").length, 0, "ni de otra empresa ni complementos de pago");
+});
+t("recuperar XML: pregunta antes si el servidor sabe mandar solo los XML, y para cuando ya no falta nada", () => {
+  const c = _cuerpoDe("recuperarXmlDelCorreo");
+  assert.ok(c.indexOf("estado.solo_xml") > 0 && c.indexOf("estado.solo_xml") < c.indexOf('"/gmail-fetch"'));
+  assert.ok(/while\(pagina && faltan\.length\)/.test(c));
+  assert.ok(/allGastosAllWeeks\(\)/.test(c), "todas las semanas, no solo la abierta");
 });
 tAsyncQ("Gmail: al guardar, el CFDI del correo entra a SAT completo (con sus conceptos) por el mismo almacén", async () => {
   const guardados = [];

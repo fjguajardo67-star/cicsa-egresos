@@ -119,13 +119,18 @@ class BackendAuthorizationTests(unittest.TestCase):
         self.assertNotEqual(getattr(signal.getsignal(signal.SIGTERM), "__module__", ""), "servidor_cicsa")
 
     def test_gmail_fetch_reports_missing_mail(self):
-        def buscar(days_back, after_ts, page_token, reporte):
+        pedidos = []
+        def buscar(days_back, after_ts, page_token, reporte, solo_xml):
             self.assertEqual(page_token, "P2")
+            pedidos.append(solo_xml)
             reporte.update(next_page_token="P3", failed_messages=2)
             return []
         with patch.object(server, "fetch_invoice_attachments", buscar):
             d = self.client.post("/gmail-fetch", json={"page_token": "P2"}, headers=self.headers).json
+            self.client.post("/gmail-fetch", json={"page_token": "P2", "solo_xml": True}, headers=self.headers)
         self.assertEqual((d["count"], d["next_page_token"], d["failed_messages"]), (0, "P3", 2))
+        self.assertEqual(pedidos, [False, True])
+        self.assertTrue(self.client.get("/gmail-status", headers=self.headers).json["solo_xml"])
 
     def test_owner_bootstrap_requires_explicit_not_found(self):
         self.claims["sub"] = policy.OWNER_UID

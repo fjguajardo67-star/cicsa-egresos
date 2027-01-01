@@ -346,7 +346,8 @@ def gmail_fetch():
         # after_ts: medianoche del día local del usuario («Hoy» = desde las 00:00 de hoy).
         reporte = {}
         items = fetch_invoice_attachments(days_back=days, after_ts=_int_or(d.get("after_ts"), None),
-                                          page_token=d.get("page_token") or None, reporte=reporte)
+                                          page_token=d.get("page_token") or None, reporte=reporte,
+                                          solo_xml=d.get("solo_xml") is True)
         if items and "error" in items[0]:
             return jsonify({"error": items[0]["error"]}), 400
         return jsonify({"count": len(items), "items": items, **reporte})
@@ -362,7 +363,10 @@ def gmail_status():
     token_env_ok = bool(os.environ.get("GMAIL_TOKEN", "").strip())
     creds_ok = token_env_ok or (Path(__file__).parent / "gmail_credentials.json").exists()
     token_ok = token_env_ok or (Path(__file__).parent / "gmail_token.json").exists()
-    return jsonify({"credentials": creds_ok, "authorized": token_ok, "available": GMAIL_AVAILABLE})
+    return jsonify({"credentials": creds_ok, "authorized": token_ok, "available": GMAIL_AVAILABLE,
+                    # El cliente lo consulta antes de pedir solo los XML: un servidor sin esto
+                    # ignoraría la opción y mandaría meses de PDF completos.
+                    "solo_xml": True})
 
 
 # ── /sat-leer-cfdi  (read SAT CFDI PDF with AI — paginated) ──────────────────

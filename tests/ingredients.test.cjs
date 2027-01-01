@@ -350,7 +350,7 @@ test('exportar: en el Excel el RFC, SKU, folio y UUID son celdas de texto',()=>{
 test('scripts compilan y el HTML carga el flujo nuevo sin modificar reglas de acceso',()=>{
   for(const file of ['ingredients-core.js','ingredients-store.js','ingredients.js'])new vm.Script(fs.readFileSync(require('node:path').join(__dirname,'../assets',file),'utf8'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  assert(html.includes('ingredients.js?v=20270101-limpieza1'));assert(html.includes('window.CicsaCatalog.saveEditor'));
+  assert(html.includes('ingredients.js?v=20270101-atraso1'));assert(html.includes('window.CicsaCatalog.saveEditor'));
   for(const file of ['ingredients.css','ingredients-core.js','ingredients-store.js','ingredients.js']){
     const content=fs.readFileSync(require('node:path').join(__dirname,'../assets',file));
     const hash='sha384-'+require('node:crypto').createHash('sha384').update(content).digest('base64');
@@ -519,6 +519,49 @@ test('integración: «traer compras» procesa solo las facturas guardadas que a�
   const arroz=(await m.store.list()).find(x=>/arroz/i.test(x.data.nombre_comercial||''));
   assert.equal(arroz.data.compras_forx.length,2,'la compra de diciembre entró');
   assert.equal(String(arroz.data.fecha_precio).slice(0,10),'2026-12-01','y es la última');
+});
+test('buscar encuentra lo que el proveedor abrevió, con lo exacto primero',()=>{
+  assert.equal(C.searchRank('arrache','HAMB ARRACH'),1,'Walmart abrevia');
+  assert.equal(C.searchRank('hamburguesa arrachera','HAMB ARRACH 1 KG'),1);
+  assert.equal(C.searchRank('arrach','HAMB ARRACH'),2);
+  assert.equal(C.searchRank('carne arrachera','HAMB ARRACH'),0,'todas las palabras cuentan');
+  assert.equal(C.searchRank('papel','PAP 1000'),0,'tres letras no bastan');
+  assert.equal(C.searchRank('','lo que sea'),2);
+});
+test('integración: «traer compras» recupera primero los XML del correo y el producto dice por qué va atrasado',async()=>{
+  const m=memory(),ui=integration(m),{app,context}=ui;
+  const xml=(uuid,desc,fecha,proveedor='POLLO BAL')=>({uuid,tipo:'I',rfcReceptor:'EMPRESA123',rfc:'PROV',proveedor,fecha,fecha_hora:fecha+'T09:00:00',conceptos:[{desc,precio:107,unidad:'kg',sku:'SKU-77'}]});
+  await app.ingestXml([xml('U-SEP','Carne hamburguesa arrachera','2026-09-30')]);
+  const gastos=[{proveedor:'POLLO BAL',fecha:'2026-09-30',factura:'A1'},{proveedor:'POLLO BAL',fecha:'2026-12-10',factura:'A2'},{proveedor:'Pollo Bal',fecha:'2026-12-24',factura:'A3'},{proveedor:'POLLO BAL',fecha:'2026-12-20'}];
+  context.allGastosAllWeeks=()=>gastos;
+  const html=()=>ui.element('page-catalogo-productos').innerHTML;
+  await app.render(true);
+  assert.match(html(),/Después del 30 sep 2026 hay 3 gastos de POLLO BAL \(el último, del 24 dic 2026\)/);
+  assert.match(html(),/2 son facturas cuyo XML no ha entrado y 1 no tiene factura/);
+  let pedido='';
+  context.recuperarXmlDelCorreo=async rfc=>{pedido=rfc;context._cfdisStore.push(xml('U-DIC','Carne hamburguesa arrachera','2026-12-24'));return {guardados:1};};
+  context.gastosSinSuXml=g=>{assert.equal(g,gastos,'revisa TODAS las semanas');return [gastos[1]];};
+  await app.traerComprasXml();
+  assert.equal(pedido,'EMPRESA123');
+  assert.match(html(),/Última factura: 24 dic 2026/);
+  assert(!html().includes('Después del'),'ya no está atrasado');
+  assert.match(html(),/Se recuperaron de Gmail 1 XML/);
+  assert.match(html(),/1 factura capturada sin su XML[\s\S]*POLLO BAL[\s\S]*10 dic 2026/);
+  // Si Gmail falla, lo guardado en SAT se procesa igual y se dice.
+  context._cfdisStore.push(xml('U-FIN','Carne hamburguesa arrachera','2026-12-31'));
+  context.recuperarXmlDelCorreo=async()=>{throw new Error('sin red');};
+  await app.traerComprasXml();
+  assert.match(html(),/Última factura: 31 dic 2026/);assert.match(html(),/No se pudo buscar en Gmail: sin red/);
+});
+test('integración: se busca por SKU y se avisa si lo buscado está en Omitidos',async()=>{
+  const m=memory(),ui=integration(m);
+  await m.store.save([product({codigo_proveedor:'000750'}),product({id:'b',nombre_comercial:'HAMB ARRACH',ingrediente_generico:'HAMB ARRACH',estado:'ignorado'})]);
+  await ui.app.load();await ui.app.render();
+  const buscar=async q=>{let p;ui.context.setTimeout=fn=>{p=fn;return 1;};ui.element('page-catalogo-productos').listeners.input({target:{id:'ingSearch',value:q,selectionStart:0}});await p();return ui.element('page-catalogo-productos').innerHTML;};
+  await ui.click('view','',{view:'ingredientes'});
+  assert((await buscar('000750')).includes('<article'));
+  const html=await buscar('arrachera');
+  assert(!html.includes('<article'));assert.match(html,/1 producto omitido también coincide/);
 });
 test('integración: cada compra guarda su cantidad y el SKU del proveedor',async()=>{
   // Sin cantidad, un histórico solo dice qué precio tuvo algo, no cuánto se compró — y la mitad
