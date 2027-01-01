@@ -74,7 +74,7 @@ subir su XML.
 
 ## 3. Captura de una factura (pantalla Capturar: PDF o foto)
 
-1. El archivo se manda al servidor (`/leer-gasto` o `/analizar-division`), que lo lee con IA y
+1. El archivo se manda al servidor (`/leer-gasto-full` o `/analizar-division`), que lo lee con IA y
    devuelve proveedor, fecha, folio, importe y categoría. El servidor no lo guarda.
 2. Al guardar:
    - **El gasto** queda en `operacion/cicsa`, dentro de la semana que le toca.
@@ -98,8 +98,9 @@ subir su XML.
    navegador. Si el correo trae el XML, lee sus datos (`leer_cfdi_xml`) y se los pega al PDF
    del mismo correo, para tener la fecha y el folio exactos, y **manda también el XML completo**
    (`xml_b64`).
-2. En Railway el servidor **no conserva** los adjuntos: su disco es de solo lectura. La
-   carpeta `facturas_inbox/` solo se llena cuando el servidor corre en una computadora local.
+2. El servidor **no conserva** los adjuntos: los manda al navegador y no escribe nada en disco
+   (hasta la v69 dejaba una copia en `facturas_inbox/`). Si un correo no se pudo abrir o faltan
+   correos por traer, la pantalla lo dice (desde v70).
 3. Si hay XML, la factura **se divide por categorías con sus renglones** (desde v69): importes
    exactos con sus impuestos y descuentos, sin IA. Sin XML, la IA lee el PDF como siempre. Si el
    correo trae varias facturas, cada PDF se empareja con **su** XML por nombre de archivo, UUID o
@@ -150,12 +151,8 @@ liga por folio y proveedor (función `cfdiDelGasto`).
   **`respaldos`** (se conservan los últimos 30) y en **`respaldos_operacion/{fecha}`**. Solo
   el administrador los ve.
 
-## 7. Solo con el servidor local
+## 7. El servidor no guarda nada
 
-Cuando Egresos corre con `python servidor_cicsa.py` en una computadora, además:
-
-- `cicsa_data.json` es una copia del estado, con `cicsa_data_backup.json` como respaldo antes
-  de cada escritura;
-- en `facturas_inbox/` quedan los adjuntos que se bajaron de Gmail.
-
-Nada de esto existe en Railway ni lo comparten los demás usuarios.
+Ni en Railway ni en una computadora local. Hasta la v69, la versión local podía dejar
+`cicsa_data.json`, `cicsa_data_backup.json` y copias en `facturas_inbox/`; ya no se leen ni se
+escriben. Si existen en alguna computadora son copias viejas: no se borraron.

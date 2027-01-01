@@ -7,8 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 CICSA Control de Egresos — an expense-tracking / payroll-reading web app for a
 Mexican food-service business (comedores industriales). It has two parts:
 
-- **`index.html`** — a single-file, no-build, vanilla-JS SPA (~11,400 lines, no
-  framework) that is the entire frontend. It's deployed as-is to GitHub Pages
+- **`index.html`** — a single-file, no-build, vanilla-JS SPA (~15,000 lines, no
+  framework) plus the modules in `assets/`
+  (`ingredients*.js`, `expense-classification.js`, `financial-access.js`,
+  `workspace.js`) — the entire frontend. It's deployed as-is to GitHub Pages
   (see `CNAME` → `cicsa-egresos.cicsacomedores.com.mx`).
 - **`servidor_cicsa.py`** — a Flask backend that wraps the Anthropic API to do
   AI-powered OCR/extraction on invoices, receipts, payroll images, and SAT
@@ -107,31 +109,25 @@ python servidor_cicsa.py
 
 ## Architecture
 
-### Two persistence layers, used for different things
+### Persistence
 
-1. **Local JSON file** (`cicsa_data.json`, via `/save-state` and `/load-state`
-   on the Flask server) — a simple full-state dump/restore for the
-   single-machine local-server workflow, with an automatic `.tmp` +ancient
-   rename atomic write and a `cicsa_data_backup.json` safety copy made before
-   every overwrite.
-2. **Firebase Firestore**, called *directly from the frontend* via the REST
+1. **Firebase Firestore**, called *directly from the frontend* via the REST
    API (`fetch` to `firestore.googleapis.com/.../documents/...`), bypassing
    the Flask backend entirely. This is the real multi-user sync layer.
-   `index.html` embeds **two separate Firebase projects**: `cicsa-egresos`
-   (expenses/auth) and `sistema-menu-cicsa` (a companion menu-costing app),
-   each with its own `FB_KEY`/`FB_BASE` constants defined near where they're
-   used. These are public Firebase Web API keys (access is meant to be
+   The only project is `cicsa-egresos`; Egresos no longer writes to the Menú/FORX
+   app or to `datos/precios` (a test guards that). `FB_KEY` is a public Firebase Web API key (access is meant to be
    controlled by Firestore security rules, not key secrecy) — don't confuse
-   them with the server-side `ANTHROPIC_API_KEY`, which must stay secret.
-3. **Firebase Storage** holds the files, not the data: `facturas/{ts}_{folio}.{pdf|jpg}`
+   it with the server-side `ANTHROPIC_API_KEY`, which must stay secret.
+2. **Firebase Storage** holds the files, not the data: `facturas/{ts}_{folio}.{pdf|jpg}`
    (the documentary backup of every expense) and `cortes/{ini}_{fin}.json`. Its
    rules live in `storage.rules`, which is a **different file in a different
    console section** from `firestore.rules` — publishing one does not publish the
    other, and that is the easy mistake to make. Neither is read from the repo;
    both have to be pasted into the console.
-4. Auth is Firebase Auth (email/password), with a single hardcoded
+3. Auth is Firebase Auth (email/password), with a single hardcoded
    `ADMIN_UID` constant granting the `"admin"` role; everyone else defaults to
-   role `"operativo"`. Role gates are simple `if(currentRole === "admin")`
+   role `"operativo"`. There is no local JSON persistence any more:
+   `/save-state` and `/load-state` were removed. Role gates are simple `if(currentRole === "admin")`
    checks scattered through the frontend, not a real permission system.
 
 ### What the Flask backend is actually for
@@ -141,12 +137,10 @@ python servidor_cicsa.py
 route sends one prompt engineered for a specific extraction task and expects
 strict JSON back:
 
-- `/leer-gasto` — single receipt/invoice → one categorized expense.
+- `/leer-gasto-full` — single receipt/invoice → header plus line items, in one call
+  (the image is the dominant token cost, so it is sent once).
 - `/analizar-division` — receipt with mixed categories → itemized breakdown
   that must sum to the total.
-- `/leer-nomina` — payroll image → employees with "no fiscal" amounts.
-- `/leer-productos` — invoice → individual line items with unit prices (feeds
-  the sibling "Menú" app's ingredient costing).
 - `/sat-leer-cfdi` — large SAT CFDI PDF (70–100 tax receipts) → reads it in
   two halves (two separate Claude calls) because a single pass truncates on
   big documents, then dedupes by `folio` (UUID) and merges.
@@ -155,14 +149,15 @@ strict JSON back:
   XMLs parsed *in the browser* with `DOMParser`, no backend, no tokens), the SAT
   Excel export (also browser-side), and only then this one. Don't assume a change
   to SAT reconciliation touches the server; usually it does not.
-- `/precios-ingredientes` — no AI call; just aggregates the latest price per
-  proveedor from `cicsa_data.json` for the Menú app to consume.
 
-`CATEGORIAS` (the fixed expense-category list) is defined once in
-`servidor_cicsa.py` and interpolated into prompts — if you add/rename a
-category, the frontend's category `<select>` options must be kept in sync
-manually (there's no shared source of truth between frontend and backend for
-this list).
+When the CFDI XML is available none of this runs: the browser splits the invoice
+from the stamped line items (`prepararDesdeCfdi`), with exact amounts and no tokens.
+
+`tests/backend_authorization_checks.py` pins the exact route list. Add a route
+there when you add one, and remove it when its last caller goes.
+
+`CATEGORIAS` in `servidor_cicsa.py` is only the fallback list: the frontend sends the
+current categories (editable in Presupuesto) with each request and `cats_de()` uses those.
 
 `call_claude()` centralizes the Claude request/response handling: it
 normalizes MIME types (auto-detects PDF vs image from the base64 header when
@@ -195,12 +190,12 @@ what it looked like.
 ### Frontend structure (`index.html`)
 
 Single page, tab-switched via `showPage(name, btn)` toggling `.page.active` on
-`<div class="container page" id="page-*">` blocks (`captura`, `gastos`,
-`presupuesto`, `reporte`, `gmail`, `pagos`, `reportes`, `catalogo`, `caja`,
-`sat`). No router, no components, no build step — everything is global
+`<div class="container page" id="page-*">` blocks (`resumen`, `captura`,
+`gastos`, `caja`, `pagos`, `presupuesto`, `balance`, `reportes` (Auditoría), `sat`,
+`catalogo` (Proveedores), `catalogo-productos`, `gmail`). No router, no components, no build step — everything is global
 functions and DOM queries by `id`. State lives in module-level JS variables
-and is persisted opportunistically to Firestore (and mirrored to the local
-JSON file via `/save-state` when a local server is present).
+and is persisted to Firestore (see `financial-access.js` for how it is split
+between the operational, budget and cash documents).
 
 External libs are loaded via CDN `<script>` tags in `<head>` (xlsx, jsPDF,
 pdf.js, Firebase compat SDKs) — there's no package manager or bundler

@@ -1,5 +1,9 @@
 # El catálogo de productos: qué pasó y qué queda por retirar
 
+> **Terminado el 2027-01-01 (v70).** La tubería hacia ForX/Menú del inventario de abajo ya no está
+> en el código: modal de sincronización, faltantes, alias sospechosos, conversión por porción y
+> `escribirPrecios`. Lo que sigue se conserva como historia.
+
 **El plan cambió.** La versión anterior de este documento planeaba *amputar* el
 subsistema de productos, porque ForX/Menú ya lee sus propios XML y dejó de
 consumir nada de Egresos. No se amputó: se **reconvirtió**. El mismo código que
