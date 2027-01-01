@@ -1,7 +1,7 @@
 # Dónde se guardan las facturas en Egresos
 
 Qué pasa con cada factura que entra a CICSA Control de Egresos (XML, PDF o foto) y en
-qué lugar queda cada dato. Revisado contra el código el 1 de enero de 2027 (v68).
+qué lugar queda cada dato. Revisado contra el código el 1 de enero de 2027 (v69).
 
 Todo vive en el proyecto de Firebase **`cicsa-egresos`**:
 
@@ -48,7 +48,7 @@ Es la vía principal. Se pueden subir cientos de XML, o el ZIP que descarga el S
      complemento de pago, N nómina);
    - `rfc` y `proveedor` (emisor), `rfcReceptor` y `nombreReceptor`;
    - `fecha`, `fecha_hora`, `mes`, `total`, `subtotal`;
-   - `conceptos`: cada renglón con descripción, SKU, clave SAT, unidad, cantidad, precio e
+   - `conceptos`: cada renglón con descripción, SKU, clave SAT, unidad, cantidad, precio, lo que pesa en el total (`neto`) e
      importe (hasta 300 por factura);
    - `nomina`: percepciones, deducciones y otros pagos, en recibos de nómina;
    - `pago`: monto, fecha de pago y facturas que salda, en complementos de pago;
@@ -100,10 +100,15 @@ subir su XML.
    (`xml_b64`).
 2. En Railway el servidor **no conserva** los adjuntos: su disco es de solo lectura. La
    carpeta `facturas_inbox/` solo se llena cuando el servidor corre en una computadora local.
-3. Al capturar, todo sigue igual que en el punto 3:
+3. Si hay XML, la factura **se divide por categorías con sus renglones** (desde v69): importes
+   exactos con sus impuestos y descuentos, sin IA. Sin XML, la IA lee el PDF como siempre. Si el
+   correo trae varias facturas, cada PDF se empareja con **su** XML por nombre de archivo, UUID o
+   folio; si no se puede saber cuál es, no se adivina y lo lee la IA.
+4. Al capturar, todo sigue igual que en el punto 3:
    - el gasto queda en `operacion/cicsa`;
    - el PDF o la imagen va a `facturas/` en Storage;
-   - el gasto guarda el UUID del XML en `cfdiUuid`;
+   - el gasto guarda el UUID del XML en `cfdiUuid` (desde v69; lo capturado antes por Gmail se
+     liga por folio y proveedor);
    - **si el correo traía el XML, el CFDI completo se guarda en `cfdis`** (desde v68), igual que
      si se hubiera subido en SAT: sus renglones entran solos a Productos y aparece en el
      buscador de XML. Si esa escritura falla, el gasto se guarda igual;
