@@ -266,6 +266,72 @@ def _abrir_zip(data: bytes):
     return fuera
 
 
+_VISUALES = (".pdf", ".jpg", ".jpeg", ".png")
+
+
+def _clave_nombre(nombre: str) -> str:
+    """Nombre de archivo sin extensión ni signos, para comparar «F-100.pdf» con «F 100.xml»."""
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"\.[^.]+$", "", nombre.lower()))
+
+
+def emparejar_con_cfdi(adjuntos: list) -> list:
+    """[(nombre, bytes)] de un correo → [(nombre, bytes, cfdi, xml)] de lo que se manda a la bandeja.
+
+    Antes el PRIMER XML se le pegaba a todos los PDF del correo. Con una sola factura da igual;
+    con cinco, las cinco quedaban con la fecha, el folio y el total de la primera. Ahora:
+      · un solo CFDI en el correo → es el de todos sus adjuntos;
+      · varios → cada PDF toma el suyo por nombre de archivo, por UUID o por folio;
+      · si al final sobra un PDF y un XML, son pareja;
+      · lo que no se puede saber NO se adivina: el PDF va sin CFDI y lo lee la IA.
+    Si hay PDF o imagen se manda eso (es lo que la persona sabe leer). Un XML viaja como adjunto
+    propio solo si no le falta pareja a ningún PDF: el correo que trae nada más el XML.
+    """
+    visuales = [(n, d) for n, d in adjuntos if n.lower().endswith(_VISUALES)]
+    cfdis, vistos = [], set()
+    for n, d in adjuntos:
+        if not (n.lower().endswith(".xml") or b"Comprobante" in d[:4000]):
+            continue
+        meta = leer_cfdi_xml(d)
+        llave = (meta or {}).get("uuid") or d
+        if not meta or llave in vistos:          # el mismo XML suelto y dentro del zip
+            continue
+        vistos.add(llave)
+        cfdis.append((n, d, meta))
+
+    if len(cfdis) <= 1:
+        _, xml, meta = cfdis[0] if cfdis else (None, None, None)
+        elegidos = visuales or [(n, d) for n, d in adjuntos if n.lower().endswith(".xml")]
+        return [(n, d, meta, xml) for n, d in elegidos]
+
+    pareja, libres = {}, list(range(len(cfdis)))
+    def coincide(nombre, c):
+        clave, (nx, _, meta) = _clave_nombre(nombre), c
+        uuid, folio = _clave_nombre(meta["uuid"] + ".x"), _clave_nombre(meta["folio"] + ".x")
+        return (clave == _clave_nombre(nx), bool(uuid) and uuid in clave,
+                len(folio) >= 4 and folio in clave)
+    for criterio in range(3):                    # del más seguro al menos seguro
+        for i, (n, _) in enumerate(visuales):
+            if i in pareja:
+                continue
+            hits = [j for j in libres if coincide(n, cfdis[j])[criterio]]
+            if len(hits) == 1:
+                pareja[i] = hits[0]
+                libres.remove(hits[0])
+    sueltos = [i for i in range(len(visuales)) if i not in pareja]
+    if len(sueltos) == 1 and len(libres) == 1:
+        pareja[sueltos[0]] = libres.pop()
+        sueltos = []
+
+    fuera = []
+    for i, (n, d) in enumerate(visuales):
+        _, xml, meta = cfdis[pareja[i]] if i in pareja else (None, None, None)
+        fuera.append((n, d, meta, xml))
+    if not sueltos:
+        fuera += [(n if n.lower().endswith(".xml") else n + ".xml", d, meta, d)
+                  for n, d, meta in (cfdis[j] for j in libres)]
+    return fuera
+
+
 # ── Función principal ─────────────────────────────────────────────────────
 
 # Desde cuándo buscar, como marca de tiempo Unix. Gmail acepta `after:<segundos>` y lo toma
@@ -374,30 +440,13 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
                 else:
                     adjuntos.append((filename_orig or f"adjunto_{idx}", data))
 
-            # 2) Si el correo trae el CFDI en XML, de ahí sale la fecha exacta del comprobante.
-            #    Se le pega a TODOS los adjuntos del mismo correo: el PDF y el XML son la misma
-            #    factura, así que el PDF hereda la fecha buena en vez de depender de la IA.
-            cfdi_meta = None
-            xml_cfdi  = None
-            for nom, data in adjuntos:
-                if nom.lower().endswith(".xml") or b"Comprobante" in data[:4000]:
-                    cfdi_meta = leer_cfdi_xml(data)
-                    if cfdi_meta:
-                        xml_cfdi = data
-                        break
-            # El XML completo viaja junto al PDF: con él el navegador guarda el CFDI entero en
-            # SAT (con sus conceptos) al capturar, y sus productos entran solos. Antes solo se
-            # mandaban fecha, folio y total, y el resto del XML se perdía.
-            xml_b64 = base64.b64encode(xml_cfdi).decode() if xml_cfdi else None
+            # 2) Si el correo trae el CFDI en XML, de ahí salen la fecha, el folio y el total
+            #    timbrados, y sus renglones. El XML completo viaja junto al PDF: con él el
+            #    navegador divide por categorías y guarda el CFDI en SAT al capturar.
+            #    Cada PDF se empareja con SU XML (un correo puede traer varias facturas).
+            elegidos = emparejar_con_cfdi(adjuntos)
 
-            # 3) Emitir. Si hay PDF o imagen, se manda eso (es lo que la persona sabe leer) y el
-            #    XML solo aporta sus datos. El XML se manda como adjunto propio únicamente cuando
-            #    el correo no trae nada visual — antes esas facturas no llegaban a la bandeja.
-            visuales = [(n, d) for n, d in adjuntos
-                        if n.lower().endswith((".pdf", ".jpg", ".jpeg", ".png"))]
-            elegidos = visuales or [(n, d) for n, d in adjuntos if n.lower().endswith(".xml")]
-
-            for idx, (nombre, data) in enumerate(elegidos):
+            for idx, (nombre, data, cfdi_meta, xml_cfdi) in enumerate(elegidos):
                 low = nombre.lower()
                 es_xml = low.endswith(".xml")
                 if len(data) < (MIN_XML_BYTES if es_xml else MIN_ATTACHMENT_BYTES):
@@ -426,7 +475,8 @@ def fetch_invoice_attachments(days_back: int = 30, include_seen: bool = False, a
                     "data_b64":  b64,
                     "msg_id":    msg_id,
                     "cfdi":      cfdi_meta,     # None si el correo no traía XML
-                    "xml_b64":   xml_b64,       # el XML del CFDI, completo; None si no traía
+                    # el XML del CFDI, completo; None si no traía
+                    "xml_b64":   base64.b64encode(xml_cfdi).decode() if xml_cfdi else None,
                 })
 
         except Exception as e:

@@ -216,6 +216,56 @@ class TestXmlCompletoJuntoAlPdf(unittest.TestCase):
         self.assertIsNone(r[0]["xml_b64"])
 
 
+class TestCadaPdfConSuXml(unittest.TestCase):
+    """Un correo puede traer varias facturas: cada PDF lleva los datos de la SUYA, o ninguno."""
+    PDF = b"%PDF" + b"x" * 9000
+
+    @staticmethod
+    def _xml(uuid, folio, total="10.00"):
+        return (f'<cfdi:Comprobante Serie="F" Folio="{folio}" Fecha="2026-12-04T10:00:00" TipoDeComprobante="I" Total="{total}">'
+                f'<cfdi:Emisor Rfc="AAA010101AAA" Nombre="P"/><tfd:TimbreFiscalDigital UUID="{uuid}"/></cfdi:Comprobante>').encode()
+
+    def _uuids(self, adjuntos):
+        return [(n, (m or {}).get("uuid")) for n, _, m, _ in gc.emparejar_con_cfdi(adjuntos)]
+
+    def test_un_solo_cfdi_es_de_todos_los_adjuntos(self):
+        x = self._xml("U-1", "100")
+        self.assertEqual(self._uuids([("factura.pdf", self.PDF), ("foto.jpg", self.PDF), ("otro.xml", x)]),
+                         [("factura.pdf", "U-1"), ("foto.jpg", "U-1")])
+
+    def test_varias_facturas_por_nombre_uuid_o_folio(self):
+        u2 = "8ADDF9EE-0000-4000-8000-000000000002"
+        r = gc.emparejar_con_cfdi([
+            ("c-F4012.pdf", self.PDF), ("x_" + u2 + ".pdf", self.PDF), ("F 100.PDF", self.PDF),
+            ("F-100.xml", self._xml("U-1", "9001", "1.00")), ("b.xml", self._xml(u2, "9002", "2.00")),
+            ("a.xml", self._xml("U-3", "4012", "3.00"))])
+        self.assertEqual([(n, m["uuid"], m["total"]) for n, _, m, _ in r],
+                         [("c-F4012.pdf", "U-3", 3.0), ("x_" + u2 + ".pdf", u2, 2.0), ("F 100.PDF", "U-1", 1.0)])
+        self.assertTrue(all(m["uuid"].encode() in x for _, _, m, x in r), "el XML completo es el mismo de los datos")
+
+    def test_lo_que_no_se_sabe_no_se_adivina(self):
+        r = self._uuids([("uno.pdf", self.PDF), ("dos.pdf", self.PDF),
+                         ("a.xml", self._xml("U-1", "1")), ("b.xml", self._xml("U-2", "2"))])
+        self.assertEqual(r, [("uno.pdf", None), ("dos.pdf", None)],
+                         "ni datos de otra factura, ni los XML sueltos que duplicarían la captura")
+
+    def test_un_nombre_que_sirve_para_dos_facturas_no_elige(self):
+        r = self._uuids([("F4012_F4013.pdf", self.PDF), ("raro.pdf", self.PDF),
+                         ("a.xml", self._xml("U-1", "4012")), ("b.xml", self._xml("U-2", "4013"))])
+        self.assertEqual(r, [("F4012_F4013.pdf", None), ("raro.pdf", None)])
+
+    def test_el_ultimo_par_que_queda_es_pareja(self):
+        r = self._uuids([("F-1.pdf", self.PDF), ("raro.pdf", self.PDF),
+                         ("F-1.xml", self._xml("U-1", "1")), ("b.xml", self._xml("U-2", "2"))])
+        self.assertEqual(r, [("F-1.pdf", "U-1"), ("raro.pdf", "U-2")])
+
+    def test_el_xml_sin_pdf_llega_solo_y_el_repetido_no_cuenta_dos_veces(self):
+        a, b = self._xml("U-1", "1"), self._xml("U-2", "2")
+        r = self._uuids([("F-1.pdf", self.PDF), ("F-1.xml", a), ("copia.xml", a), ("solo.xml", b)])
+        self.assertEqual(r, [("F-1.pdf", "U-1"), ("solo.xml", "U-2")])
+        self.assertEqual(self._uuids([("a.xml", a), ("b.xml", b)]), [("a.xml", "U-1"), ("b.xml", "U-2")])
+
+
 class TestDesdeCuandoBuscar(unittest.TestCase):
     """«Hoy» tiene que ser hoy en México, no en el servidor (UTC) ni en Gmail (Pacífico)."""
     AHORA = 1796857200   # 2026-12-09 19:00 en Ciudad de México (01:00 del 10 en UTC)

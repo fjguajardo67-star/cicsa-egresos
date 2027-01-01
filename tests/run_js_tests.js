@@ -139,7 +139,7 @@ const FUNCS = [
   "gastosConFechaDudosa", "_fechaCorreoISO", "gastosQueSonComplemento", "bloqueoComplementoPago", "gastosConImporteDistinto",
   "_dupFolioCanon", "_dupFoliosEquivalentes", "_folioDeCfdi", "_dupNormProv", "_dupProvParecidos", "_indiceCfdis", "cfdiDelGasto", "fechasDelXmlPorAplicar", "aplicarFechaDelXml", "regresarFechaAntesDelXml", "aplicarFechasDelXmlEnEstado",
   "clasificarDiferenciaSAT", "folioCapturableCfdi",
-  "_unionPorId", "mergeEstados", "_cfdiAttr", "parseCFDIXML",
+  "_unionPorId", "mergeEstados", "_xmlTags", "_xmlAt", "_cfdiAttr", "parseCFDIXML",
   "cfdiMes", "filtrarCfdisPorRango", "agruparCfdisPorMes",
   "_zipEntradas", "_satXmlsDeZip", "reporteLecturaSat", "mesDominante",
   "opcionesCategoria",
@@ -2745,8 +2745,7 @@ t("con el RFC configurado NO se dice que se dedujo", () => {
   assert.equal(r.omitidos._rfcDeducido, undefined, "avisar de una deduccion que no hubo es ruido");
 });
 t("el guardado tambien usa el RFC deducido", () => {
-  const i = script.indexOf("function guardarGasto(");
-  const b = script.slice(i, i + 9000);
+  const b = _cuerpoDe("avisarVentaPropia");
   assert.ok(/rfcPropioEfectivo\(/.test(b),
     "si el bloqueo depende de que alguien haya tecleado el RFC, no protege el caso que fallo");
 });
@@ -2998,10 +2997,9 @@ t("sin comprobante no hay nada que juzgar", () => {
   assert.equal(S.motivoNoEsGasto(null, _MI_RFC), "");
 });
 t("guardar bloquea de verdad, no solo avisa", () => {
-  const i = script.indexOf("function guardarGasto(");
-  assert.ok(i > -1);
-  const b = script.slice(i, i + 9000);
-  assert.ok(/motivoNoEsGasto\(/.test(b), "el bloqueo tiene que estar en el guardado, no solo en la pantalla");
+  assert.ok(/motivoNoEsGasto\(/.test(_cuerpoDe("avisarVentaPropia")));
+  for (const f of ["guardarGasto", "splitGuardar"])
+    assert.ok(/if\(avisarVentaPropia\(\)\) ?return;/.test(_cuerpoDe(f)), f + ": el bloqueo tiene que estar en el guardado, no solo en la pantalla");
 });
 t("el balance avisa cuando la misma factura esta de los dos lados", () => {
   const i = script.indexOf("function renderBalance(");
@@ -7136,6 +7134,25 @@ t("una corrida ya registrada se reconoce: duplicar una nómina descuadra el mes"
   assert.ok(!S.corridaNominaRegistrada("2026-07-10", gastos));
   assert.ok(!S.corridaNominaRegistrada("", gastos), "sin fecha no se da por registrada");
 });
+t("cada renglón sabe lo que pesa en el Total: descuento e impuestos, los suyos", () => {
+  const c = S._cfdiConceptos(`<cfdi:Comprobante><cfdi:Conceptos>
+    <cfdi:Concepto Descripcion="Queso > 1 kg" Importe="100.00" Descuento="10.00"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="90" Impuesto="002" TipoFactor="Tasa" Importe="14.40"/><cfdi:Traslado Impuesto="003" Importe="7.20"/></cfdi:Traslados><cfdi:Retenciones><cfdi:Retencion Importe="1.60"/></cfdi:Retenciones></cfdi:Impuestos><cfdi:ComplementoConcepto><t:Tercero><t:Impuestos><t:Traslado Importe="999"/></t:Impuestos></t:Tercero></cfdi:ComplementoConcepto></cfdi:Concepto>
+    <cfdi:Concepto Descripcion='Exento' Importe='50'><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado TipoFactor="Exento"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+    <cfdi:Concepto Descripcion="Sin objeto" Importe="5"/>
+    <cfdi:Concepto Descripcion="Queso > 1 kg" Importe="1"/>
+  </cfdi:Conceptos><cfdi:Impuestos TotalImpuestosTrasladados="21.60"><cfdi:Traslados><cfdi:Traslado Importe="21.60"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Comprobante>`);
+  assert.deepEqual([...c.map(x => x.neto)], [110, 50, 5, 1], "los impuestos globales del comprobante no se suman otra vez al último");
+  const iva = '<Impuestos><Traslados><Traslado Importe="16"/></Traslados></Impuestos></Concepto>';
+  assert.deepEqual([...S._cfdiConceptos('<Concepto Descripcion="a" Importe="100"></Concepto><Concepto Descripcion="a" Importe="100">' + iva).map(x => x.neto)], [100, 116],
+    "dos renglones idénticos por fuera: cada uno con SUS impuestos");
+  assert.equal(c[0].desc, "Queso > 1 kg", "un «>» dentro de las comillas no corta la etiqueta");
+  assert.equal(c[0].importe, 100, "el importe comercial, del que sale el precio, no cambia");
+});
+t("los conceptos guardados topan en 300; para dividir se leen todos", () => {
+  const xml = "<Conceptos>" + '<Concepto Descripcion="a" Importe="1"/>'.repeat(320) + "</Conceptos>";
+  assert.equal(S._cfdiConceptos(xml).length, 300);
+  assert.equal(S._cfdiConceptos(xml, Infinity).length, 320);
+});
 t("el complemento de nómina se lee del XML", () => {
   const xml = '<cfdi:Comprobante Total="123649.20"><nomina12:Nomina TotalPercepciones="124365.74" TotalDeducciones="719.13" TotalOtrosPagos="2.59"/></cfdi:Comprobante>';
   const n = S._cfdiNomina(xml);
@@ -7801,6 +7818,18 @@ t("una factura genuinamente nueva no se marca", () => {
   const r = S.filterGmailDuplicates([adj("nueva.pdf", "ZZZZ", "m9")]);
   assert.equal(r[0]._isDup, false);
   assert.ok(r[0]._huella);
+});
+t("un correo con varias facturas: atender una no esconde a las demás", () => {
+  const de = (uuid, b64) => ({ ...adj(uuid + ".pdf", b64, "m-5"), cfdi: { uuid, folio: "F" + uuid } });
+  S._gmailRevisados = [{ id: "h1", huella: S._gmailHuella("AAAA"), uuid: "U-1", msgId: "m-5", estado: "capturado", por: "Ana" }];
+  S.state = { activeWeek: "w1", weeks: [{ id: "w1", cortes: [], retiros: [], gastos: [
+    { id: "g1", _gmailMsgId: "m-5", cfdiUuid: "U-1", factura: "FU-1", importe: 100, fecha: "2026-12-04" },
+    { id: "g3", cfdiUuid: "u-3", factura: "FU-3", importe: 100, fecha: "2026-12-04" } ] }] };
+  const r = S.filterGmailDuplicates([de("U-1", "AAAA"), de("U-2", "BBBB"), de("U-3", "CCCC"), adj("orden.pdf", "DDDD", "m-5")]);
+  assert.deepEqual([...r.map(x => x._isDup)], [true, false, true, true]);
+  assert.equal(r[2]._dupReason, "Ya capturada", "por su UUID, aunque se haya capturado desde SAT");
+  S._gmailRevisados = [];
+  assert.equal(S.filterGmailDuplicates([de("U-2", "BBBB")])[0]._isDup, false, "tampoco la tapa el gasto de su hermana");
 });
 t("se conserva la detección por msg_id contra los gastos ya capturados", () => {
   S._gmailRevisados = [];

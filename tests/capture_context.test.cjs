@@ -18,7 +18,7 @@ function fixture(){
   Object.assign(S,{
     CicsaExpenseClassification:classification,_normCat:classification.norm,Option:class {constructor(text,value){this.text=text;this.value=value;}},
     _capturaRevision:0,capturedFile:null,capturedB64:null,capturedDataURL:null,splitData:null,
-    _cfdiGmail:null,_cfdiOrigen:null,_esComplementoIA:false,_productosPreleidos:null,
+    _cfdiGmail:null,_xmlGmail:'',_cfdiOrigen:null,allGastosAllWeeks:()=>saved,_esComplementoIA:false,_productosPreleidos:null,
     _fechaAsumida:false,_gmailPendienteCaptura:null,satCFDIs:[],_cfdisStore:[],gmailItems:[],
     document:{getElementById:field,createElement:element,
       addEventListener:(name,fn)=>{if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn);},
@@ -39,7 +39,7 @@ function fixture(){
     '_cfdiUuidDeEsteFormulario','leerDocumento','datosDeCaptura','analizarDivision','gmailProcessItem',
     'handleFile','_optimizarCaptura','checkFormaPago','aplicarFormaPagoDeCfdi','aplicarCategoriaNomina','xmlDelCorreo','guardarCfdiDelCorreo','categoriaNominaFiscal','categoriasCaptura','prepararRevisionProductos',
     'incorporarCongelados','splitGuardar','openSplitModal','closeSplitModal','renderSplitRows','updateSplitDiff',
-    'splitGuardarUno','cambiarClasificacionSplit']) vm.runInContext(extractFunction(name),S);
+    'splitGuardarUno','cambiarClasificacionSplit','avisarVentaPropia','gastosDelProveedor','prepararDesdeCfdi','mostrarSugerencia','avisoDesdeCfdi','leerDesdeXml']) vm.runInContext(extractFunction(name),S);
   function installUI(){
     const source=fs.readFileSync(path.join(__dirname,'../assets/workspace.js'),'utf8');
     const start=source.indexOf("  const extracted=document.getElementById('extractedCard');");
@@ -291,6 +291,87 @@ test('división conserva XML y recuerda papa congelada sin mover la verdura fres
   assert.equal(g.S.splitData.partidas[0].categoria,'Congelados');
   assert.equal(g.S.splitData.partidas[1].categoria,'Frutas y Verduras');
   assert.equal(g.S._productosPreleidos[0].precio_unitario,50);
+});
+// Factura inventada con lo que traen las de verdad: descuento por renglón, IVA en unos sí y en otros no.
+const XML_MIXTO=`<?xml version="1.0"?><cfdi:Comprobante Version="4.0" Serie="T" Folio="55" TipoDeComprobante="I" Fecha="2026-12-17T10:21:46" SubTotal="430.00" Descuento="10.00" Total="436.00" FormaPago="03" MetodoPago="PUE">
+<cfdi:Emisor Rfc="TIE010101AAA" Nombre="TIENDA DE PRUEBA"/><cfdi:Receptor Rfc="EMP010101AAA" Nombre="EMPRESA"/><cfdi:Conceptos>
+<cfdi:Concepto ClaveProdServ="50112000" NoIdentificacion="0007" Cantidad="2" Descripcion="HAMB X" ValorUnitario="100" Importe="200.00" Descuento="10.00"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Importe="0.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+<cfdi:Concepto ClaveProdServ="50404600" Cantidad="10" Descripcion="LECHUGA" ValorUnitario="13" Importe="130.00"/>
+<cfdi:Concepto ClaveProdServ="47131800" Cantidad="1" Descripcion="CLORO" ValorUnitario="100" Importe="100.00"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Importe="16.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+</cfdi:Conceptos><cfdi:Complemento><tfd:TimbreFiscalDigital UUID="11111111-2222-3333-4444-555555555555"/></cfdi:Complemento></cfdi:Comprobante>`;
+function abrirCorreo(xml=XML_MIXTO,cambios={}){
+  const f=fixture();f.ia=0;f.S.state={weeks:[],budget:{},categorias:['Cárnicos','Frutas y Verduras','Artículos de limpieza','Otro']};
+  f.S.catsActuales=()=>f.S.state.categorias;
+  f.S.fetch=async()=>{f.ia++;return {ok:true,status:200,json:async()=>({proveedor:'IA',importe:1})};};
+  f.S.registrarGmailRevisado=()=>{};f.S.guardarCfdisEnStore=async l=>{f.cfdis=l;};
+  f.S.gmailItems=[{mime_type:'application/octet',filename:'f.pdf',msg_id:'m',data_b64:'eA==',xml_b64:Buffer.from(xml).toString('base64'),
+    cfdi:{tipo:'I',folio:'T55',uuid:'11111111-2222-3333-4444-555555555555',proveedor:'TIENDA DE PRUEBA',rfc:'TIE010101AAA',fecha:'2026-12-17',total:436,formaPago:'03',metodoPago:'PUE'},...cambios}];
+  f.abrir=async()=>{await f.S.gmailProcessItem(0);await f.callbacks.at(-1)();};
+  return f;
+}
+test('Gmail con XML: se divide con los renglones timbrados, sin llamar a la IA',async()=>{
+  const f=abrirCorreo();await f.abrir();
+  assert.equal(f.ia,0,'ni un token');
+  assert.deepEqual([...f.S.splitData.partidas.map(p=>[p.nombre,p.categoria,p.importe].join('|'))],['HAMB X|Cárnicos|190','LECHUGA|Frutas y Verduras|130','CLORO|Artículos de limpieza|116']);
+  assert.match(f.field('statusLectura').textContent,/sin IA.*3 renglones/);assert.equal(f.field('btnDividir').style.display,'flex');
+  f.S.guardarGasto();assert.equal(f.saved.length,0,'primero se revisa');
+  f.S.splitGuardar();assert.equal(f.saved.length,1);
+  const g=f.saved[0];
+  assert.equal(g.importe,436);assert.equal(g._partidas.reduce((s,p)=>s+p.importe,0),436);
+  assert.equal(g.cfdiUuid,'11111111-2222-3333-4444-555555555555','ligado a su CFDI');
+  assert.equal(g._clasificacionProductos[0].codigo_proveedor,'0007');assert.equal(g.formaPago,f.field('fFormaPago').value);
+  await null;assert.equal(f.cfdis[0].conceptos.length,3);
+});
+test('XML: lo que nadie sabe clasificar se pide, no se guarda como «Otro»',async()=>{
+  const f=abrirCorreo(XML_MIXTO.replace('47131800','78101800'));await f.abrir();
+  assert.match(f.field('statusLectura').textContent,/Falta elegir la categoría de <strong>1/);
+  f.S.openSplitModal();f.S.splitGuardar();assert.equal(f.saved.length,0);assert.match(f.field('splitError').textContent,/categorías/);
+  f.S.cambiarClasificacionSplit(2,'Otro');f.S.splitGuardar();assert.equal(f.saved.length,1);
+});
+test('XML: un impuesto que no está en los renglones se avisa y no se reparte solo',async()=>{
+  const f=abrirCorreo(XML_MIXTO.replace('Total="436.00"','Total="440.00"'));f.S.gmailItems[0].cfdi.total=440;await f.abrir();
+  assert.match(f.field('statusLectura').textContent,/no suman el total: faltan 4/);
+  f.S.splitGuardar();assert.equal(f.saved.length,0);assert.match(f.field('splitError').textContent,/no suman/);
+});
+test('lo corregido en el formulario es lo que se guarda al dividir, con sus notas',async()=>{
+  const f=abrirCorreo();await f.abrir();
+  f.field('fFecha').value='2026-12-18';f.field('fFactura').value='CORREGIDO';f.field('fNotas').value='urgente';f.field('fProv').value='NOMBRE OFICIAL';
+  f.S.openSplitModal();f.S.splitGuardar();
+  assert.equal(f.saved[0].fecha,'2026-12-18');assert.equal(f.saved[0].factura,'CORREGIDO');assert.equal(f.saved[0].notas,'urgente');
+  assert.equal(f.saved[0].proveedor,'NOMBRE OFICIAL');
+});
+test('todo en una categoría se guarda como gasto normal, no como división de uno',async()=>{
+  const f=abrirCorreo();await f.abrir();for(let i=0;i<3;i++)f.S.cambiarClasificacionSplit(i,'Cárnicos');f.S.splitGuardar();
+  assert.equal(f.saved[0].categoria,'Cárnicos');assert.equal('_dividida' in f.saved[0],false);assert.equal('_partidas' in f.saved[0],false);
+  assert.equal(f.saved[0]._clasificacionProductos.length,3);
+});
+test('un solo renglón propone su categoría sin abrir la división; la nómina tampoco gasta IA',async()=>{
+  const uno=XML_MIXTO.replace(/<cfdi:Concepto ClaveProdServ="50404600"[\s\S]*CLORO[\s\S]*?<\/cfdi:Concepto>/,'').replace('Total="436.00"','Total="190.00"');
+  const f=abrirCorreo(uno);f.S.gmailItems[0].cfdi.total=190;let puesta;f.S.Option=class{constructor(t,v){puesta=v;this.value=v;}};await f.abrir();
+  assert.equal(f.S.splitData,null);assert.equal(puesta,'Cárnicos');assert.equal(f.ia,0);
+  const n=abrirCorreo(XML_MIXTO.replace('TipoDeComprobante="I"','TipoDeComprobante="N"'));n.S.gmailItems[0].cfdi.tipo='N';await n.abrir();
+  assert.equal(n.ia,0);assert.equal(n.S.splitData,null);
+});
+test('sin XML, o con uno que no sirve, la IA lee el PDF como antes',async()=>{
+  for(const cambio of [{xml_b64:undefined},{xml_b64:Buffer.from('<cfdi:Comprobante TipoDeComprobante="I" Total="5"/>').toString('base64')}]){
+    const f=abrirCorreo(XML_MIXTO,cambio);await f.abrir();assert.equal(f.ia,1);
+  }
+});
+test('un gasto sin categoría se confirma antes de guardar',()=>{
+  const f=fixture();f.openSAT();let pregunta='';f.S.confirm=m=>{pregunta=m;return false;};
+  f.S.guardarGasto();assert.equal(f.saved.length,0);assert.match(pregunta,/no tiene categoría/);
+  f.field('fCategoria').value='Gas';f.S.guardarGasto();assert.equal(f.saved.length,1);
+});
+test('una venta propia no se guarda ni como factura dividida',async()=>{
+  const f=abrirCorreo();await f.abrir();f.S.rfcPropio=()=>'TIE010101AAA';f.S.splitGuardar();
+  assert.equal(f.saved.length,0);assert.match(f.alerts[0],/EMITIÓ TU EMPRESA/);
+});
+test('capturar desde SAT también llega con sus renglones, si el CFDI guardado los pesa',()=>{
+  const f=abrirCorreo(),c=f.S.parseCFDIXML(XML_MIXTO);
+  f.S.satCFDIs=[c];f.S.preLlenarCaptura('TIENDA DE PRUEBA',c.fecha,'T55',436,c.uuid);
+  assert.equal(f.S.splitData.partidas.length,3);assert.equal(f.S._cfdiOrigen.uuid,c.uuid);
+  const viejo={...c,conceptos:c.conceptos.map(({neto,...x})=>x)};
+  f.S.satCFDIs=[viejo];f.S.preLlenarCaptura('TIENDA DE PRUEBA',c.fecha,'T55',436,c.uuid);assert.equal(f.S.splitData,null);
 });
 test('cerrar sin guardar y descartar división no persisten reglas ni gastos',async()=>{
   const f=frozenFixture();await f.S.leerDocumento();f.S.splitData.partidas[0]._recordar=true;

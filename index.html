@@ -633,7 +633,7 @@ body.snav-min .side-theme span { display:none; }
 <link rel="stylesheet" href="assets/workspace.css?v=20260926-palette2">
 <link rel="stylesheet" href="assets/budget-dark.css?v=20261210-juntas1">
 <link rel="stylesheet" href="assets/expense-classification.css?v=20260926-congelados1">
-<script src="assets/expense-classification.js?v=20260926-congelados1" integrity="sha384-lP3OZXuIgH5Z2uRsfe/kX3IugW6Yn+avwp4fhFhV7qNNV3EfJc0Z4B0LDkBNj10e" crossorigin="anonymous"></script>
+<script src="assets/expense-classification.js?v=20270101-xml1" integrity="sha384-0nmyAP5KK0rvEkuxDT+3GSm3yK2EQdTJB36aw5FH3IksCOtZscLpfjK9gqsrJdCm" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="assets/ingredients.css?v=20261127-ux1" integrity="sha384-Y/odxn6zy36nyOww/JgS834A9JZEYkrF2qhvJC1FVFTz9VJf2zwEh+uFMkxk//K6" crossorigin="anonymous">
 <script src="assets/ingredients-core.js?v=20261202-exportar1" integrity="sha384-7XsmhmQXJh1o99Shpr+lOTm4jeuPJZsiZmXMGkT9WkuQTSBlRNKMPg2cmYin98Fx" crossorigin="anonymous"></script>
 <script src="assets/ingredients-store.js?v=20261014-historial3" integrity="sha384-GOsOADZDUnrxXP8/Kx0Za73SvCsOzy5i7BWUJoWK6eGgAFZh5iPcVC+XstyFv+gM" crossorigin="anonymous"></script>
@@ -2157,7 +2157,7 @@ body.snav-min .side-theme span { display:none; }
 // todos los equipos traen la misma versión: GitHub Pages y los navegadores guardan copia en
 // caché, así que alguien puede seguir usando la app vieja sin notarlo. Se muestra en la
 // pantalla de acceso, en el menú del usuario y en la esquina inferior derecha.
-const APP_BUILD = "2027-01-01-egresos-v68";
+const APP_BUILD = "2027-01-01-egresos-v69";
 // Pinta la versión donde se pueda comparar entre equipos, sin esperar a que cargue nada más.
 (function(){
   // Sin prefijo: APP_BUILD ya trae su propia marca de versión al final ("…-egresos-v8"), así que
@@ -5017,15 +5017,7 @@ async function leerDocumento(){
       const grupos=CicsaExpenseClassification.group(splitData.partidas);
       if(grupos.length===1)data.categoria=grupos[0].categoria;
     }
-    if(data.categoria){
-      const sel=document.getElementById("fCategoria");
-      if(![...sel.options].some(o=>o.value===data.categoria))sel.add(new Option(data.categoria,data.categoria));
-      for(let i=0;i<sel.options.length;i++){ if(sel.options[i].value===data.categoria){sel.selectedIndex=i;break;} }
-      checkOtro();
-    }
-    document.getElementById("btnDividir").style.display=splitData?"flex":"none";
-    document.getElementById("btnDividir").textContent="Revisar productos y categorías";
-    document.getElementById("extractedCard").style.display="block";
+    mostrarSugerencia(data.categoria);
     setStatusHTML("statusLectura",
       bloqueoComplementoPago(_cfdiGmail, _esComplementoIA)
         ? `🚫 <strong>Esto parece un COMPLEMENTO DE PAGO, no una factura de gasto.</strong><br>`+
@@ -5339,6 +5331,20 @@ function avisoGastoFueraDeVista(fecha, periodo, fechaCorte, semanas){
   return `${base} ${donde} Cámbiate a la semana «${etqSuya}», que es la que cubre esa fecha.`;
 }
 
+// Una venta propia no se discute: el RFC del emisor es el tuyo y eso lo dice el timbrado.
+// El mismo RFC efectivo que usa el cruce: si el bloqueo dependiera de que alguien tecleó el
+// RFC, no protegería justo el caso que falló. Vale para el gasto normal y para el dividido.
+function avisarVentaPropia(){
+  if(motivoNoEsGasto(_cfdiGmail, rfcPropioEfectivo(_cfdisStore||[], (typeof rfcPropio==="function"?rfcPropio():"")).rfc) !== "propio") return false;
+  const _fp = (_cfdiGmail.serie||"")+(_cfdiGmail.folioComp||"") || _cfdiGmail.folio || "";
+  alert(`🚫 NO se puede registrar como gasto.\n\n`+
+        `El comprobante ${_fp} lo EMITIÓ TU EMPRESA (RFC ${_cfdiGmail.rfc}): es una venta, un `+
+        `INGRESO — no una compra.\n\n`+
+        `Si se captura como gasto, el mismo dinero queda de los dos lados del balance: el `+
+        `subtotal como ingreso y el total como egreso.\n\n`+
+        `Tus ventas ya entran solas al Balance desde el XML. Aquí no hay nada que capturar.`);
+  return true;
+}
 function guardarGasto(){
   // Evita que el botón principal ignore las correcciones por producto.
   if(splitData?._porProducto){openSplitModal();return;}
@@ -5361,19 +5367,8 @@ function guardarGasto(){
     cfdiUuid:_cfdiUuidDeEsteFormulario()
   };
   if(!gasto.proveedor||!(gasto.importe>0)){ setStatus("statusGuardar","⚠ Proveedor e importe (mayor que cero) son obligatorios.","err"); return; }
-  // Una venta propia no se discute: el RFC del emisor es el tuyo y eso lo dice el timbrado.
-  // El mismo RFC efectivo que usa el cruce: si el bloqueo dependiera de que alguien tecleó el
-  // RFC, no protegería justo el caso que falló.
-  if(motivoNoEsGasto(_cfdiGmail, rfcPropioEfectivo(_cfdisStore||[], (typeof rfcPropio==="function"?rfcPropio():"")).rfc) === "propio"){
-    const _fp = (_cfdiGmail.serie||"")+(_cfdiGmail.folioComp||"") || _cfdiGmail.folio || "";
-    alert(`🚫 NO se puede registrar como gasto.\n\n`+
-          `El comprobante ${_fp} lo EMITIÓ TU EMPRESA (RFC ${_cfdiGmail.rfc}): es una venta, un `+
-          `INGRESO — no una compra.\n\n`+
-          `Si se captura como gasto, el mismo dinero queda de los dos lados del balance: el `+
-          `subtotal como ingreso y el total como egreso.\n\n`+
-          `Tus ventas ya entran solas al Balance desde el XML. Aquí no hay nada que capturar.`);
-    return;
-  }
+  if(!catFinal && !confirm("Este gasto no tiene categoría: no va a contar en ningún presupuesto.\n\n¿Guardarlo así?")) return;
+  if(avisarVentaPropia()) return;
   const _bloq = bloqueoComplementoPago(_cfdiGmail, _esComplementoIA);
   if(_bloq === "bloqueo"){
     // El XML timbrado dice que es tipo P. Eso no se discute: no se guarda como gasto.
@@ -5658,6 +5653,59 @@ function prepararRevisionProductos(data,encabezado){
     total:Number(encabezado.importe),partidas,_porProducto:true};
   return true;
 }
+// Los gastos ya capturados de este proveedor, con cualquiera de sus nombres fusionados.
+function gastosDelProveedor(proveedor){
+  const clave=_claveProveedor(proveedorOficial(proveedor));
+  return clave ? allGastosAllWeeks().filter(g=>_claveProveedor(proveedorOficial(g.proveedor))===clave) : [];
+}
+// Deja lista la división con los renglones TIMBRADOS: importes exactos, sin IA ni tokens. La
+// categoría la sugieren, en orden, tus reglas guardadas, «congelado» en la descripción, lo que
+// guardaste la última vez para ese producto, la clave del SAT y el proveedor; la que nadie
+// sugiere se queda vacía y se pide al guardar. Con un solo renglón no hay nada que dividir: solo
+// se propone su categoría. Devuelve null si el CFDI no sirve para esto y hay que usar la IA.
+function prepararDesdeCfdi(conceptos,cabecera){
+  if(!Array.isArray(conceptos)||!conceptos.length||!(Number(cabecera.importe)>0))return null;
+  if(conceptos.some(c=>!Number.isFinite(c.neto)||c.neto<0))return null;
+  const cats=categoriasCaptura(), K=CicsaExpenseClassification;
+  const {productos,ajuste}=K.fromCfdi(conceptos,cabecera.importe,cabecera.proveedor,cats,gastosDelProveedor(cabecera.proveedor));
+  const partidas=K.rows(productos,cabecera.proveedor,state.reglasClasificacionProductos||{},cats);
+  const usadas=[...new Set(partidas.filter(p=>p.importe>0).map(p=>p.categoria))];
+  splitData=partidas.length>1
+    ? {proveedor:cabecera.proveedor,fecha:cabecera.fecha,factura:cabecera.factura,total:Number(cabecera.importe),partidas,_porProducto:true,_deXml:true,_ajuste:ajuste}
+    : null;
+  return {n:partidas.length,sin:partidas.filter(p=>!p.categoria&&p.importe>0).length,categoria:usadas.length===1?usadas[0]:'',
+    diferencia:Math.round((Number(cabecera.importe)-partidas.reduce((s,p)=>s+p.importe,0))*100)/100};
+}
+// Pone la categoría sugerida en el formulario y enseña el botón de revisar si hay división.
+function mostrarSugerencia(categoria){
+  if(categoria){
+    const sel=document.getElementById("fCategoria");
+    if(![...sel.options].some(o=>o.value===categoria))sel.add(new Option(categoria,categoria));
+    for(let i=0;i<sel.options.length;i++){ if(sel.options[i].value===categoria){sel.selectedIndex=i;break;} }
+    checkOtro();
+  }
+  document.getElementById("btnDividir").style.display=splitData?"flex":"none";
+  document.getElementById("btnDividir").textContent="Revisar productos y categorías";
+  document.getElementById("extractedCard").style.display="block";
+}
+function avisoDesdeCfdi(r){
+  const partes=[`✅ <strong>Datos tomados del CFDI (XML)</strong>, sin IA: fecha, folio e importe exactos${r.n>1?` y sus <strong>${r.n} renglones</strong>`:""}.`];
+  if(r.sin)partes.push(r.n>1?`Falta elegir la categoría de <strong>${r.sin}</strong>: se pide al guardar.`:"Elige la categoría.");
+  else partes.push("Revisa la categoría y guarda.");
+  if(r.n>1&&Math.abs(r.diferencia)>=0.01)partes.push(`⚠ Los renglones no suman el total: ${r.diferencia>0?"faltan":"sobran"} ${fmt(Math.abs(r.diferencia))} (un impuesto local o un cargo global que el XML no pone en ningún renglón). Repártelos al dividir, o guárdala como un solo gasto.`);
+  return partes.join(" ");
+}
+// La factura del correo, leída de su XML. false si no se pudo: entonces la lee la IA, como antes.
+function leerDesdeXml(){
+  if(!_xmlGmail)return false;
+  const c=parseCFDIXML(_xmlGmail);
+  if(!c||c.tipo!=="I")return false;
+  const r=prepararDesdeCfdi(_cfdiConceptos(_xmlGmail,Infinity),datosDeCaptura(_cfdiGmail||c,{}));
+  if(!r)return false;
+  mostrarSugerencia(r.categoria);
+  setStatusHTML("statusLectura",avisoDesdeCfdi(r),"ok");
+  return true;
+}
 function incorporarCongelados(categorias){
   if(categorias.some(c=>_normCat(c)==='congelados')&&Array.isArray(state.categorias)&&!state.categorias.some(c=>_normCat(c)==='congelados')){
     state.categorias=[...state.categorias,'Congelados'];
@@ -5682,12 +5730,17 @@ async function analizarDivision(proveedor,fecha,factura,total){
 
 function openSplitModal(){
   if(!splitData) return;
-  document.getElementById("splitProv").textContent=splitData.proveedor||document.getElementById("fProv").value;
-  document.getElementById("splitFecha").textContent=fmtDate(splitData.fecha||document.getElementById("fFecha").value);
-  document.getElementById("splitFactura").textContent=splitData.factura||document.getElementById("fFactura").value||"—";
+  // Lo que se corrigió en el formulario manda: el total que se escribió es el que hay que cuadrar.
+  const importe=parseFloat(document.getElementById("fImporte").value);
+  if(importe>0) splitData.total=importe;
+  document.getElementById("splitProv").textContent=document.getElementById("fProv").value||splitData.proveedor;
+  document.getElementById("splitFecha").textContent=fmtDate(document.getElementById("fFecha").value||splitData.fecha);
+  document.getElementById("splitFactura").textContent=document.getElementById("fFactura").value||splitData.factura||"—";
   document.getElementById("splitDocTotal").textContent=fmt(splitData.total);
   document.getElementById("splitError").textContent="";
-  document.getElementById("splitSub").textContent=splitData._porProducto
+  document.getElementById("splitSub").textContent=splitData._deXml
+    ? "Renglones e importes tomados del XML: ya llevan sus impuestos y descuentos. Revisa la categoría de cada uno."+(splitData._ajuste?` Ajuste por redondeo del timbrado: ${fmt(splitData._ajuste)}.`:"")
+    : splitData._porProducto
     ? "Revisa cada producto. Se guarda una sola factura con su desglose por categoría."
     : "Este desglose solo contiene grupos. Puedes cambiar su categoría, pero no recordar reglas de productos individuales.";
   renderSplitRows(); document.getElementById("splitModal").classList.add("open");
@@ -5705,9 +5758,9 @@ function renderSplitRows(){
   const container=document.getElementById("splitRows"); container.innerHTML="";
   (splitData.partidas||[]).forEach((p,i)=>{
     const row=document.createElement("div"); row.className="split-row";
-    const opts=[...new Set([...categoriasCaptura(),p.categoria])].filter(Boolean).map(c=>`<option value="${esc(c)}" ${c===p.categoria?'selected':''}>${esc(c)}</option>`).join("");
+    const opts=(p.categoria?"":'<option value="" selected disabled>— Elige la categoría —</option>')+[...new Set([...categoriasCaptura(),p.categoria])].filter(Boolean).map(c=>`<option value="${esc(c)}" ${c===p.categoria?'selected':''}>${esc(c)}</option>`).join("");
     const puedeRecordar=p._producto&&CicsaExpenseClassification.identity(splitData.proveedor,p);
-    const origen={regla:'Tu regla guardada tiene prioridad.',descripcion:'Congelado explícito en la descripción.',ia:'Sugerencia de IA; verifica la presentación.',manual:'Tu corrección. Se recordará al guardar si la casilla está marcada.'}[p.fuente]||'';
+    const origen={regla:'Tu regla guardada tiene prioridad.',descripcion:'Congelado explícito en la descripción.',ia:'Sugerencia de IA; verifica la presentación.',historial:'Como lo guardaste la última vez.',sat:'Sugerida por la clave del SAT de este renglón.',proveedor:'La que usas siempre con este proveedor.',sin:'Sin sugerencia: elige la categoría.',manual:'Tu corrección. Se recordará al guardar si la casilla está marcada.'}[p.fuente]||'';
     row.innerHTML=`<div><div class="split-product-name">${esc(p.nombre||p.descripcion||'Partida manual')}</div>
       ${p._producto?`<p class="split-product-meta">${p.codigo_proveedor?'Código del proveedor: '+esc(p.codigo_proveedor):'Se identifica por descripción completa'}${p.tipo_alimento?' · Tipo de alimento: '+esc(p.tipo_alimento):''}</p>`:''}
       <label class="split-category-label" for="splitCat${i}">Categoría de gasto</label>
@@ -5728,7 +5781,7 @@ function updateSplitDiff(){
   const summary=document.getElementById("splitCategorySummary");
   const valid=CicsaExpenseClassification.valid(splitData.partidas);
   if(summary)summary.innerHTML=valid?CicsaExpenseClassification.group(splitData.partidas).map(p=>`<p><span>${esc(p.categoria)}</span><strong>${fmt(p.importe)}</strong></p>`).join(""):"Revisa los importes vacíos o inválidos.";
-  if(!valid){el.className="split-total-bad";el.textContent="Hay importes o categorías inválidos";warn.style.display="block";return;}
+  if(!valid){el.className="split-total-bad";el.textContent="Hay importes o categorías por completar";warn.style.display="block";return;}
   if(Math.abs(diff)<0.05){ el.className="split-total-ok"; el.textContent="✅ Cuadra perfectamente"; warn.style.display="none"; }
   else { el.className="split-total-bad"; el.textContent=`${diff>0?"Falta":"Sobra"} ${fmt(Math.abs(diff))}`; warn.style.display="block"; }
 }
@@ -5771,6 +5824,7 @@ function splitGuardar(){
   if(typeof _financialReady!=="undefined"&&!_financialReady){alert("Espera a que se verifique la sesión y la sincronización antes de guardar.");return;}
   const bloqueo=bloqueoComplementoPago(_cfdiGmail,_esComplementoIA);
   if(bloqueo==='bloqueo'){alert("Un complemento de pago no puede guardarse como gasto dividido.");return;}
+  if(avisarVentaPropia())return;
   if(bloqueo==='confirmar'&&!confirm("La IA sospecha que es un complemento de pago. ¿Confirmas que es una factura de compra antes de guardarla?"))return;
   const error=document.getElementById("splitError");
   let partidasAgrupadas,reglas;
@@ -5778,14 +5832,22 @@ function splitGuardar(){
     partidasAgrupadas=CicsaExpenseClassification.group(splitData.partidas);
     if(!partidasAgrupadas.length||!(Number(splitData.total)>0))throw new Error("Se requiere un total y al menos una partida mayores que cero.");
     reglas=CicsaExpenseClassification.updateRules(state.reglasClasificacionProductos,splitData.partidas,splitData.proveedor,new Date().toISOString(),typeof auth!=='undefined'?auth.currentUser?.uid:'');
-  }catch(e){error.textContent=e.message;return;}
+  }catch(e){
+    error.textContent=e.message;
+    // Con veinte renglones, el que falta puede estar fuera de la vista: se lleva a él.
+    const falta=splitData.partidas.findIndex(p=>!p.categoria);
+    if(falta>=0) document.getElementById("splitCat"+falta)?.focus();
+    return;
+  }
   const suma=(splitData.partidas||[]).reduce((s,p)=>s+parseFloat(p.importe||0),0);
   const total=parseFloat(splitData.total||0), diff=Math.abs(total-suma);
   if(splitData._porProducto&&Math.round(diff*100)>1){error.textContent="Los renglones no suman el total de la factura. Revisa importes, impuestos y descuentos antes de guardar; no se repartirán diferencias automáticamente.";return;}
   if(diff>1){ if(!confirm(`La suma (${fmt(suma)}) difiere del total (${fmt(total)}) en ${fmt(diff)}. ¿Guardar de todas formas?`)) return; }
-  const proveedor=canonizarProveedor(splitData.proveedor||document.getElementById("fProv").value);
-  const fecha=splitData.fecha||document.getElementById("fFecha").value;
-  const factura=splitData.factura||document.getElementById("fFactura").value;
+  // El formulario manda: antes se guardaba lo leído aunque alguien hubiera corregido la fecha o el
+  // folio a mano. Las reglas sí van con el nombre que trae el documento, que es el que vuelve.
+  const proveedor=canonizarProveedor(document.getElementById("fProv").value||splitData.proveedor);
+  const fecha=document.getElementById("fFecha").value||splitData.fecha;
+  const factura=document.getElementById("fFactura").value.trim()||splitData.factura;
   const _dup=findDuplicate(proveedor,total,fecha,factura,_cfdiUuidDeEsteFormulario());
   if(_dup){
     const _msg=`⚠ DUPLICADO DETECTADO\n\n${_dup.reason}\n\nGasto existente:\n${_dup.gasto.proveedor} · ${fmt(_dup.gasto.importe)} · ${fmtDate(_dup.gasto.fecha)}\n\n¿Guardar de todas formas?`;
@@ -5798,11 +5860,12 @@ function splitGuardar(){
   const wk=getActiveWeek();
   const id=Date.now().toString()+Math.random().toString(36).slice(2,6);
   const partidasValidas=partidasAgrupadas.map(p=>({...p,categoria:canonizarCategoria(p.categoria)}));
+  const dividida=partidasValidas.length>1;   // todo en una categoría es un gasto normal, no una división de uno
   const clasificacion=splitData.partidas.filter(p=>p._producto).map(p=>({nombre:p.nombre,codigo_proveedor:p.codigo_proveedor||'',categoria:p.categoria,tipo_alimento:p.tipo_alimento||'',importe:p.importe}));
   wk.gastos.push({
     id, proveedor, fecha, factura,
-    importe:total, categoria:"Dividida", notas:"",
-    esOtro:false, respaldo:null,
+    importe:total, categoria:dividida?"Dividida":partidasValidas[0].categoria, notas:document.getElementById("fNotas").value.trim(),
+    esOtro:!dividida&&partidasValidas[0].categoria==="Otro", respaldo:null,
     formaPago:document.getElementById("fFormaPago")?.value||"efectivo",
     vencimiento:document.getElementById("fFormaPago")?.value==="credito"?(document.getElementById("fVencimiento")?.value||""):"",
     estadoPago:document.getElementById("fFormaPago")?.value==="credito"?"pendiente":"pagado",
@@ -5811,8 +5874,7 @@ function splitGuardar(){
     _gmailFile:capturedFile?.name||null,
     cfdiUuid:_cfdiUuidDeEsteFormulario(),
     _clasificacionProductos:clasificacion,
-    _dividida:true,
-    _partidas:partidasValidas
+    ...(dividida?{_dividida:true,_partidas:partidasValidas}:{})
   });
   state.reglasClasificacionProductos=reglas;
   incorporarCongelados(partidasValidas.map(p=>p.categoria));
@@ -5827,7 +5889,7 @@ function splitGuardar(){
   _gmailPendienteCaptura=null;
   subirRespaldoAStorage(id, capturedB64, capturedFile?.type||"image/jpeg", factura);
   save(); closeSplitModal(); limpiarCaptura();
-  setStatus("statusLectura",`✅ Factura guardada — total ${fmt(total)} dividido en ${partidasValidas.length} categorías (ver Presupuesto/Reporte).`,"ok");
+  setStatus("statusLectura",`✅ Factura guardada — total ${fmt(total)} ${dividida?`dividido en ${partidasValidas.length} categorías (ver Presupuesto/Reporte)`:`en ${partidasValidas[0].categoria}`}.`,"ok");
 }
 function splitGuardarUno(){
   if(!splitData){ alert("Esta división ya no está disponible. Vuelve a leer la factura con IA."); closeSplitModal(); return; }
@@ -8813,16 +8875,18 @@ async function conciliarDesdeStore(){
   setStatus("satStatus",`✅ Conciliado desde la nube — ${enRango.length} CFDI del periodo.`,"ok");
 }
 
-// Lee un atributo de la ETIQUETA de apertura cuyo nombre local sea `tagLocal` (ignora el prefijo
-// de namespace: cfdi:, tfd:, etc.). Case-insensitive en el nombre del atributo para cubrir CFDI
-// 3.2 (minúsculas) y 3.3/4.0 (PascalCase). El \b evita falsos positivos (Total vs SubTotal,
-// Emisor vs Receptor).
-function _cfdiAttr(xml, tagLocal, attr){
-  const tag = xml.match(new RegExp("<(?:[\\w.-]+:)?"+tagLocal+"\\b[^>]*>", "i"));
-  if(!tag) return "";
-  const a = tag[0].match(new RegExp("\\b"+attr+"\\s*=\\s*\"([^\"]*)\"", "i"));
-  return a ? a[1] : "";
+// Las etiquetas de apertura cuyo nombre local sea `local` (ignora el prefijo: cfdi:, tfd:…).
+// Un «>» dentro de las comillas de un atributo es XML válido y no cierra la etiqueta.
+function _xmlTags(xml, local){
+  return String(xml==null?"":xml).match(new RegExp("<(?:[\\w.-]+:)?"+local+"\\b(?:\"[^\"]*\"|'[^']*'|[^\"'>])*>", "gi")) || [];
 }
+// Un atributo de una etiqueta. Sin distinguir mayúsculas: cubre CFDI 3.2 (minúsculas) y 3.3/4.0.
+// El \b evita falsos positivos (Total contra SubTotal).
+function _xmlAt(tag, attr){
+  const m = String(tag||"").match(new RegExp("\\b"+attr+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", "i"));
+  return m ? (m[1]!==undefined ? m[1] : m[2]) : "";
+}
+function _cfdiAttr(xml, tagLocal, attr){ return _xmlAt(_xmlTags(xml, tagLocal)[0], attr); }
 // Convierte el XML de un CFDI en el mismo formato que consume conciliarSAT: folio (UUID/Folio
 // Fiscal), rfc y nombre del emisor, fecha y total del comprobante. Cero tokens: todo sale del XML.
 // Los atributos del XML vienen escapados (&amp;, &quot;…): "JUGO SAZONADOR M&amp;E" debe quedar
@@ -8847,32 +8911,42 @@ function unidadDesdeClaveSAT(clave){
 // parsear: se guardaba solo el encabezado, así que los 725 renglones de un mes se perdían aunque
 // el precio venía en el archivo. Son la fuente de precios más exacta del sistema — dato fiscal,
 // cero tokens — y por eso ahora se conservan.
-function _cfdiConceptos(xml){
-  const TOPE = 300;   // un documento de Firestore no debe crecer sin límite
-  const tags = String(xml==null?"":xml).match(/<(?:[\w.-]+:)?Concepto\b[^>]*>/gi) || [];
-  const out = [];
-  for(const t of tags){
-    const a = (attr)=>{
-      const m = t.match(new RegExp("\\b"+attr+"\\s*=\\s*\"([^\"]*)\"", "i"));
-      return m ? m[1] : "";
-    };
-    const desc = _desescaparXml(a("Descripcion")).trim();
+// `neto` es lo que ese renglón pesa en el Total de la factura: Importe − Descuento + impuestos
+// trasladados − retenidos, los suyos. Con él se divide por categorías sin IA y suma el Total.
+function _cfdiConceptos(xml, tope=300){   // un documento de Firestore no debe crecer sin límite
+  const t = String(xml==null?"":xml), out = [], num = v => parseFloat(v)||0;
+  let desde = 0;
+  for(const tag of _xmlTags(t, "Concepto")){
+    const ini = t.indexOf(tag, desde) + tag.length;
+    desde = ini;
+    const desc = _desescaparXml(_xmlAt(tag,"Descripcion")).trim();
     if(!desc) continue;
+    let neto = num(_xmlAt(tag,"Importe")) - num(_xmlAt(tag,"Descuento"));
+    if(!tag.endsWith("/>")){
+      const resto = t.slice(ini), fin = resto.search(/<\/(?:[\w.-]+:)?Concepto\s*>/i);
+      // Solo el primer <Impuestos> del renglón: un complemento puede traer los de un tercero.
+      const imp = (fin<0 ? "" : resto.slice(0, fin)).match(/<(?:[\w.-]+:)?Impuestos\b[\s\S]*?<\/(?:[\w.-]+:)?Impuestos\s*>/i);
+      if(imp){
+        _xmlTags(imp[0], "Traslado").forEach(x=>{ neto += num(_xmlAt(x,"Importe")); });
+        _xmlTags(imp[0], "Retencion").forEach(x=>{ neto -= num(_xmlAt(x,"Importe")); });
+      }
+    }
     // NoIdentificacion es el SKU que el PROVEEDOR le pone al producto, y es lo único que
     // identifica un renglón sin depender de cómo esté escrita la descripción. Medido sobre los
     // XML reales de agosto y septiembre: viene en 98.7% y 98.9% de los renglones.
     // `clave` es otra cosa: ClaveProdServ, la clasificación oficial del SAT, que es gruesa.
-    const sku = _desescaparXml(a("NoIdentificacion")).trim();
+    const sku = _desescaparXml(_xmlAt(tag,"NoIdentificacion")).trim();
     out.push({
       desc,
-      clave:    a("ClaveProdServ"),
-      unidad:   a("ClaveUnidad"),
-      cantidad: parseFloat(a("Cantidad"))  || 0,
-      precio:   parseFloat(a("ValorUnitario")) || 0,
-      importe:  parseFloat(a("Importe"))   || 0,
+      clave:    _xmlAt(tag,"ClaveProdServ"),
+      unidad:   _xmlAt(tag,"ClaveUnidad"),
+      cantidad: num(_xmlAt(tag,"Cantidad")),
+      precio:   num(_xmlAt(tag,"ValorUnitario")),
+      importe:  num(_xmlAt(tag,"Importe")),
+      neto:     Math.round(neto*1e6)/1e6,
       ...(sku ? { sku } : {}),
     });
-    if(out.length >= TOPE) break;
+    if(out.length >= tope) break;
   }
   return out;
 }
@@ -8882,13 +8956,9 @@ function _cfdiConceptos(xml){
 // salen de la caja, solo que hacia el SAT). Sin esto no se puede registrar la nómina por su costo
 // real. Devuelve null cuando el CFDI no es de nómina.
 function _cfdiNomina(xml){
-  const t = String(xml==null?"":xml);
-  const tag = t.match(/<(?:[\w.-]+:)?Nomina\b[^>]*>/i);
+  const tag = _xmlTags(xml, "Nomina")[0];
   if(!tag) return null;
-  const num = (attr)=>{
-    const m = tag[0].match(new RegExp("\\b"+attr+"\\s*=\\s*\"([^\"]*)\"", "i"));
-    return m ? (parseFloat(m[1])||0) : 0;
-  };
+  const num = (attr)=> parseFloat(_xmlAt(tag, attr)) || 0;
   return {
     percepciones: num("TotalPercepciones"),
     deducciones:  num("TotalDeducciones"),
@@ -8901,19 +8971,14 @@ function _cfdiNomina(xml){
 // se le pagó a un proveedor en los XML devolvía complementos de $0 y sin saber qué saldaron.
 // Es un dato ADICIONAL: no cambia cómo se captura ni cómo se concilia. Null si no hay <Pago>.
 function _cfdiPago(xml){
-  const t = String(xml==null?"":xml);
-  const pagos = t.match(/<(?:[\w.-]+:)?Pago\b[^>]*>/gi) || [];
+  const pagos = _xmlTags(xml, "Pago"), at = _xmlAt;
   if(!pagos.length) return null;
-  const at = (tag, attr)=>{
-    const m = tag.match(new RegExp("\\b"+attr+"\\s*=\\s*\"([^\"]*)\"", "i"));
-    return m ? m[1] : "";
-  };
   let centavos = 0, fechaPago = "";
   pagos.forEach(p=>{
     centavos += Math.round((parseFloat(at(p,"Monto"))||0)*100);   // suma exacta en centavos
     if(!fechaPago) fechaPago = at(p,"FechaPago").slice(0,10);
   });
-  const doctos = (t.match(/<(?:[\w.-]+:)?DoctoRelacionado\b[^>]*>/gi) || []).slice(0,300).map(d=>({
+  const doctos = _xmlTags(xml, "DoctoRelacionado").slice(0,300).map(d=>({
     uuid:   at(d,"IdDocumento").trim().toUpperCase(),
     serie:  _desescaparXml(at(d,"Serie")).trim(),
     folio:  _desescaparXml(at(d,"Folio")).trim(),
@@ -10476,6 +10541,12 @@ function preLlenarCaptura(proveedor,fecha,folio,importe,uuid){
   document.getElementById("fProv").value=proveedor; document.getElementById("fFecha").value=fecha;
   document.getElementById("fFactura").value=folio; document.getElementById("fImporte").value=importe;
   document.getElementById("extractedCard").style.display="block"; checkDuplicateForm(); window.scrollTo(0,0);
+  // Los CFDI guardados desde v69 traen lo que pesa cada renglón; los de antes se capturan como
+  // siempre (al volver a subir su XML lo ganan). 300 es el tope guardado: ahí podrían faltar.
+  if(cfdi && cfdi.tipo==="I" && (cfdi.conceptos||[]).length<300){
+    const r=prepararDesdeCfdi(cfdi.conceptos,{proveedor,fecha,factura:folio,importe});
+    if(r){ mostrarSugerencia(r.categoria); setStatusHTML("statusLectura",avisoDesdeCfdi(r),"ok"); }
+  }
 }
 
 // ── Tarjeta: recibos de nómina capturados como gasto ──
@@ -12530,7 +12601,7 @@ async function registrarGmailRevisado(item, estado){
   const huella = item._huella || _gmailHuella(item.data_b64);
   if(!huella) return;
   const id = ("h"+huella).replace(/[^A-Za-z0-9_-]/g,"_");
-  const data = { huella, msgId:item.msg_id||"", filename:item.filename||"", sender:item.sender||"",
+  const data = { huella, uuid:item.cfdi?.uuid||"", msgId:item.msg_id||"", filename:item.filename||"", sender:item.sender||"",
                  subject:item.subject||"", fechaCorreo:item.date||"", estado,
                  por:(currentNombre||currentUser?.email||""), ts:new Date().toISOString() };
   try{
@@ -12544,7 +12615,7 @@ async function registrarGmailRevisado(item, estado){
 function filterGmailDuplicates(items){
   const todos=allGastosAllWeeks();
   const porHuella={}, porMsg={};
-  (_gmailRevisados||[]).forEach(r=>{ if(r.huella) porHuella[r.huella]=r; if(r.msgId) porMsg[r.msgId]=r; });
+  (_gmailRevisados||[]).forEach(r=>{ if(r.huella) porHuella[r.huella]=r; if(r.msgId) (porMsg[r.msgId]=porMsg[r.msgId]||[]).push(r); });
   const enEstaTanda={};
   return items.map((item,i)=>{
     const huella = item._huella || _gmailHuella(item.data_b64);
@@ -12553,10 +12624,15 @@ function filterGmailDuplicates(items){
     // 1) Registro compartido: es el unico que sobrevive a reiniciar el servidor.
     const rh=huella&&porHuella[huella];
     if(rh) return marca(rh.estado==="descartado"?`Ya descartada${quien(rh)}`:`Ya revisada${quien(rh)}`);
-    const rm=item.msg_id&&porMsg[item.msg_id];
+    // Un correo puede traer varias facturas: que una ya se haya atendido no dice nada de las
+    // demás. Con el UUID de cada una se distinguen; sin él, el correo entero sigue contando.
+    const uuid=item.cfdi?.uuid||"", folio=item.cfdi?.folio||"";
+    const porUuid=uuid&&todos.find(g=>String(g.cfdiUuid||"").toUpperCase()===uuid.toUpperCase());
+    if(porUuid) return marca("Ya capturada");
+    const rm=item.msg_id&&(porMsg[item.msg_id]||[]).find(r=>!comprobantesDistintos(uuid,"",r.uuid,""));
     if(rm) return marca(rm.estado==="descartado"?`Correo ya descartado${quien(rm)}`:`Correo ya revisado${quien(rm)}`);
     // 2) Ya hay un gasto capturado desde este correo.
-    const byMsgId=todos.find(g=>g._gmailMsgId&&g._gmailMsgId===item.msg_id);
+    const byMsgId=todos.find(g=>g._gmailMsgId&&g._gmailMsgId===item.msg_id&&!comprobantesDistintos(uuid,folio,g.cfdiUuid,g.factura));
     if(byMsgId) return marca("Ya capturada");
     // 3) El mismo archivo repetido dentro de esta misma descarga.
     if(huella && enEstaTanda[huella]) return marca(`Repetida en esta descarga (igual a «${enEstaTanda[huella]}»)`);
@@ -13369,6 +13445,10 @@ async function gmailProcessItem(idx){
     // Un complemento de pago va con Total 0: el monto que enseña el PDF es lo PAGADO de facturas
     // que ya se registraron. No se prellena el importe para no invitar a duplicar el gasto.
     if(_cfdiGmail.total>0 && _cfdiGmail.tipo!=="P") document.getElementById("fImporte").value = _cfdiGmail.total;
+    // El gasto queda ligado a su CFDI por UUID, igual que lo capturado desde SAT. Sin esto, la
+    // conciliación de lo que entró por correo dependía de que el folio se pareciera.
+    if(_cfdiGmail.uuid && _cfdiGmail.tipo!=="P")
+      _cfdiOrigen = { uuid:_cfdiGmail.uuid, fecha:_cfdiGmail.fecha||"", importe:parseFloat(_cfdiGmail.total)||0 };
     _fechaAsumida = false;
   }
   aplicarFormaPagoDeCfdi(_cfdiGmail);
@@ -13383,10 +13463,14 @@ async function gmailProcessItem(idx){
         `Es el acuse de que se pagaron facturas que <strong>ya están registradas</strong>: capturarlo contaría el mismo dinero dos veces. `+
         `El monto grande que ves en el PDF es lo pagado, no un egreso nuevo (el comprobante va con Total 0).<br>`+
         `Si de todas formas necesitas registrarlo, escribe tú el importe.`, "err");
-    } else if(item.mime_type==="application/xml"){
-      // Correo que solo trae el XML: no hay nada que leer con IA — el comprobante ya dio todo.
+    } else if(leerDesdeXml()){
+      // El XML ya dio todo, hasta los renglones: no se manda nada a la IA. «Leer con IA» sigue ahí
+      // por si alguien la quiere, salvo que no haya PDF ni imagen que leer.
+      document.getElementById("btnLeer").disabled=item.mime_type==="application/xml";
+    } else if(item.mime_type==="application/xml" || (_xmlGmail && String(_cfdiGmail?.tipo||"").toUpperCase()==="N")){
+      // Solo el XML, o un recibo de nómina: no hay nada que leer con IA, el comprobante ya dio todo.
       document.getElementById("extractedCard").style.display="block";
-      document.getElementById("btnLeer").disabled=true;
+      document.getElementById("btnLeer").disabled=item.mime_type==="application/xml";
       setStatusHTML("statusLectura", _cfdiGmail
         ? (String(_cfdiGmail.tipo||"").toUpperCase()==="N"
           ? `👷 <strong>Recibo de nómina timbrada</strong> — trabajador, fecha y neto pagado tomados del XML. Revisa y guarda.`

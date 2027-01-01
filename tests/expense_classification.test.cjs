@@ -61,6 +61,33 @@ test('importes fiscales de clasificación no sustituyen al precio comercial',()=
 test('rechaza importes negativos, vacíos y no numéricos',()=>{
   for(const importe of [-1,null,'',NaN,Infinity])assert.throws(()=>C.group([{...papa,importe}]),/Revisa/);
 });
+test('centavos: la suma es el total timbrado y nunca se esconde una diferencia real',()=>{
+  const suma=r=>Math.round(r.importes.reduce((s,x)=>s+x*100,0));
+  for(const [n,t] of [[[33.333333,33.333333,33.333333],100],[[0.005,0.005,10],10.01],[[1.004,1.004,1.004,1.004],4.02],[[2249.95,509.99],2759.94]])assert.equal(suma(C.toCents(n,t)),Math.round(t*100));
+  assert.equal(C.toCents([33.333333,33.333333,33.333333],100).ajuste,0.01,'y se dice cuánto fue');
+  // ISH, propina o un cargo global: lo que el redondeo no explica se queda a la vista.
+  assert.deepEqual(C.toCents([10,10],20.03),{importes:[10,10],ajuste:0});
+  assert(C.toCents([0,0,0.004],0.01).importes.every(x=>x>=0));
+});
+const todas=[...cats,'Lácteos / Cremería','Tortilla','Gas','Gastos Generales','Artículos de limpieza'];
+test('la clave del SAT sugiere la categoría con el nombre que le dio el usuario, o no sugiere',()=>{
+  for(const [clave,nombre,esperada] of [['50112000','HAMB X','Cárnicos'],['50131802','QUESO','Lácteos / Cremería'],['50404600','LECHUGA','Frutas y Verduras'],
+    ['50181906','BOLLOS','Abarrotes / Secos'],['50221200','TORTILLINAS','Abarrotes / Secos'],['50221300','TORTILLA DE MAIZ','Tortilla'],['15111510','GAS LP','Gas'],
+    ['47131800','CLORO','Artículos de limpieza'],['50445500','ELOTE','Congelados'],['50131600','HUEVO',''],['78101800','FLETE',''],['','SIN CLAVE','']])
+    assert.equal(C.satCategory(clave,nombre,todas),esperada,nombre);
+  assert.equal(C.satCategory('50112000','RES',['CARNES','Otro']),'CARNES');
+  assert.equal(C.satCategory('50112000','RES',['Otro']),'','sin categoría parecida no inventa «Otro»');
+});
+test('del XML: manda la regla, luego lo último guardado, la clave del SAT y el proveedor; si nadie sabe, se pregunta',()=>{
+  const con=(desc,clave,neto,sku)=>({desc,clave,neto,importe:neto,precio:neto,cantidad:1,sku});
+  const gastos=[{fecha:'2026-11-01',categoria:'Dividida',_dividida:true,_partidas:[{categoria:'Cárnicos'}],_clasificacionProductos:[{nombre:'Viejo',codigo_proveedor:'7',categoria:'Otro'}]},
+    {fecha:'2026-12-01',categoria:'Cárnicos',_clasificacionProductos:[{nombre:'Otro texto',codigo_proveedor:'7',categoria:'Abarrotes / Secos'}]}];
+  const conceptos=[con('Papa lisa europea 2.5 kg','50404600',10),con('Chorizo','50112000',20,'7'),con('Queso','50131802',30),con('Flete','78101800',40)];
+  const {productos}=C.fromCfdi(conceptos,100,'Proveedor A',todas,gastos),r=C.rows(productos,'Proveedor A',rules(),todas);
+  assert.deepEqual(r.map(x=>[x.categoria,x.fuente]),[['Congelados','regla'],['Abarrotes / Secos','historial'],['Lácteos / Cremería','sat'],['Cárnicos','proveedor']]);
+  const solo=C.rows(C.fromCfdi([con('Flete','78101800',40)],40,'Nuevo',todas,[]).productos,'Nuevo',{},todas);
+  assert.equal(solo[0].categoria,'');assert.equal(solo[0].fuente,'sin');assert.equal(C.valid(solo),false,'no se guarda sin elegirla');
+});
 test('reglas viajan como datos operativos sin exponer Caja a operadores',()=>{
   const s={weeks:[],budget:{Congelados:0},reglasClasificacionProductos:rules(),cajaSaldoInicial:900};
   const parts=F.split(s),oper=F.compose(parts.operation,parts.budget,null);
